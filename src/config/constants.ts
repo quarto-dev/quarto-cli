@@ -392,6 +392,7 @@ export const kListingPageCategoryReset = "listing-page-category-reset";
 export const kListingPageCategoryResultsOne =
   "listing-page-category-results-one";
 export const kListingPageCategoryResults = "listing-page-category-results";
+export const kListingPageCategoryClear = "listing-page-category-clear";
 export const kListingPageNoMatches = "listing-page-no-matches";
 export const kNotebookPreviewDownload = "notebook-preview-download";
 export const kNotebookPreviewDownloadSrc = "notebook-preview-download-src";
@@ -532,6 +533,7 @@ export const kLanguageDefaultsKeys = [
   kListingPageCategoryReset,
   kListingPageCategoryResultsOne,
   kListingPageCategoryResults,
+  kListingPageCategoryClear,
   kListingPageNoMatches,
   kTitleBlockAuthorSingle,
   kTitleBlockAuthorPlural,
