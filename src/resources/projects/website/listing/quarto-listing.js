@@ -89,7 +89,7 @@ window["quarto-listing-loaded"] = () => {
 
 window.addEventListener("hashchange", () => {
   if (isMultipleSelection() && !getHash()) {
-    if (window["quarto-listings"]) {
+    if (window["quarto-listings"] && currentSelection().length > 0) {
       applySelection([]);
       announceCategoryResults();
     }
@@ -376,6 +376,17 @@ function markCurrentCategory(category) {
   }
 }
 
+function itemHasAnyCategory(item, names) {
+  const itemValues = item.values();
+  if (itemValues.categories === null) {
+    return false;
+  }
+  const categories = decodeURIComponent(atob(itemValues.categories)).split(
+    ","
+  );
+  return categories.some((category) => names.includes(category));
+}
+
 function filterListingCategory(category) {
   const listingIds = Object.keys(window["quarto-listings"]);
   for (const listingId of listingIds) {
@@ -386,17 +397,7 @@ function filterListingCategory(category) {
         list.filter();
       } else {
         // filter to this category
-        list.filter(function (item) {
-          const itemValues = item.values();
-          if (itemValues.categories !== null) {
-            const categories = decodeURIComponent(
-              atob(itemValues.categories)
-            ).split(",");
-            return categories.includes(category);
-          } else {
-            return false;
-          }
-        });
+        list.filter((item) => itemHasAnyCategory(item, [category]));
       }
     }
   }
@@ -518,16 +519,7 @@ function applySelection(names) {
     if (names.length === 0) {
       list.filter();
     } else {
-      list.filter(function (item) {
-        const itemValues = item.values();
-        if (itemValues.categories === null) {
-          return false;
-        }
-        const categories = decodeURIComponent(
-          atob(itemValues.categories)
-        ).split(",");
-        return categories.some((category) => names.includes(category));
-      });
+      list.filter((item) => itemHasAnyCategory(item, names));
     }
   }
 }
