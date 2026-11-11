@@ -26,10 +26,13 @@ function applyListingHash(announce = false) {
   }
   const hash = getHash() || {};
 
+  // In multiple mode, a hash with no key=value pair (a skip link, a heading
+  // anchor) leaves the selection alone.
   if (isMultipleSelection()) {
-    if (getHash()) {
+    if (Object.keys(hash).length > 0) {
+      const previous = currentSelection().join(",");
       applySelection(readSelection());
-      if (announce) {
+      if (announce && currentSelection().join(",") !== previous) {
         announceCategoryResults();
       }
     }
@@ -451,11 +454,12 @@ function writeSelection(names) {
   const selected = new Set(names);
   const ordered = categoryNames().filter((name) => selected.has(name));
   const url = window.location.pathname + window.location.search;
-  if (ordered.length === 0) {
-    window.history.pushState(null, null, url);
-  } else {
-    const value = ordered.map((name) => encodeURIComponent(name)).join(",");
-    window.history.pushState(null, null, `${url}#category${kEquals}${value}`);
+  const value = ordered.map((name) => encodeURIComponent(name)).join(",");
+  const target = ordered.length === 0
+    ? url
+    : `${url}#category${kEquals}${value}`;
+  if (target !== url + window.location.hash) {
+    window.history.pushState(null, null, target);
   }
 }
 
