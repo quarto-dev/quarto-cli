@@ -31,7 +31,7 @@ unitTest("errors - predicates recognise the runtime's error classes", async () =
   assert(isConnectionError(e("BrokenPipe")));
   assert(isConnectionError(e("ConnectionReset")));
   assert(isConnectionError(e("ConnectionRefused")));
-  assert(isNoSuchProcess(e("NotFound"))); // killProcess on POSIX: "ESRCH: No such process"
+  assert(!isNoSuchProcess(e("NotFound"))); // e.g. taskkill could not be launched
   assert(!isNotFound(e("AlreadyExists")));
   assert(!isConnectionError(e("NotFound")));
 });

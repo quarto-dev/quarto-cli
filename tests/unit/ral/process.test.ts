@@ -14,6 +14,7 @@ import {
   assertRejects,
   assertStringIncludes,
 } from "../../asserts.ts";
+import { isNoSuchProcess } from "../../../src/deno_ral/errors.ts";
 import { isWindows } from "../../../src/deno_ral/platform.ts";
 import {
   args,
@@ -224,6 +225,25 @@ unitTest(
       false,
       `grandchild ${grandchild} survived the group kill`,
     );
+  },
+);
+
+unitTest(
+  "process - killProcess on an ended process reports no such process",
+  async () => {
+    const child = spawn(execPath(), {
+      args: ["eval", "0"],
+      stdout: "null",
+      stderr: "null",
+    });
+    await child.status;
+    let thrown: unknown;
+    try {
+      killProcess(-child.pid, "SIGTERM");
+    } catch (e) {
+      thrown = e;
+    }
+    assert(isNoSuchProcess(thrown), `expected no such process, got: ${thrown}`);
   },
 );
 

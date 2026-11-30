@@ -210,6 +210,7 @@ export function onSignal(
  * Send a signal to a process. A negative pid addresses the process group led
  * by -pid (POSIX; spawn the leader with `detached: true`) or, on Windows, the
  * process tree rooted at -pid (taskkill /T; the signal is ignored).
+ * A missing process throws an error with code "ESRCH" (see isNoSuchProcess).
  */
 export function killProcess(pid: number, signal: Signal = "SIGTERM"): void {
   if (isWindows && pid < 0) {
@@ -230,7 +231,15 @@ export function killProcess(pid: number, signal: Signal = "SIGTERM"): void {
     }
     return;
   }
-  Deno.kill(pid, signal);
+  try {
+    Deno.kill(pid, signal);
+  } catch (e) {
+    // Report a missing process with the same code as the Windows path.
+    if (e instanceof Deno.errors.NotFound) {
+      throw Object.assign(e, { code: "ESRCH" });
+    }
+    throw e;
+  }
 }
 
 // Loop over partial writes. A 0-byte write stops the loop (never spin, never
