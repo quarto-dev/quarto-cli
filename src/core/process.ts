@@ -163,31 +163,39 @@ export async function execProcess(
         stderrText = allOutput;
       }
     } else {
-      // Process the streams independently
+      // Process the streams independently. Once Quarto's own reader is gone,
+      // stop the child and cancel both readers: that closes our end of its
+      // pipes, so our pending reads end at once and the child (or a worker
+      // that inherited the pipes) meets a broken pipe on its next write.
       const promises: Promise<void>[] = [];
-      let signalReaderGone!: () => void;
-      const readerGoneSignal = new Promise<void>((r) => signalReaderGone = r);
-      const readerGone: ReaderGone = {
-        gone: false,
-        stop: () => {
-          readerGone.gone = true;
-          stoppedForReaderGone = true;
-          try {
-            process.kill();
-          } catch {
-            // already exited
-          }
-          signalReaderGone();
-        },
+      const readers: ReadableStreamDefaultReader<Uint8Array>[] = [];
+      const read = (stream: ReadableStream<Uint8Array>) => {
+        const reader = stream.getReader();
+        readers.push(reader);
+        return readerChunks(reader);
+      };
+      const stop = () => {
+        if (stoppedForReaderGone) {
+          return;
+        }
+        stoppedForReaderGone = true;
+        try {
+          process.kill();
+        } catch {
+          // already exited
+        }
+        for (const reader of readers) {
+          reader.cancel().catch(() => {});
+        }
       };
 
       if (process.stdout !== null) {
         promises.push(
           processOutput(
-            process.stdout.values(),
+            read(process.stdout),
             options.stdout,
             respectStreams ? "stdout" : undefined,
-            readerGone,
+            stop,
           ).then((text) => {
             stdoutText = text;
           }),
@@ -195,30 +203,28 @@ export async function execProcess(
       }
 
       if (process.stderr != null) {
+        const chunks = read(process.stderr);
         const iterator = stderrFilter
-          ? filteredAsyncIterator(process.stderr.values(), stderrFilter)
-          : process.stderr.values();
+          ? filteredAsyncIterator(chunks, stderrFilter)
+          : chunks;
         promises.push(
           processOutput(
             iterator,
             options.stderr,
             respectStreams ? "stderr" : undefined,
-            readerGone,
+            stop,
           ).then((text) => {
             stderrText = text;
           }),
         );
       }
-      // Once our reader is gone, a worker the child started can still hold
-      // its pipes open: wait for the child's exit, not for the pipes' EOF.
-      await withTimeout(Promise.race([Promise.all(promises), readerGoneSignal]));
+      await withTimeout(Promise.all(promises));
     }
 
     if (stoppedForReaderGone) {
-      // A child that ignores SIGTERM (POSIX) would keep us waiting forever.
-      // Give up on its status after a grace period without killing it: it
-      // stays registered for exit cleanup, and once Quarto exits its next
-      // write meets a pipe with no reader.
+      // A child that ignores SIGTERM (POSIX) and no longer writes would keep
+      // us waiting forever. Give up on its status after a grace period
+      // without killing it; it leaves the exit-cleanup list when it ends.
       let graceTimer: ReturnType<typeof setTimeout> | undefined;
       const status = await Promise.race([
         process.status,
@@ -229,6 +235,7 @@ export async function execProcess(
       clearTimeout(graceTimer);
       if (status === undefined) {
         debug(`[execProcess] child still running after its reader went away`);
+        process.status.then(() => unregisterForExitCleanup(thisProcessId));
         return { success: false, code: 1, stdout: stdoutText, stderr: stderrText };
       }
       unregisterForExitCleanup(thisProcessId);
@@ -291,20 +298,29 @@ async function* filteredAsyncIterator(
   }
 }
 
-// Shared by both streams of one child: once a passthrough write is short, the
-// child is stopped, and the rest of both pipes (a worker it started may keep
-// writing) is drained without being kept.
-type ReaderGone = { gone: boolean; stop: () => void };
+// Yields a reader's chunks until it is done. Unlike `stream.values()`, a read
+// pending on this reader ends as soon as the reader is cancelled.
+async function* readerChunks(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+): AsyncGenerator<Uint8Array> {
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      return;
+    }
+    yield value;
+  }
+}
 
 // Processes ouptut from an interator (stderr, stdout, etc...)
 // With `which`, a short write means the reader of our own stream went away
-// (`quarto run script | head`): readerGone.stop() stops the child, so its
+// (`quarto run script | head`): onReaderGone() stops the child, so its
 // output ends instead of accumulating.
 async function processOutput(
   iterator: AsyncIterable<Uint8Array>,
   output?: StdioOption,
   which?: "stdout" | "stderr",
-  readerGone?: ReaderGone,
+  onReaderGone?: () => void,
 ): Promise<string> {
   const decoder = new TextDecoder();
   let outputText = "";
@@ -323,15 +339,12 @@ async function processOutput(
     ? writeStderrSync
     : undefined;
   for await (const chunk of iterator) {
-    if (readerGone?.gone) {
-      continue;
-    }
     if (
       write && (output === "inherit" || output === undefined) &&
       write(chunk) < chunk.length
     ) {
-      readerGone?.stop();
-      continue;
+      onReaderGone?.();
+      break;
     }
     accept(decoder.decode(chunk, { stream: true }));
   }

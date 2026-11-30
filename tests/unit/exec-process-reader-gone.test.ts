@@ -15,6 +15,7 @@ import { assert, assertEquals } from "../asserts.ts";
 import { execPath, killProcess, spawn } from "../../src/deno_ral/process.ts";
 import { dirname, fromFileUrl, join } from "../../src/deno_ral/path.ts";
 import { createTempContext } from "../../src/core/temp.ts";
+import { isWindows } from "../../src/deno_ral/platform.ts";
 import { TempContext } from "../../src/core/temp-types.ts";
 
 const repoRoot = join(dirname(fromFileUrl(import.meta.url)), "..", "..");
@@ -30,7 +31,11 @@ while (p.writeStdoutSync(chunk) === chunk.length) {}
 // Runs `writerBody` (with the process layer imported as `p`) under a runner
 // that stands in for `quarto run writer.ts`, closes the runner's stdout after
 // its first chunk, and reports whether the runner ended within 20 seconds.
-async function runReaderGone(temp: TempContext, writerBody: string) {
+async function runReaderGone(
+  temp: TempContext,
+  writerBody: string,
+  exitWithChildCode = false,
+) {
   const writer = temp.createFileFromString(
     `import * as p from ${JSON.stringify(moduleUrl("deno_ral/process.ts"))};
 ${writerBody}`,
@@ -43,7 +48,7 @@ const r = await execProcess(
   { cmd: p.execPath(), args: ["run", "--no-config", "--allow-all", ${JSON.stringify(writer)}] },
   undefined, undefined, undefined, true,
 );
-p.exit(r.success ? 0 : ${kChildStopped});
+p.exit(${exitWithChildCode ? "r.code" : `r.success ? 0 : ${kChildStopped}`});
 `,
     { suffix: ".ts" },
   );
@@ -132,17 +137,23 @@ unitTest(
   async () => {
     const temp = createTempContext();
     try {
-      // POSIX: the writer survives the stop and keeps writing into a pipe
-      // that execProcess keeps draining, so its exit never comes. (Windows
-      // terminates the child outright and has no SIGTERM to ignore.)
+      // POSIX: the writer survives SIGTERM, so only a broken pipe on its next
+      // write ends it; its own exit code then reaches the caller. Windows
+      // terminates the child outright (code 1) and has no SIGTERM to ignore.
       const { ended, code, err } = await runReaderGone(
         temp,
         `p.onSignal("SIGTERM", () => {});
-${kWriteUntilShort}`,
+${kWriteUntilShort}p.exit(7);
+`,
+        true,
       );
       assert(ended, `runner waited for a child that ignores SIGTERM\n${err}`);
       assert(!/error/i.test(err), `runner did not end quietly:\n${err}`);
-      assertEquals(code, kChildStopped, "the stopped child's failure reaches the caller");
+      assertEquals(
+        code,
+        isWindows ? 1 : 7,
+        "the child met a broken pipe and exited on its own",
+      );
     } finally {
       temp.cleanup();
     }
