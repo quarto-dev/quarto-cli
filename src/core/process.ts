@@ -299,16 +299,27 @@ async function* filteredAsyncIterator(
 }
 
 // Yields a reader's chunks until it is done. Unlike `stream.values()`, a read
-// pending on this reader ends as soon as the reader is cancelled.
+// pending on this reader ends as soon as the reader is cancelled. A consumer
+// that stops early (break, or a throw such as a failing stderrFilter) cancels
+// the reader, as `values()` would, so the child is not left writing into a
+// pipe nobody reads.
 async function* readerChunks(
   reader: ReadableStreamDefaultReader<Uint8Array>,
 ): AsyncGenerator<Uint8Array> {
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) {
-      return;
+  let finished = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        finished = true;
+        return;
+      }
+      yield value;
     }
-    yield value;
+  } finally {
+    if (!finished) {
+      reader.cancel().catch(() => {});
+    }
   }
 }
 
