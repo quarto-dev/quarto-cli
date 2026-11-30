@@ -52,6 +52,10 @@ function ensureCleanup() {
   }
 }
 
+// How long execProcess waits for a child it stopped because Quarto's own
+// reader went away.
+const kReaderGoneGraceMs = 2000;
+
 export type ExecProcessOptions = SpawnOptions & {
   cmd: string;
 };
@@ -125,6 +129,7 @@ export async function execProcess(
 
     let stdoutText = "";
     let stderrText = "";
+    let stoppedForReaderGone = false;
 
     // If the caller requests, merge the output into a single stream. This single stream will
     // follow the runoption for that stream (e.g. inherit, pipe, etc...)
@@ -166,6 +171,7 @@ export async function execProcess(
         gone: false,
         stop: () => {
           readerGone.gone = true;
+          stoppedForReaderGone = true;
           try {
             process.kill();
           } catch {
@@ -206,6 +212,32 @@ export async function execProcess(
       // Once our reader is gone, a worker the child started can still hold
       // its pipes open: wait for the child's exit, not for the pipes' EOF.
       await withTimeout(Promise.race([Promise.all(promises), readerGoneSignal]));
+    }
+
+    if (stoppedForReaderGone) {
+      // A child that ignores SIGTERM (POSIX) would keep us waiting forever.
+      // Give up on its status after a grace period without killing it: it
+      // stays registered for exit cleanup, and once Quarto exits its next
+      // write meets a pipe with no reader.
+      let graceTimer: ReturnType<typeof setTimeout> | undefined;
+      const status = await Promise.race([
+        process.status,
+        new Promise<undefined>((r) => {
+          graceTimer = setTimeout(() => r(undefined), kReaderGoneGraceMs);
+        }),
+      ]);
+      clearTimeout(graceTimer);
+      if (status === undefined) {
+        debug(`[execProcess] child still running after its reader went away`);
+        return { success: false, code: 1, stdout: stdoutText, stderr: stderrText };
+      }
+      unregisterForExitCleanup(thisProcessId);
+      return {
+        success: status.success,
+        code: status.code,
+        stdout: stdoutText,
+        stderr: stderrText,
+      };
     }
 
     // await result

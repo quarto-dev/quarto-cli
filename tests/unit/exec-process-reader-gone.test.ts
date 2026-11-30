@@ -126,3 +126,25 @@ ${kWriteUntilShort}`,
     }
   },
 );
+
+unitTest(
+  "execProcess - respectStreams ends when the child ignores SIGTERM",
+  async () => {
+    const temp = createTempContext();
+    try {
+      // POSIX: the writer survives the stop and keeps writing into a pipe
+      // that execProcess keeps draining, so its exit never comes. (Windows
+      // terminates the child outright and has no SIGTERM to ignore.)
+      const { ended, code, err } = await runReaderGone(
+        temp,
+        `p.onSignal("SIGTERM", () => {});
+${kWriteUntilShort}`,
+      );
+      assert(ended, `runner waited for a child that ignores SIGTERM\n${err}`);
+      assert(!/error/i.test(err), `runner did not end quietly:\n${err}`);
+      assertEquals(code, kChildStopped, "the stopped child's failure reaches the caller");
+    } finally {
+      temp.cleanup();
+    }
+  },
+);
