@@ -5,6 +5,7 @@
  */
 
 import { MuxAsyncIterator } from "async";
+import { isNoSuchProcess } from "../deno_ral/errors.ts";
 import { isWindows } from "../deno_ral/platform.ts";
 import { killProcess, spawn, writeStderrSync } from "../deno_ral/process.ts";
 
@@ -75,10 +76,13 @@ export function runExternalPreviewServer(options: {
     stop: () => {
       // POSIX: SIGTERM to the group the child leads. Windows: the layer runs
       // taskkill /T on the tree rooted at the child (no groups to signal).
+      // No such process: the server already ended (Ctrl-C reached it too).
       try {
         killProcess(-process.pid, "SIGTERM");
-      } catch {
-        process.kill();
+      } catch (e) {
+        if (!isNoSuchProcess(e)) {
+          process.kill();
+        }
       }
       return Promise.resolve();
     },

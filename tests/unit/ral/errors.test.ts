@@ -12,6 +12,7 @@ import {
   isAlreadyExists,
   isConnectionError,
   isConnectionRefused,
+  isNoSuchProcess,
   isNotFound,
   isPermissionDenied,
 } from "../../../src/deno_ral/errors.ts";
@@ -30,6 +31,7 @@ unitTest("errors - predicates recognise the runtime's error classes", async () =
   assert(isConnectionError(e("BrokenPipe")));
   assert(isConnectionError(e("ConnectionReset")));
   assert(isConnectionError(e("ConnectionRefused")));
+  assert(isNoSuchProcess(e("NotFound"))); // killProcess on POSIX: "ESRCH: No such process"
   assert(!isNotFound(e("AlreadyExists")));
   assert(!isConnectionError(e("NotFound")));
 });
@@ -44,6 +46,8 @@ unitTest("errors - predicates recognise Node-style error codes", async () => {
   assert(isConnectionRefused(errorWithCode("ECONNREFUSED")));
   assert(isConnectionError(errorWithCode("EPIPE")));
   assert(isConnectionError(errorWithCode("ECONNRESET")));
+  assert(isNoSuchProcess(errorWithCode("ESRCH")));
+  assert(!isNoSuchProcess(errorWithCode("EPERM")));
   assert(!isNotFound(errorWithCode("EEXIST")));
   assert(!isNotFound(new Error("x")));
   assert(!isNotFound(undefined));

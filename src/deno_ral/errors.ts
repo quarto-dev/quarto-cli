@@ -71,6 +71,11 @@ export function isConnectionRefused(e: unknown): boolean {
   return matches(e, ["ConnectionRefused"], ["ECONNREFUSED"]);
 }
 
+/** killProcess() found no process (or POSIX group) with that pid. */
+export function isNoSuchProcess(e: unknown): boolean {
+  return matches(e, ["NotFound"], ["ESRCH"]);
+}
+
 /** Errors a server sees when a client goes away mid-response. */
 export function isConnectionError(e: unknown): boolean {
   return matches(
