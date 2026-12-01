@@ -890,7 +890,7 @@ git commit -m "tests: cover Jupyter kernel daemon reuse and abort (--execute-dae
 **Files:**
 - Create: `tests/smoke/inspect/inspect-pipe.test.ts`
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test**
 
 ```ts
 /*
@@ -997,7 +997,7 @@ unitTest(
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/inspect/inspect-pipe.test.ts`
 Expected: `..` then `ok | 2 passed | 0 failed`. Record the two `quarto inspect ...: N bytes` lines (printed by the test) in the PR description; the second is above 1,048,576. On Deno this passes today: Rust ignores `SIGPIPE`, so a write into a pipe whose reader has gone raises `BrokenPipe`, which `writeAllSync` in `src/deno_ral/process.ts` turns into a quiet return, and the process exits 0. These cases are ignored on Windows: Chris runs this step in WSL (decided 2026-12-01) and the output goes into the execution log.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/smoke/inspect/inspect-pipe.test.ts
@@ -1150,3 +1150,13 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Deviations:
   - maintainer decision: use `git status --short -uall tests/docs/jupyter/daemon` so the fixture is listed by filename rather than as an untracked directory.
 - Outstanding steps: none for Task 5.
+
+### Task 6: `quarto inspect` through a pipe
+
+- Step 1: created `tests/smoke/inspect/inspect-pipe.test.ts` from the plan, with the largest `tests/docs` project and a generated project whose JSON output exceeds 1 MiB; both cases cover early reader exit through `head -c 1` and complete output through `wc -c`.
+- Step 2 (Windows): the prompt's PATH-prefixed `run-tests.ps1 --agent smoke/inspect/inspect-pipe.test.ts` command → `,,` then `ok | 0 passed | 0 failed | 2 ignored (12ms)`, exit 0. Both cases were ignored on Windows as planned.
+- Formatting: `package/dist/bin/tools/x86_64/deno.exe fmt tests/smoke/inspect/inspect-pipe.test.ts` → `Checked 1 file`. `git diff --cached --shortstat` before formatting reported `1 file changed, 97 insertions(+)` and after formatting `1 file changed, 104 insertions(+)`; all formatting hunks are in the new Task 6 file.
+- Source review: no `Deno.` or indirect runtime access in the new test; assertions come from `tests/asserts.ts`, filesystem calls from `src/deno_ral/fs.ts`, process execution from `src/deno_ral/process.ts`, and temporary files and fixtures from `tests/utils.ts`.
+- Deviations:
+  - maintainer decision: run Step 2 once on Windows, record `0 passed | 2 ignored`, and leave the step unticked with both POSIX cases pending Chris in WSL.
+- Outstanding steps: Step 2's two POSIX cases and the two `quarto inspect ...: N bytes` lines are pending: Chris in WSL; Chris records those lines in the PR description.
