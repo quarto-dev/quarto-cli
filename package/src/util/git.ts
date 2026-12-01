@@ -7,7 +7,7 @@
 import { join } from "../../../src/deno_ral/path.ts";
 import { info } from "../../../src/deno_ral/log.ts";
 import { exec } from "../../../src/deno_ral/process.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../../../src/deno_ral/colors.ts";
 
 export interface Repo {
   dir: string;

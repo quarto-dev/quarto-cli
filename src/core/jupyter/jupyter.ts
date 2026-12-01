@@ -14,8 +14,8 @@ import {
   writeTextFileSync,
 } from "../../deno_ral/fs.ts";
 import { dirname, extname, join, relative } from "../../deno_ral/path.ts";
-import * as colors from "fmt/colors";
-import { decodeBase64 as base64decode } from "encoding/base64";
+import * as colors from "../../deno_ral/colors.ts";
+import { decodeBase64 as base64decode } from "../../deno_ral/encoding.ts";
 import { stringify } from "../yaml.ts";
 import { partitionCellOptions } from "../lib/partition-cell-options.ts";
 import * as ld from "../lodash.ts";
@@ -169,7 +169,7 @@ import { convertToHtmlSpans, hasAnsiEscapeCodes } from "../ansi-colors.ts";
 import { EngineProjectContext, kProjectType } from "../../project/types.ts";
 import { mergeConfigs } from "../config.ts";
 import type { PandocIncludes } from "../../execute/types.ts";
-import { encodeBase64 } from "encoding/base64";
+import { encodeBase64 } from "../../deno_ral/encoding.ts";
 import {
   isHtmlOutput,
   isIpynbOutput,

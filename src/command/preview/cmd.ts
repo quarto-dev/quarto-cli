@@ -8,7 +8,7 @@ import { cwd } from "../../deno_ral/process.ts";
 import { existsSync, statSync } from "../../deno_ral/fs.ts";
 import { dirname, extname, join, relative } from "../../deno_ral/path.ts";
 
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import { Command } from "cliffy/command/mod.ts";
 

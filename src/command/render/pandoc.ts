@@ -29,7 +29,7 @@ import {
 
 import { parse as parseYml, stringify } from "../../core/yaml.ts";
 import { copyTo } from "../../core/copy.ts";
-import { decodeBase64, encodeBase64 } from "encoding/base64";
+import { decodeBase64, encodeBase64 } from "../../deno_ral/encoding.ts";
 
 import * as ld from "../../core/lodash.ts";
 

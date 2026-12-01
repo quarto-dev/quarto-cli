@@ -1,5 +1,5 @@
 import { DenoInfoDependency, Edge, getDenoInfo } from "./deno-info.ts";
-import { brightBlue } from "jsr:/@std/fmt@^0.224.0/colors";
+import { brightBlue } from "../../../../src/deno_ral/colors.ts";
 import { longestCommonDirPrefix } from "./utils.ts";
 
 function isBadImportTypes(source: string, dep: DenoInfoDependency) {

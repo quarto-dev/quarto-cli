@@ -222,7 +222,7 @@ git commit -m "deno_ral: colors and flags seams; hex in encoding"
 
 ### Task 3: Rewrite `src/` and `package/src`
 
-- [ ] **Step 1: colors**
+- [x] **Step 1: colors**
 
 ```bash
 tools/rewrite-import-specifier.sh fmt/colors src/deno_ral/colors.ts src package/src
@@ -232,7 +232,7 @@ tools/rewrite-import-specifier.sh 'jsr:/@std/fmt@^0.224.0/colors' src/deno_ral/c
 Expected: 27 files printed by the first command (26 `src/` + `package/src/util/git.ts`), 2 by the second (`find-bad-imports.ts`, `find-bad-types-constants.ts`).
 `src/core/text.ts` keeps `import { rgb24 } from "../deno_ral/colors.ts"`-style imports working since `colors.ts` re-exports everything.
 
-- [ ] **Step 2: flags**
+- [x] **Step 2: flags**
 
 ```bash
 tools/rewrite-import-specifier.sh flags src/deno_ral/flags.ts src
@@ -241,7 +241,7 @@ git checkout -- src/command/render/latexmk/quarto-latexmk.ts
 
 Expected: 4 files printed; the standalone `quarto-latexmk.ts` entry is restored (PR 39 deletes it; decision 9).
 
-- [ ] **Step 3: base64 and hex**
+- [x] **Step 3: base64 and hex**
 
 ```bash
 tools/rewrite-import-specifier.sh encoding/base64 src/deno_ral/encoding.ts src
@@ -260,15 +260,15 @@ import { encodeBase64 as base64Encode } from "../deno_ral/encoding.ts";
 Run: `grep -rn 'from "semver' src package/src --include=*.ts | grep -v '^src/deno_ral/semver.ts'` Expected: nothing (PR 04 rewrote every importer).
 If a line appears, PR 04 missed it: rewrite that import to the relative path of `src/deno_ral/semver.ts` and mention it in the PR.
 
-- [ ] **Step 5: Type-check and render**
+- [x] **Step 5: Type-check and render**
 
 Run: `cd src && ../package/dist/bin/tools/x86_64/deno check --unstable-kv --import-map=import_map.json quarto.ts` → exit 0.
-Run: `package/dist/bin/tools/x86_64/deno check --unstable-kv --import-map=src/import_map.json package/src/bld.ts package/src/common/import-report/find-bad-imports.ts package/src/common/import-report/find-bad-types-constants.ts` → exit 0.
+Run: `package/dist/bin/tools/x86_64/deno check --unstable-kv --import-map=src/import_map.json package/src/bld.ts package/src/common/import-report/find-bad-imports.ts package/src/common/import-report/find-bad-types-constants.ts` → exits 1 with exactly these 4 known baseline errors (same files/lines); any other error is a failure: `dependencies.ts:100:183` TS18046, `update-html-dependencies.ts:1372:9` TS7053, `update-html-dependencies.ts:1373:7` TS7053, and `update-html-dependencies.ts:1373:18` TS7053.
 Run: `package/src/quarto-bld --help | head -3` → command list.
 Run: the first acceptance grep → nothing.
 Run: `package/dist/bin/quarto render tests/docs/minimal.qmd --to html` → renders.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src package/src
@@ -374,3 +374,33 @@ Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `a
 - The conditional import-type codemod check does not apply: README "The sequence" marks PR 02b `planned` and `tools/codemod-import-type.ts` is absent. An exploratory invocation reported `ERROR: quarto run: script 'tools/codemod-import-type.ts' not found`; it changed no files.
 - Formatting was scoped to the four TypeScript files changed by this task. Before and after `package/dist/bin/tools/x86_64/deno.exe fmt src/deno_ral/colors.ts src/deno_ral/flags.ts src/deno_ral/encoding.ts src/deno_ral/io.ts`, `git diff --shortstat -- <those four paths>` printed `4 files changed, 24 insertions(+), 1 deletion(-)`; the formatter printed `Checked 4 files`. `git diff --check` exited 0 with no output.
 - Tasks 3, 3b and 4 remain outstanding.
+
+### Task 3 (2026-12-01)
+
+- Steps 1–3 ran the rewrite tool with the amended scope. The final `fmt/colors` invocation printed the expected 27 files; the pinned `jsr:` invocation printed `find-bad-imports.ts` and `find-bad-types-constants.ts`; base64 printed the expected 11 files; and hex printed only `src/publish/common/publish.ts`. The flags command used the three explicit amended paths and printed exactly:
+  ```text
+  src/core/log.ts
+  src/core/main.ts
+  src/quarto-core/profile.ts
+  ```
+  `src/command/render/latexmk/quarto-latexmk.ts` was not passed to the tool and remains unchanged. `src/core/encode-metadata.ts` now imports `encodeBase64 as base64Encode` from `../deno_ral/encoding.ts`.
+- Step 4 was dropped by the PR 22 dependency decision; no semver command or rewrite was run.
+- An initial `fmt/colors` invocation printed the same expected 27 files and made the expected 27 one-line edits, but the tool harness timed out after 120 seconds. `git diff --shortstat` then reported `27 files changed, 27 insertions(+), 27 deletions(-)`. The final rerun used a 600-second timeout, exited 0 and printed the same 27 files.
+- Formatting was scoped with `package/dist/bin/tools/x86_64/deno.exe fmt $(git diff --name-only -- src package/src)`. Before formatting, `git diff --shortstat -- src package/src` printed `40 files changed, 46 insertions(+), 46 deletions(-)`; the formatter checked 40 files but changed unrelated code, after which the same command printed `40 files changed, 347 insertions(+), 336 deletions(-)`. All 40 files were restored and Steps 1–3 were rerun to discard every unrelated formatter hunk. The final shortstat returned to `40 files changed, 46 insertions(+), 46 deletions(-)`. `git diff --check` printed nothing, and the import-only diff filter printed nothing (its final grep exited 1 as expected).
+- Step 5 ran the main source check with the Windows `--allow-import` amendment:
+  ```bash
+  cd src && ../package/dist/bin/tools/x86_64/deno.exe check --allow-import --unstable-kv --import-map=import_map.json quarto.ts
+  ```
+  It exited 0 and printed `Check quarto.ts`.
+- The package check also used `--allow-import`. As now recorded in Step 5, it exited 1 with exactly the four accepted baseline errors and no others:
+  ```text
+  TS18046 package/src/common/dependencies/dependencies.ts:100:183
+  TS7053 package/src/common/update-html-dependencies.ts:1372:9
+  TS7053 package/src/common/update-html-dependencies.ts:1373:7
+  TS7053 package/src/common/update-html-dependencies.ts:1373:18
+  Found 4 errors.
+  ```
+  The baseline was verified separately on a clean detached checkout of HEAD `65bfcb162`: the identical command produced the same four errors at the same locations. Neither file is touched by Task 3.
+- `package/src/quarto-bld.cmd --help | grep prepare-dist` exited 0 and listed `prepare-dist` plus `validate-bundle`. The acceptance grep without the dropped semver alternative printed nothing (exit 1 from the final grep, as expected).
+- `package/dist/bin/quarto.cmd render tests/docs/minimal.qmd --to html` exited 0 and printed `Output created: minimal.html` after `Check src/quarto.ts`. The generated untracked `tests/docs/minimal.html` was removed.
+- Step 6 stages only the 40 rewritten files named by the tool, including the hand-fixed `src/core/encode-metadata.ts`, plus this plan file; it does not use `git add src package/src`. Tasks 3b and 4, the full Verification suite and wrap-up remain outstanding.

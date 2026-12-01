@@ -12,7 +12,7 @@ import {
   statSync,
   writeTextFileSync,
 } from "../../deno_ral/fs.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import { Confirm } from "cliffy/prompt/confirm.ts";
 

@@ -14,7 +14,7 @@ import {
   writeTextFileSync,
 } from "../deno_ral/fs.ts";
 import { isNotFound } from "../deno_ral/errors.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 
 import { satisfies } from "semver/mod.ts";
 

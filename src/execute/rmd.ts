@@ -13,7 +13,7 @@ import {
 } from "../deno_ral/fs.ts";
 import { basename, extname } from "../deno_ral/path.ts";
 
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 
 // Import quartoAPI directly since we're in core codebase
 import type { QuartoAPI } from "../core/api/index.ts";

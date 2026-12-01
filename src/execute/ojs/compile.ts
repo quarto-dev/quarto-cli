@@ -84,7 +84,7 @@ import { getDivAttributes } from "../../core/handlers/base.ts";
 import { pathWithForwardSlashes } from "../../core/path.ts";
 import { executeInlineCodeHandlerMapped } from "../../core/execute-inline.ts";
 
-import { encodeBase64 } from "encoding/base64";
+import { encodeBase64 } from "../../deno_ral/encoding.ts";
 import { readTextFileSync, writeTextFileSync } from "../../deno_ral/fs.ts";
 
 export interface OjsCompileOptions {

@@ -5,7 +5,7 @@
  */
 
 import { info } from "../deno_ral/log.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 
 import {
   isJupyterHubServer,

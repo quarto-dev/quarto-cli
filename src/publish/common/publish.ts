@@ -5,7 +5,7 @@
  */
 
 import { info } from "../../deno_ral/log.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 import {
   ensureDirSync,
   readFileSync,
@@ -18,7 +18,7 @@ import { Select } from "cliffy/prompt/select.ts";
 
 import { dirname, join, relative } from "../../deno_ral/path.ts";
 import { crypto } from "crypto/crypto";
-import { encodeHex } from "encoding/hex";
+import { encodeHex } from "../../deno_ral/encoding.ts";
 
 import { sleep } from "../../core/wait.ts";
 import { pathWithForwardSlashes } from "../../core/path.ts";

@@ -6,7 +6,7 @@
 
 import { ensureDirSync } from "../deno_ral/fs.ts";
 import { dirname } from "../deno_ral/path.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 import * as log from "../deno_ral/log.ts";
 import { LogRecord } from "log/logger";
 import { BaseHandler } from "log/base-handler";
@@ -14,7 +14,7 @@ import { FileHandler } from "log/file-handler";
 import { Command } from "cliffy/command/mod.ts";
 
 import { getenv } from "./env.ts";
-import { Args } from "flags";
+import { Args } from "../deno_ral/flags.ts";
 import { lines } from "./text.ts";
 import { debug, error, getLogger, setup, warning } from "../deno_ral/log.ts";
 import { asErrorEx, InternalError } from "./lib/error.ts";

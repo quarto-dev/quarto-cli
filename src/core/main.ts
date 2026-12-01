@@ -7,8 +7,8 @@
  */
 
 import { initializeLogger, logError, logOptions } from "./log.ts";
-import { Args } from "flags";
-import { parse } from "flags";
+import { Args } from "../deno_ral/flags.ts";
+import { parse } from "../deno_ral/flags.ts";
 import { exitWithCleanup } from "./cleanup.ts";
 import {
   captureFileReads,
