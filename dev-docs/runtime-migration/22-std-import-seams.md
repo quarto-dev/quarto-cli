@@ -255,7 +255,7 @@ Then fix the name in the unreferenced `src/core/encode-metadata.ts:6` by hand (`
 import { encodeBase64 as base64Encode } from "../deno_ral/encoding.ts";
 ```
 
-- [ ] **Step 4: semver (verification only)**
+- [x] **Step 4: semver (verification only)**: dropped (decided 2026-11-17, `OPEN-DECISIONS.md` row "PR 22, dependency on PR 04 and Decision 1"); PR 04 owns this check. `src` still imports `semver/mod.ts` until PR 04 lands.
 
 Run: `grep -rn 'from "semver' src package/src --include=*.ts | grep -v '^src/deno_ral/semver.ts'` Expected: nothing (PR 04 rewrote every importer).
 If a line appears, PR 04 missed it: rewrite that import to the relative path of `src/deno_ral/semver.ts` and mention it in the PR.
@@ -340,7 +340,7 @@ git commit -m "ratchet after the std seams; document which std modules have a se
 
 - [ ] Only import lines changed in the rewritten files (`git diff -U0 -- src package/src | grep '^[-+]' | grep -v '^[-+][-+]' | grep -v 'import\|from \|^[-+]$'` is empty except for `encode-metadata.ts`).
 - [ ] Every import that changed keeps its original names and type-only status (an `import type` stays `import type`; PR 02b forbids value imports of types).
-- [ ] No semver importer outside `src/deno_ral/semver.ts` (PR 04's work intact).
+- Not checked here: "no semver importer outside `src/deno_ral/semver.ts`" moved to PR 04, which owns it (see Task 3 Step 4).
 - [ ] `quarto-latexmk.ts`, the build-ts-extension fixture and the julia subtree are untouched.
 - [ ] The inventory table in this plan matches what PR 20b and PR 08 actually replace, and its "import map" rows for modules in `kStdModules` equal PR 02's `kStdAllowListed` (`media_types` is a deno.land/x package, outside the scanner; with `log/file-handler` in `kStdCountedExceptions`).
 

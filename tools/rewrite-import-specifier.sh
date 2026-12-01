@@ -16,9 +16,10 @@ dirs=("$@"); [[ ${#dirs[@]} -eq 0 ]] && dirs=(src package/src tests)
 
 # grep exits 1 when nothing matches (no importers left is a valid no-op); 2 is a real error.
 { grep -rlF --include='*.ts' "from \"${old}\"" "${dirs[@]}" || [[ $? -eq 1 ]]; } \
-  | { grep -vE '^src/deno_ral/|extension-subtrees|^tests/smoke/build-ts-extension/' || [[ $? -eq 1 ]]; } \
+  | sed 's#^\./##' \
   | sort -u \
   | while read -r f; do
+      case "$f" in src/deno_ral/*|*extension-subtrees*|tests/smoke/build-ts-extension/*) continue ;; esac
       rel=$(node -p "const p=require('node:path').posix; p.relative(p.dirname(process.argv[2]), process.argv[1])" "$new" "$f")
       case "$rel" in ../*) ;; *) rel="./$rel" ;; esac
       # GNU sed; on macOS install gsed or run with: sed -i '' ...
