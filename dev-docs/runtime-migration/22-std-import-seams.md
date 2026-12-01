@@ -98,7 +98,7 @@ Rewrite tool:
 **Files:**
 - Create: `tools/rewrite-import-specifier.sh`
 
-- [ ] **Step 1: Write it**
+- [x] **Step 1: Write it**
 
 ```bash
 #!/usr/bin/env bash
@@ -137,11 +137,23 @@ chmod +x tools/rewrite-import-specifier.sh
 
 (`grep -F` so specifiers with `/` or `.` match literally; the `sed` pattern uses `#` delimiters, so specifiers must not contain `#`.)
 
-- [ ] **Step 2: Dry check without writing**
+- [x] **Step 2: Dry check without writing**
 
 Run: `grep -rlF --include='*.ts' 'from "flags"' src package/src | grep -v '^src/deno_ral/' | sort` Expected: `src/command/render/latexmk/quarto-latexmk.ts`, `src/core/log.ts`, `src/core/main.ts`, `src/quarto-core/profile.ts`.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Write check on one `src` and one `package/src` file**
+
+```bash
+tools/rewrite-import-specifier.sh flags src/deno_ral/flags.ts src/core/log.ts
+tools/rewrite-import-specifier.sh fmt/colors src/deno_ral/colors.ts package/src/util/git.ts
+git diff --stat -- src/core/log.ts package/src/util/git.ts
+git diff -- src/core/log.ts package/src/util/git.ts
+git checkout -- src/core/log.ts package/src/util/git.ts
+```
+
+Expected: each tool command prints its input file; the stat shows one changed line in each file and the diff shows only its import line. Restore both probe edits so Task 3 owns the importer rewrites.
+
+- [x] **Step 4: Commit**
 
 ```bash
 git add tools/rewrite-import-specifier.sh
@@ -319,3 +331,29 @@ Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `a
 - Audit of the plan's code blocks: no helper duplicates an existing one; no `Deno`/`globalThis` access in code; one code comment names a PR (`colors.ts` header, Task 2 step 1: state the current reason only, per the details row); no `Deno.*` call in code for `src`.
 - Baseline: from `src`, `deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts` passes with no error; `quarto-bld.cmd --help | grep -c prepare-dist` prints 2.
 - Amendments are the `OPEN-DECISIONS.md` rows for PR 22 (details, Task 1 step 1, Tasks 2–4). Decision 1 was decided 2026-12-01: PR 22 owns the eight `testing/asserts` importers (row "Decision 1 and a new Task 3b").
+
+### Task 1 (2026-12-01)
+
+- Step 1 created `tools/rewrite-import-specifier.sh` with the Task 1 `OPEN-DECISIONS.md` amendments: the `node:path` POSIX relative-path line and `sed -b -i`. `chmod +x tools/rewrite-import-specifier.sh` and `bash -n tools/rewrite-import-specifier.sh` both exited 0; the syntax check printed nothing. After staging, `git ls-files -s tools/rewrite-import-specifier.sh` showed mode `100755`.
+- Step 2 ran `grep -rlF --include='*.ts' 'from "flags"' src package/src | grep -v '^src/deno_ral/' | sort`, which printed exactly:
+  ```text
+  src/command/render/latexmk/quarto-latexmk.ts
+  src/core/log.ts
+  src/core/main.ts
+  src/quarto-core/profile.ts
+  ```
+- Step 3 ran the two single-file write probes added to this task by the Windows amendment. They printed `src/core/log.ts` and `package/src/util/git.ts`; `git diff --stat -- src/core/log.ts package/src/util/git.ts` printed:
+  ```text
+   package/src/util/git.ts | 2 +-
+   src/core/log.ts         | 2 +-
+   2 files changed, 2 insertions(+), 2 deletions(-)
+  ```
+  The full diff contained only these import-line changes:
+  ```diff
+  -import { Args } from "flags";
+  +import { Args } from "../deno_ral/flags.ts";
+  -import * as colors from "fmt/colors";
+  +import * as colors from "../../../src/deno_ral/colors.ts";
+  ```
+  Both probe files were restored. `git status --short` then showed only the new rewrite tool before the plan updates.
+- No formatter was run for the shell tool. No importer rewrite was retained in this task; Tasks 2, 3, 3b and 4 remain outstanding.

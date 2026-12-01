@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# rewrite-import-specifier.sh
+#
+# Copyright (C) 2026 Posit Software, PBC
+#
+# Usage: tools/rewrite-import-specifier.sh <old-specifier> <replacement-path> [dir ...]
+#   old-specifier     exact module specifier as written in import statements, e.g. fmt/colors
+#   replacement-path  repo-relative path of the module to import instead, e.g. src/deno_ral/colors.ts
+#   dir ...           directories to scan (default: src package/src tests)
+# Rewrites every `from "<old-specifier>"` into a relative import of <replacement-path>.
+# Skips src/deno_ral, extension subtrees and the build-ts-extension fixture.
+set -euo pipefail
+old="$1"; shift
+new="$1"; shift
+dirs=("$@"); [[ ${#dirs[@]} -eq 0 ]] && dirs=(src package/src tests)
+
+grep -rlF --include='*.ts' "from \"${old}\"" "${dirs[@]}" \
+  | grep -v '^src/deno_ral/' \
+  | grep -v 'extension-subtrees' \
+  | grep -v '^tests/smoke/build-ts-extension/' \
+  | sort -u \
+  | while read -r f; do
+      rel=$(node -p "const p=require('node:path').posix; p.relative(p.dirname(process.argv[2]), process.argv[1])" "$new" "$f")
+      case "$rel" in ../*) ;; *) rel="./$rel" ;; esac
+      # GNU sed; on macOS install gsed or run with: sed -i '' ...
+      sed -b -i "s#from \"${old}\"#from \"${rel}\"#g" "$f"
+      echo "$f"
+    done
