@@ -335,7 +335,7 @@ git commit -m "ratchet after the std seams; document which std modules have a se
 
 ## Review checklist
 
-- [ ] Only import lines changed in the rewritten files (`git diff -U0 -- src package/src | grep '^[-+]' | grep -v '^[-+][-+]' | grep -v 'import\|from \|^[-+]$'` is empty except for `encode-metadata.ts`).
+- [ ] Only import lines changed in the rewritten files (`git diff -U0 upstream/main...HEAD -- src package/src | grep '^[-+]' | grep -v '^[-+][-+]' | grep -v 'import\|from \|^[-+]$'` prints only the expected non-import changes: `encode-metadata.ts`, the new `colors.ts` and `flags.ts` headers, the `io.ts` header line, `assert` in `src/core/lib/error.ts`, and the Hugging Face `throwUnableToPublish` replacing its `assert`; review those separately).
 - [ ] Every import that changed keeps its original names and type-only status (an `import type` stays `import type`; PR 02b forbids value imports of types).
 - Not checked here: "no semver importer outside `src/deno_ral/semver.ts`" moved to PR 04, which owns it (see Task 3 Step 4).
 - [ ] `quarto-latexmk.ts`, the build-ts-extension fixture and the julia subtree are untouched.

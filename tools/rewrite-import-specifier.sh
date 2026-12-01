@@ -22,7 +22,8 @@ dirs=("$@"); [[ ${#dirs[@]} -eq 0 ]] && dirs=(src package/src tests)
       case "$f" in src/deno_ral/*|*extension-subtrees*|tests/smoke/build-ts-extension/*) continue ;; esac
       rel=$(node -p "const p=require('node:path').posix; p.relative(p.dirname(process.argv[2]), process.argv[1])" "$new" "$f")
       case "$rel" in ../*) ;; *) rel="./$rel" ;; esac
-      # GNU sed; on macOS install gsed or run with: sed -i '' ...
-      sed -b -i "s#from \"${old}\"#from \"${rel}\"#g" "$f"
+      # Literal string replacement; keeps CRLF line endings and works without GNU sed.
+      node -e 'const fs = require("node:fs"); const [f, o, n] = process.argv.slice(1);
+        fs.writeFileSync(f, fs.readFileSync(f, "utf8").split(`from "${o}"`).join(`from "${n}"`));' "$f" "$old" "$rel"
       echo "$f"
     done
