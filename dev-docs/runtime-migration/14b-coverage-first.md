@@ -670,7 +670,7 @@ git commit -m "tests: end-to-end quarto preview test (serve, WebSocket reload, g
 **Files:**
 - Create: `tests/smoke/preview/preview-project-reload.test.ts`
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test**
 
 ```ts
 /*
@@ -760,12 +760,12 @@ unitTest(
 
 The lockfile is asserted while the server runs (every OS). Its removal (`safeRemoveSync(previewLockFile(project))` from `onCleanup`, `serve.ts:926`) is reached by SIGTERM on POSIX and not by `taskkill /F`, so it is not asserted and the test stays one body on every OS; a POSIX-only `assert(!existsSync(lockfile))` after `stopPreview` is acceptable if a reviewer asks for it, with that reason in a comment.
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/preview/preview-project-reload.test.ts`
 Expected: `.` then `ok | 1 passed | 0 failed`, in about 15–30 s (a two-page website render, one re-render), on Linux, macOS and Windows.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/smoke/preview/preview-project-reload.test.ts
@@ -1129,3 +1129,12 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
   - maintainer decision: the Step 3 timeout is the dev launcher's cold `--check` type check of `src/quarto.ts`, so raise the `startPreview` wait from 60000 to 180000; the warm rerun passed as `ok | 1 passed in 13s`.
   - maintainer decision: the earlier `os error 32` came from a preview `deno.exe` left running after the stop (PID 56600, port 4886), which was stopped before its temp folder was removed; it did not reproduce in 10 clean stops, so rerun Step 3 three times with a leftover-process check after each.
 - Outstanding steps: none for Task 3.
+
+### Task 4: Website project preview end to end
+
+- Step 1: created `tests/smoke/preview/preview-project-reload.test.ts` from the plan, reusing `withTempDir`, `writeFixture` and the Task 3 preview helpers; it checks the lockfile while serving, the WebSocket render/reload sequence, the re-rendered page and port release after the group/tree stop.
+- Step 2 (Windows): the prompt's PATH-prefixed `run-tests.ps1 --agent smoke/preview/preview-project-reload.test.ts` command → `.` then `ok | 1 passed | 0 failed (18s)`, exit 0. The standalone file duration was 18 s, below `unitTest`'s 120 s cap.
+- Formatting: `package/dist/bin/tools/x86_64/deno.exe fmt tests/smoke/preview/preview-project-reload.test.ts` → `Checked 1 file`; `git diff --cached --shortstat` before and after the final formatting check both reported `1 file changed, 97 insertions(+)`, so that check changed nothing. All formatting is confined to the new Task 4 file.
+- Source review: no `Deno.`, indirect runtime access or PR-numbered comments in the new file; assertions come from `tests/asserts.ts` and filesystem/process operations use the existing helpers and runtime layer.
+- Deviations: none
+- Outstanding steps: none for Task 4.
