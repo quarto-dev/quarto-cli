@@ -822,11 +822,12 @@ export async function runPandoc(
 
       // Validate any user partials
       if (!userTemplate && userPartials.length > 0) {
-        const templateNames = templateContext.partials?.map((temp) =>
-          basename(temp)
-        );
+        const templateNames = [
+          ...(templateContext.partials || []).map((temp) => basename(temp)),
+          ...(templateContext.acceptedPartials || []),
+        ];
 
-        if (templateNames) {
+        if (templateNames.length > 0) {
           const userPartialNames = userPartials.map((userPartial) =>
             basename(userPartial)
           );

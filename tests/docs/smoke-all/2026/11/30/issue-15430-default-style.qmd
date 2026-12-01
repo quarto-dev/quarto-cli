@@ -1,0 +1,19 @@
+---
+title: "Title"
+format:
+  html:
+    template-partials:
+      - title-metadata.html
+_quarto:
+  tests:
+    html:
+      noErrors: true
+      ensureHtmlElements:
+        - ['p.custom-meta']
+---
+
+Text.
+
+Characterization test: with the default title block style a user
+`title-metadata.html` replaces Quarto's own and its content is rendered, before
+and after the fix for #15430.

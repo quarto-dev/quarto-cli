@@ -226,6 +226,15 @@ export function htmlFormat(
             quiet,
           ),
           await brandSassFormatExtras(input, format, project),
+          // Quarto's title partials call these; a user may override them.
+          {
+            templateContext: {
+              acceptedPartials: [
+                "title-metadata.html",
+                "_title-meta-author.html",
+              ],
+            },
+          },
           { [kFilterParams]: htmlFilterParams },
         );
       },
