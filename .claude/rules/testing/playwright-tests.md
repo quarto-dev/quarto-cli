@@ -118,6 +118,7 @@ The server binds the port exclusively and Playwright waits for the line it print
 **Several checkouts at once:** each checkout derives its own port, so worktrees can run Playwright at the same time with no setup. A second run from the same checkout, another app on the port, or two checkouts whose derived ports collide fail with the error above; set `QUARTO_PLAYWRIGHT_PORT` to a free port for that run. To stop a run by hand, stop that run's process tree by its PID, never every `node` or `python` process, since other checkouts' runs and servers share those names.
 
 The revealjs multiplex server has a fixed port, 1948, and a fixed socket ID (both set in `tests/docs/playwright/revealjs/multiplex.qmd`). It is reused locally, so concurrent runs share one relay: two runs of `revealjs-multiplex.spec.ts` at once can drive each other's slides, and the run that started the relay stops it when it finishes, even while another run still uses it. Don't run that spec from two checkouts at once.
+Two runs started within the relay's startup time can both find port 1948 free and both launch it; the one that loses the bind fails with the same `webServer` error, whatever specs it runs. Rerun it.
 
 ## Best Practices
 
