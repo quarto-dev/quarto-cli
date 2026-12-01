@@ -441,7 +441,7 @@ git commit -m "tests: cover process-group kill (POSIX) and taskkill /T tree kill
 - Create: `tests/smoke/preview/preview-helpers.ts`
 - Create: `tests/smoke/preview/preview-reload.test.ts`
 
-- [ ] **Step 1: Write the helpers**
+- [x] **Step 1: Write the helpers**
 
 ```ts
 /*
@@ -578,7 +578,7 @@ export async function stopPreview(
 }
 ```
 
-- [ ] **Step 2: Write the test**
+- [x] **Step 2: Write the test**
 
 ```ts
 /*
@@ -648,17 +648,17 @@ unitTest(
 );
 ```
 
-- [ ] **Step 3: Run it**
+- [x] **Step 3: Run it**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/preview/preview-reload.test.ts`
 Expected: `.` then `ok | 1 passed | 0 failed`, in about 10–20 s (one initial render, one re-render), on Linux, macOS and Windows. On Windows, `quartoDevBinCmd()` is this checkout's `package/dist/bin/quarto.cmd` (from `QUARTO_BIN_PATH`, which both test runners export); `Deno.Command` runs it through `cmd.exe` (`tests/smoke/filters/editor-support.test.ts` spawns it the same way) and `taskkill /T` ends both processes.
 
-- [ ] **Step 4: Run it in binary mode once**
+- [x] **Step 4: Run it in binary mode once**
 
 Run: `cd tests && QUARTO_TEST_BIN=/path/to/installed/quarto QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/preview/preview-reload.test.ts`
 Expected: `ok | 1 passed | 0 failed` (the installed launcher is the same shell script or `quarto.cmd`; `quartoSpawnEnvOptions()` strips the dev environment).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tests/smoke/preview/preview-helpers.ts tests/smoke/preview/preview-reload.test.ts
@@ -1112,3 +1112,20 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Deviations:
   - maintainer decision: implement Task 2 directly, without subagents or the continuing-runtime-migration skill.
 - Outstanding steps: the two POSIX cases of Step 2 are pending: Chris in WSL.
+
+### Task 3: Preview server end to end (single document)
+
+- Steps 1–2: created `tests/smoke/preview/preview-helpers.ts` and `tests/smoke/preview/preview-reload.test.ts` from the plan, including the POSIX group / Windows tree stop and port-release checks.
+- Step 3 (Windows), first run: the prompt's PATH-prefixed `run-tests.ps1 --agent smoke/preview/preview-reload.test.ts` command failed after `timed out after 60000 ms`; stderr contained only `Check file:///.../src/quarto.ts` and no `Browse at` line. Summary: `FAILED | 0 passed | 1 failed (1m4s)`. Stopped as required; Steps 4–5 were not run.
+- Step 3 (Windows), rerun after the maintainer's timeout decision: the same command reached test verification and temp-directory cleanup, then failed with `Le processus ne peut pas accéder au fichier car ce fichier est utilisé par un autre processus. (os error 32): remove 'C:\Users\…\AppData\Local\Temp\quarto-preview-reload…'` at `withTempDir` (`tests/utils.ts:33`). Summary: `FAILED | 0 passed | 1 failed (1m1s)`. Stopped as required; Steps 4–5 were not run.
+- Step 3 (Windows), maintainer-directed validation: three separate invocations of the same command passed, each followed by the prompt's `Get-CimInstance Win32_Process` preview query returning no output (no leftover process):
+  - run 1: `ok | 1 passed | 0 failed (12s)`;
+  - run 2: `ok | 1 passed | 0 failed (11s)`;
+  - run 3: `ok | 1 passed | 0 failed (12s)`.
+- Step 4 (Windows), binary mode with the specified qvm v1.12.0 launcher: `BINARY MODE: testing built quarto 1.12.0`, then `ok | 1 passed | 0 failed (19s)`; the preview-process query again returned no output.
+- Formatting: `package/dist/bin/tools/x86_64/deno.exe fmt tests/smoke/preview/preview-helpers.ts tests/smoke/preview/preview-reload.test.ts` → `Checked 2 files`. `git diff --cached --shortstat` before formatting reported `2 files changed, 197 insertions(+)` and after formatting `2 files changed, 208 insertions(+)`; all formatting hunks are in the two new Task 3 files.
+- Deviations:
+  - maintainer decision: use the qvm-installed v1.12.0 `quarto.cmd` by its supplied absolute path for Step 4; `where quarto.cmd` does not list qvm or Scoop installs.
+  - maintainer decision: the Step 3 timeout is the dev launcher's cold `--check` type check of `src/quarto.ts`, so raise the `startPreview` wait from 60000 to 180000; the warm rerun passed as `ok | 1 passed in 13s`.
+  - maintainer decision: the earlier `os error 32` came from a preview `deno.exe` left running after the stop (PID 56600, port 4886), which was stopped before its temp folder was removed; it did not reproduce in 10 clean stops, so rerun Step 3 three times with a leftover-process check after each.
+- Outstanding steps: none for Task 3.
