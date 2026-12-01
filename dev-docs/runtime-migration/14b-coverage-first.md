@@ -1099,4 +1099,6 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Step 1: created `tests/process-helpers.ts` with the planned `waitFor`, `collectText`, `processGroupOf` and `isProcessGone` helpers; no existing helper with any of those names was found in `tests/` or `src/`.
 - Step 2 (Windows): `cd tests && ../package/dist/bin/tools/x86_64/deno.exe check --unstable-kv --import-map=../src/import_map.json process-helpers.ts` → `Check process-helpers.ts`, exit 0.
 - Formatting: `package/dist/bin/tools/x86_64/deno.exe fmt tests/process-helpers.ts` → `Checked 1 file`; `git diff --shortstat` before and after formatting both reported `1 file changed, 66 insertions(+)`, so formatting changed nothing.
+- Deviations: none
+  - maintainer decision: a missing Deviations line means none.
 - Outstanding steps: none for Task 1.
