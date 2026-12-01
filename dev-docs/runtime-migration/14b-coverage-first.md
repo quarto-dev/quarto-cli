@@ -221,7 +221,7 @@ git commit -m "tests: add process-helpers (waitFor, collectText, process group p
 **Files:**
 - Create: `tests/unit/process-group.test.ts`
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test**
 
 ```ts
 /*
@@ -423,12 +423,12 @@ unitTest(
 );
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/process-group.test.ts`
 Expected: `..` then `ok | 2 passed | 0 failed | 1 ignored` (Linux, macOS); `ok | 1 passed | 0 failed | 2 ignored` on Windows. This passes immediately: it is coverage of PR 08's behaviour, not a new feature. If the first test fails with `the grandchild should be in the group`, PR 08's `spawn` does not forward `detached` to `Deno.Command`; if the Windows case fails inside `killProcess` with a `Deno.kill` error, PR 08's `killProcess` has no `taskkill` branch; fix either in `src/deno_ral/process.ts` as described under Interfaces. A Windows executor runs the Windows case; Chris runs the two POSIX cases in WSL (decided 2026-12-01) and the output goes into the execution log.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/unit/process-group.test.ts
@@ -1102,3 +1102,13 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Deviations: none
   - maintainer decision: a missing Deviations line means none.
 - Outstanding steps: none for Task 1.
+
+### Task 2: Process-group kill
+
+- Step 1: created `tests/unit/process-group.test.ts` with the two POSIX process-group cases and the Windows `taskkill /T` tree-kill case, including the second-call `ESRCH` assertion.
+- Step 2 (Windows), first run: the prompt's PATH-prefixed `run-tests.ps1 --agent unit/process-group.test.ts` command failed at the second `killProcess(-tree.child.pid, "SIGTERM")` call with `Error: taskkill /PID 64872 /T /F exited with code 1`; summary `FAILED | 0 passed | 1 failed | 2 ignored (1m27s)`. This was reported before continuing.
+- Step 2 (Windows), unchanged rerun: `ok | 1 passed | 0 failed | 2 ignored (6s)`.
+- Formatting: `package/dist/bin/tools/x86_64/deno.exe fmt tests/unit/process-group.test.ts` → `Checked 1 file`; `git diff --shortstat` before and after formatting both reported `1 file changed, 193 insertions(+)`, so formatting changed nothing.
+- Deviations:
+  - maintainer decision: implement Task 2 directly, without subagents or the continuing-runtime-migration skill.
+- Outstanding steps: the two POSIX cases of Step 2 are pending: Chris in WSL.
