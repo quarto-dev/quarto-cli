@@ -14,10 +14,9 @@ old="$1"; shift
 new="$1"; shift
 dirs=("$@"); [[ ${#dirs[@]} -eq 0 ]] && dirs=(src package/src tests)
 
-grep -rlF --include='*.ts' "from \"${old}\"" "${dirs[@]}" \
-  | grep -v '^src/deno_ral/' \
-  | grep -v 'extension-subtrees' \
-  | grep -v '^tests/smoke/build-ts-extension/' \
+# grep exits 1 when nothing matches (no importers left is a valid no-op); 2 is a real error.
+{ grep -rlF --include='*.ts' "from \"${old}\"" "${dirs[@]}" || [[ $? -eq 1 ]]; } \
+  | { grep -vE '^src/deno_ral/|extension-subtrees|^tests/smoke/build-ts-extension/' || [[ $? -eq 1 ]]; } \
   | sort -u \
   | while read -r f; do
       rel=$(node -p "const p=require('node:path').posix; p.relative(p.dirname(process.argv[2]), process.argv[1])" "$new" "$f")

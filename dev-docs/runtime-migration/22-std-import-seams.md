@@ -262,8 +262,8 @@ If a line appears, PR 04 missed it: rewrite that import to the relative path of 
 
 - [x] **Step 5: Type-check and render**
 
-Run: `cd src && ../package/dist/bin/tools/x86_64/deno check --unstable-kv --import-map=import_map.json quarto.ts` → exit 0.
-Run: `package/dist/bin/tools/x86_64/deno check --unstable-kv --import-map=src/import_map.json package/src/bld.ts package/src/common/import-report/find-bad-imports.ts package/src/common/import-report/find-bad-types-constants.ts` → exits 1 with exactly these 4 known baseline errors (same files/lines); any other error is a failure: `dependencies.ts:100:183` TS18046, `update-html-dependencies.ts:1372:9` TS7053, `update-html-dependencies.ts:1373:7` TS7053, and `update-html-dependencies.ts:1373:18` TS7053.
+Run: `cd src && ../package/dist/bin/tools/x86_64/deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts` → exit 0.
+Run: `package/dist/bin/tools/x86_64/deno check --allow-import --unstable-kv --import-map=src/import_map.json package/src/bld.ts package/src/common/import-report/find-bad-imports.ts package/src/common/import-report/find-bad-types-constants.ts` → exits 1 with exactly these 4 known baseline errors (same files/lines); any other error is a failure: `dependencies.ts:100:183` TS18046, `update-html-dependencies.ts:1372:9` TS7053, `update-html-dependencies.ts:1373:7` TS7053, and `update-html-dependencies.ts:1373:18` TS7053.
 Run: `package/src/quarto-bld --help | head -3` → command list.
 Run: the first acceptance grep → nothing.
 Run: `package/dist/bin/quarto render tests/docs/minimal.qmd --to html` → renders.
@@ -332,7 +332,7 @@ git commit -m "ratchet after the std seams; document which std modules have a se
 ## Verification
 
 - Acceptance greps → empty.
-- `deno check` of `src/quarto.ts` and the `package/src` entries → exit 0; `quarto-bld --help` → works.
+- `deno check --allow-import` of `src/quarto.ts` → exit 0; of the `package/src` entries → only the four baseline errors of Task 3 Step 5 (same files and lines); `quarto-bld --help` → works.
 - `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent $(find unit/ -name '*.test.ts') smoke/render/render-html.test.ts` → pass.
 - `quarto run --dev tools/check-runtime-boundary.ts` → passes at the new baseline.
 
@@ -342,7 +342,7 @@ git commit -m "ratchet after the std seams; document which std modules have a se
 - [ ] Every import that changed keeps its original names and type-only status (an `import type` stays `import type`; PR 02b forbids value imports of types).
 - [ ] No semver importer outside `src/deno_ral/semver.ts` (PR 04's work intact).
 - [ ] `quarto-latexmk.ts`, the build-ts-extension fixture and the julia subtree are untouched.
-- [ ] The inventory table in this plan matches what PR 20b and PR 08 actually replace, and its "import map" rows equal PR 02's `kStdAllowListed` (with `log/file-handler` in `kStdCountedExceptions`).
+- [ ] The inventory table in this plan matches what PR 20b and PR 08 actually replace, and its "import map" rows for modules in `kStdModules` equal PR 02's `kStdAllowListed` (`media_types` is a deno.land/x package, outside the scanner; with `log/file-handler` in `kStdCountedExceptions`).
 
 ## Risks and rollback
 
@@ -352,13 +352,13 @@ git commit -m "ratchet after the std seams; document which std modules have a se
 
 ## Decisions needed
 
-1. **Open (found 2026-10-21 while amending PR 02): who removes `testing/asserts` from the eight `src` files other than `cache.ts`.** Each one imports only `assert` from `"testing/asserts"`: `src/command/convert/jupyter.ts`, `src/command/render/pandoc-html.ts`, `src/command/render/pandoc.ts`, `src/core/esbuild.ts`, `src/format/dashboard/format-dashboard.ts`, `src/format/html/format-html.ts`, `src/project/project-shared.ts`, `src/publish/huggingface/huggingface.ts`.
+1. **Decided 2026-12-01 (found 2026-10-21 while amending PR 02): this PR owns them; see Task 3b, which rewrites the eight files by explicit path (a run over `src` would also rewrite `cache.ts`, left to PR 18). Question: who removes `testing/asserts` from the eight `src` files other than `cache.ts`.** Each one imports only `assert` from `"testing/asserts"`: `src/command/convert/jupyter.ts`, `src/command/render/pandoc-html.ts`, `src/command/render/pandoc.ts`, `src/core/esbuild.ts`, `src/format/dashboard/format-dashboard.ts`, `src/format/html/format-html.ts`, `src/project/project-shared.ts`, `src/publish/huggingface/huggingface.ts`.
    Verify on current `main` with `grep -rn 'from "testing/asserts"' src --include=*.ts`, which prints nine lines with `cache.ts`.
    `testing/*` is counted by PR 02's std boundary rule, `src` cannot import `tests/asserts.ts`, and no plan names these files, so PR 25's zero in `src` fails on them.
-   Recommendation, not yet written into this plan's tasks: this PR owns them, with one shared `assert(condition, msg)` that throws `InternalError` (`src/core/lib/error.ts`), the same body PR 18 gives `cache.ts` locally, and `tools/rewrite-import-specifier.sh testing/asserts <helper> src`.
+   Recommendation, written into Task 3b: this PR owns them, with one shared `assert(condition, msg)` that throws `InternalError` (`src/core/lib/error.ts`), the same body PR 18 gives `cache.ts` locally, and `tools/rewrite-import-specifier.sh` given the eight paths explicitly.
    The `src` std-import baseline then drops by 8 here.
    PR 18 could import the shared helper instead of its local copy if it lands after this PR.
-   Decider: the plan coordinator, before this PR executes.
+   Decided by the plan coordinator at step 0.
 
 Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `async`, `datetime`, `streams`, `fmt`, `media-types`, extended `io`/`log`) were re-exports that only moved specifiers across ~240 files; the import map already is that seam, and the two modules with internal `Deno.*` among them are reimplemented in PR 20b, not re-exported.
 
@@ -366,10 +366,10 @@ Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `a
 
 ### Step 0 (2026-12-01, base `74b5e51ed`)
 
-- Dependency: PR 08 merged as #15435; bead blocker closed. No `rt/22-*` PR, no open PR touching the migration docs.
+- Dependency: PR 08 merged as #15435. No `rt/22-*` PR, no open PR touching the migration docs.
 - Importers on `main` (`grep -rlE 'from "<spec>"' src package/src`, `src/deno_ral` and `extension-subtrees` excluded): `fmt/colors` 27 (26 `src` + `package/src/util/git.ts`), `jsr:/@std/fmt@^0.224.0/colors` 2 (`package/src/common/import-report/find-bad-imports.ts:2`, `find-bad-types-constants.ts:2`), `flags` 4, `encoding/base64` and `encoding/hex` 12 together, `testing/asserts` 9. Same as the plan.
 - `src/core/encode-metadata.ts:6` still imports `encode as base64Encode`: same. `src/deno_ral/fs.ts` has its own title; `io.ts` carries the `encoding.ts` title: same as the details row.
-- `kStdAllowListed` in `tools/check-runtime-boundary.ts:82-92` equals the table's "import map" rows (`async`, `crypto`, `datetime`, `streams`, `io/`, `log`, `fmt/printf`, `dotenv/stringify`); `log/file-handler` is in `kStdCountedExceptions`.
+- `kStdAllowListed` in `tools/check-runtime-boundary.ts:82-92` equals the table's "import map" rows for std modules (`media_types` is deno.land/x, outside the scanner) (`async`, `crypto`, `datetime`, `streams`, `io/`, `log`, `fmt/printf`, `dotenv/stringify`); `log/file-handler` is in `kStdCountedExceptions`.
 - No tool on `main` rewrites import specifiers (`tools/codemod-deno-ral.ts` rewrites `Deno.*` members only), so the shell tool of Task 1 stays.
 - Audit of the plan's code blocks: no helper duplicates an existing one; no `Deno`/`globalThis` access in code; one code comment names a PR (`colors.ts` header, Task 2 step 1: state the current reason only, per the details row); no `Deno.*` call in code for `src`.
 - Baseline: from `src`, `deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts` passes with no error; `quarto-bld.cmd --help | grep -c prepare-dist` prints 2.
@@ -474,7 +474,7 @@ Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `a
   package/dist/bin/tools/x86_64/deno.exe run --allow-all --import-map=src/import_map.json tools/check-runtime-boundary.ts
   ```
   exited 0 and printed `src 85 (baseline 85) 8 (baseline 49)`, `package/src 207 (baseline 207) 0 (baseline 3)`, unchanged `Deno.*` counts in every other scope, and `OK: no count exceeds the baseline.` This confirms the expected additional eight-file `src` drop without updating the baseline; Task 4 owns that update and the wrapper deviation remains to be rechecked there.
-- Step 4 stages the helper, its test, the eight explicit rewrites and this plan file. The decision's tracker close remains for the PR handoff; this executor performed no tracker writes. Task 4, the full Verification suite and wrap-up remain outstanding.
+- Step 4 stages the helper, its test, the eight explicit rewrites and this plan file. Task 4, the full Verification suite and wrap-up remain outstanding.
 
 ### Task 4 (2026-12-01)
 
@@ -491,3 +491,10 @@ Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `a
   OK: no count exceeds the baseline.
   ```
 - No formatter was run: this task changed no code files. The full Verification suite and coordinator wrap-up remain outstanding.
+
+### Review fixes (2026-12-01)
+
+- `src/publish/huggingface/huggingface.ts` no longer calls `assert`. `publish` is reached without `authorizeToken` for the anonymous account, so an origin without a Hugging Face Space path reached the assertion, and the shared `assert` reports it as a Quarto bug (`InternalError`). It now throws `throwUnableToPublish` with the message `authorizeToken` uses. Task 3b's shared helper has seven `src` callers.
+- `tools/rewrite-import-specifier.sh` exits 0 with no output when no file imports the specifier (PR 23 runs it after the importers are gone); a grep error (exit 2, e.g. a missing directory) still fails.
+- The "Why Use deno_ral" paragraph of `deno-ral.md` no longer points at a `deno_ral/log.ts` `FileHandler` and a `quarto-core/dotenv.ts` loader that do not exist yet: their current users are migration exceptions until PR 20b. It also lists `media_types` (deno.land/x) apart from the std modules and states that `FileHandler` imported from `log` is not counted by the ratchet.
+- The `--allow-import` flag was added to the Task 3 Step 5 commands, and the Verification gate for the `package/src` entries now matches Task 3 Step 5's four baseline errors.

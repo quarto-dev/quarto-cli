@@ -31,7 +31,9 @@ The `deno_ral/` directory provides a runtime abstraction layer over Deno's stand
 - Import map resolution works correctly
 - Avoids scattered `jsr:/@std/*` imports
 
-Other std modules are imported by their import-map key (log, io/*, async, crypto, datetime, streams, dotenv/stringify, fmt/printf, media_types): the import map is their seam, and the runtime boundary ratchet (tools/check-runtime-boundary.ts, kStdAllowListed) does not count them. Do not import @std/log's FileHandler or @std/dotenv's load (they call Deno.* internally; the ratchet counts them): use deno_ral/log.ts FileHandler and quarto-core/dotenv.ts (PR 20b).
+Other std modules are imported by their import-map key (log, io/*, async, crypto, datetime, streams, dotenv/stringify, fmt/printf): the import map is their seam, and the runtime boundary ratchet (tools/check-runtime-boundary.ts, kStdAllowListed) does not count those specifiers. `media_types` is a deno.land/x package, also imported by its key; the ratchet does not scan it.
+
+Do not add new uses of @std/log's `FileHandler` or @std/dotenv's `load`: both call `Deno.*` internally. The ratchet counts `log/file-handler` and `dotenv` imports, but not `FileHandler` imported from `log`, so this rule is not enforced. The existing users (`src/core/log.ts`, `src/quarto-core/dotenv.ts`, `src/core/quarto.ts`) are migration exceptions until `deno_ral/log.ts` gets its own `FileHandler` and `quarto-core/dotenv.ts` its own loader (PR 20b).
 
 ## Common Utilities
 
