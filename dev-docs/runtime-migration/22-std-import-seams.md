@@ -335,7 +335,7 @@ git commit -m "ratchet after the std seams; document which std modules have a se
 
 ## Review checklist
 
-- [ ] Only import lines changed in the rewritten files (`git diff -U0 upstream/main...HEAD -- src package/src | grep '^[-+]' | grep -v '^[-+][-+]' | grep -v 'import\|from \|^[-+]$'` prints only the expected non-import changes: `encode-metadata.ts`, the new `colors.ts` and `flags.ts` headers, the `io.ts` header line, `assert` in `src/core/lib/error.ts`, and the Hugging Face `throwUnableToPublish` replacing its `assert`; review those separately).
+- [ ] Only import lines changed in the rewritten files (`git diff -U0 upstream/main...HEAD -- src package/src | grep '^[-+]' | grep -v '^[-+][-+]' | grep -v 'import\|from \|^[-+]$'` prints only the expected non-import changes: the new `colors.ts` and `flags.ts` headers, the `io.ts` header line, `assert` in `src/core/lib/error.ts`, and the Hugging Face `throwUnableToPublish` replacing its `assert`; review those separately). The filter also drops any changed line containing `import` or `from `, so read the import lines in the full diff: `encode-metadata.ts` is the one whose imported name changes (`encode` to `encodeBase64`, alias `base64Encode` kept).
 - [ ] Every import that changed keeps its original names and type-only status (an `import type` stays `import type`; PR 02b forbids value imports of types).
 - Not checked here: "no semver importer outside `src/deno_ral/semver.ts`" moved to PR 04, which owns it (see Task 3 Step 4).
 - [ ] `quarto-latexmk.ts`, the build-ts-extension fixture and the julia subtree are untouched.
