@@ -497,7 +497,8 @@ export async function startPreview(
   ]).then(() => undefined);
   const log = () => `stderr:\n${err.join("")}\nstdout:\n${out.join("")}`;
   try {
-    await waitFor(() => err.join("").includes("Browse at"), 60000, log);
+    // Below unitTest's 120 s limit, so a timeout still stops the preview.
+    await waitFor(() => err.join("").includes("Browse at"), 90000, log);
   } catch (e) {
     await stopPreview({ child, port, log, collected }, false);
     throw e;
@@ -741,7 +742,9 @@ unitTest(
         assert(stop > start, `no render:stop:true after render:start\n${shown()}`);
         assert(reload > stop, `reload arrived before the render finished\n${shown()}`);
         // The page is served from the output directory after the re-render.
-        const page = await fetch(`http://${kHost}:${run.port}/about.html`);
+        const page = await fetch(`http://${kHost}:${run.port}/about.html`, {
+          signal: AbortSignal.timeout(10000),
+        });
         const html = await page.text();
         assert(page.ok && html.includes("Second version."), `about.html not re-rendered\n${shown()}`);
       } finally {
@@ -1015,7 +1018,7 @@ git commit -m "tests: quarto inspect through head -c 1 and wc -c (pipe exit cont
 Run each pair. Before each break, check that `git status --short <that file>` prints nothing; stop if it does. After each, run `git status --short src`, check it lists only the one file the break touched, and revert that file alone with `git checkout -- <that file>`. Breaks 3 and 4 exercise POSIX-only cases: Chris runs them in WSL (decided 2026-12-01). A Windows executor runs breaks 1, 2, 5 and 6. The tests spawn this checkout's launcher (`quartoDevBinCmd()`), so a break in the worktree's `src` is what they run.
 
 1. `sed -i 's/await reloader.reloadClients(reloadTarget);/void 0;/' src/command/preview/preview.ts` → `./run-tests.sh --agent smoke/preview/preview-reload.test.ts` fails with `timed out after 30000 ms: messages: [...]`.
-2. In `src/execute/jupyter/jupyter-kernel.ts`, make `readKernelTransportFile` return `null` on its first line → `smoke/jupyter/daemon.test.ts` fails with `second render started a new kernel`.
+2. In `src/execute/jupyter/jupyter-kernel.ts` `connectToKernel`, replace the lookup before start with `const transport = startIfRequired ? null : readKernelTransportFile(transportFile, type);` (breaks reuse only; the startup poll and `abortKernel` still read the file) → `smoke/jupyter/daemon.test.ts` fails with `second render started a new kernel`.
 3. In `src/deno_ral/process.ts`, make `writeAllSync` rethrow `Deno.errors.BrokenPipe` (delete the `return written;` branch of its `catch`; `quarto inspect` writes through `writeStdoutSync` → `writeAllSync`, `src/command/inspect/cmd.ts:62-66`) → `smoke/inspect/inspect-pipe.test.ts` fails at the `head -c 1` check on the generated project (non-zero exit, `Broken pipe` in stderr). The plan's earlier break (two raw writes in `cmd.ts`) no longer applies: `writeStdoutSync` swallows `BrokenPipe`.
 4. In `src/deno_ral/process.ts`, drop `detached` from the `Deno.Command` options → `unit/process-group.test.ts` fails with `the grandchild should be in the group the detached child leads`.
 5. `sed -i 's/devServer.reloadClients(reloadTarget);/void 0;/' src/project/serve/watch.ts` → `smoke/preview/preview-project-reload.test.ts` fails with `timed out after 60000 ms: messages: [...]`.
@@ -1180,4 +1183,6 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
   - maintainer decision: for break 2, use `if (transportFile) return null;` instead of plain `return null;` to preserve reachability and the `instanceof Error` narrowing; the resulting behavior failure is the first-render `Unable to start Jupyter kernel` quoted above, not the plan's original second-render assertion.
   - maintainer decision: under break 6, `withTempDir`'s `os error 32` is expected and hides the rethrown `stopPreview` error because only `cmd.exe` ends and the preview `deno.exe` retains the temp folder; record `TypeError: Invalid pid` as break 6's exact error text and the quoted generic failure sentence for each preview test, stop the leftover previews by PID, and require all three restored tests to pass with no leftover preview.
   - maintainer decision: in the Step 2 replacement paragraph, describe the Playwright suite as serving pre-rendered files with a static Python server (`tests/integration/playwright/src/fixture-server.py`), not with `python -m http.server`.
+  - review fix, break 2 rerun: the reuse-only break (step text above) made `run-tests.ps1 --agent smoke/jupyter/daemon.test.ts` fail with `AssertionError: second render started a new kernel instead of reusing the daemon:` and `FAILED | 0 passed | 1 failed (59s)`. After the one-file revert, the first restored run failed without its output captured; the next two passed (`ok | 1 passed | 0 failed (1m3s)`, `(52s)`) and no `python.exe` Jupyter process was left running.
+  - review fix: `startPreview` waits 90 s, not 180 s, so a startup timeout reaches `stopPreview` before `unitTest`'s fixed 120 s limit; the project test's `fetch` has a 10 s `AbortSignal.timeout`.
 - Outstanding steps: Step 1 remains unticked; breaks 3, 4 pending: Chris in WSL. Chris notes the six failure messages in the PR description.

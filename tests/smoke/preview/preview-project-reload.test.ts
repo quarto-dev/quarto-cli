@@ -83,7 +83,9 @@ unitTest(
           `reload arrived before the render finished\n${shown()}`,
         );
         // The page is served from the output directory after the re-render.
-        const page = await fetch(`http://${kHost}:${run.port}/about.html`);
+        const page = await fetch(`http://${kHost}:${run.port}/about.html`, {
+          signal: AbortSignal.timeout(10000),
+        });
         const html = await page.text();
         assert(
           page.ok && html.includes("Second version."),
