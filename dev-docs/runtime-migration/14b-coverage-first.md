@@ -133,7 +133,7 @@ Assumptions (stated so the executor can check them first): PR 08 landed `spawn(c
 **Files:**
 - Create: `tests/process-helpers.ts`
 
-- [ ] **Step 1: Write the module**
+- [x] **Step 1: Write the module**
 
 ```ts
 /*
@@ -204,12 +204,12 @@ export async function isProcessGone(pid: number): Promise<boolean> {
 }
 ```
 
-- [ ] **Step 2: Type-check it**
+- [x] **Step 2: Type-check it**
 
 Run: `cd tests && ../package/dist/bin/tools/x86_64/deno check --unstable-kv --import-map=../src/import_map.json process-helpers.ts` (on Apple Silicon the directory is `aarch64`)
 Expected: `Check file:///.../tests/process-helpers.ts`, exit 0.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/process-helpers.ts
@@ -1093,3 +1093,10 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Function audit: none of the 14 functions the code defines (`waitFor`, `collectText`, `processGroupOf`, `isProcessGone`, `startTree`, `stopTree`, `startWindowsTree`, `startPreview`, `connectWebSocket`, `closeWebSocket`, `stopPreview`, `render`, `bash`, `checkPipes`) exists in `tests/` or `src/` (`rg -n '(function|const) <name>\b' tests src`); the `render` hits are unrelated locals.
   `rg -nP '\bglobalThis\b|\bDeno\b(?!\??\.)'` and `rg -n 'Deno\.[a-zA-Z.]+'` over the code blocks: no hit. The plan's `sed` lines are Task 7's temporary breaks, not rewrites; no tool covers them.
 - Procedural amendments (POSIX checks in WSL, rows for PRs 15 and 28 and for HL) are rows of `OPEN-DECISIONS.md` naming PR 14b.
+
+### Task 1: Shared helpers
+
+- Step 1: created `tests/process-helpers.ts` with the planned `waitFor`, `collectText`, `processGroupOf` and `isProcessGone` helpers; no existing helper with any of those names was found in `tests/` or `src/`.
+- Step 2 (Windows): `cd tests && ../package/dist/bin/tools/x86_64/deno.exe check --unstable-kv --import-map=../src/import_map.json process-helpers.ts` → `Check process-helpers.ts`, exit 0.
+- Formatting: `package/dist/bin/tools/x86_64/deno.exe fmt tests/process-helpers.ts` → `Checked 1 file`; `git diff --shortstat` before and after formatting both reported `1 file changed, 66 insertions(+)`, so formatting changed nothing.
+- Outstanding steps: none for Task 1.
