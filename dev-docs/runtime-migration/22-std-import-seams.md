@@ -318,4 +318,4 @@ Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `a
 - No tool on `main` rewrites import specifiers (`tools/codemod-deno-ral.ts` rewrites `Deno.*` members only), so the shell tool of Task 1 stays.
 - Audit of the plan's code blocks: no helper duplicates an existing one; no `Deno`/`globalThis` access in code; one code comment names a PR (`colors.ts` header, Task 2 step 1: state the current reason only, per the details row); no `Deno.*` call in code for `src`.
 - Baseline: from `src`, `deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts` passes with no error; `quarto-bld.cmd --help | grep -c prepare-dist` prints 2.
-- Amendments are the three `OPEN-DECISIONS.md` rows for PR 22 (details, Task 1 step 1, Tasks 2–4); Decision 1 of this plan is open until the coordinator decides it.
+- Amendments are the `OPEN-DECISIONS.md` rows for PR 22 (details, Task 1 step 1, Tasks 2–4). Decision 1 was decided 2026-12-01: PR 22 owns the eight `testing/asserts` importers (row "Decision 1 and a new Task 3b").
