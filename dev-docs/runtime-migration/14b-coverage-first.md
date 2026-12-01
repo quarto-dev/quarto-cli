@@ -778,7 +778,7 @@ git commit -m "tests: end-to-end website preview test (project serve, WebSocket 
 - Create: `tests/docs/jupyter/daemon/daemon.qmd`
 - Create: `tests/smoke/jupyter/daemon.test.ts`
 
-- [ ] **Step 1: The fixture**
+- [x] **Step 1: The fixture**
 
 `tests/docs/jupyter/daemon/daemon.qmd`:
 
@@ -797,7 +797,7 @@ print(f"KERNEL_PID={os.getpid()}")
 ```
 ````
 
-- [ ] **Step 2: Write the test**
+- [x] **Step 2: Write the test**
 
 ```ts
 /*
@@ -873,12 +873,12 @@ unitTest(
 );
 ```
 
-- [ ] **Step 3: Run it**
+- [x] **Step 3: Run it**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/jupyter/daemon.test.ts`
 Expected: `.` then `ok | 1 passed | 0 failed` on Linux, macOS and Windows (four renders, about 30 s). `git status --short tests/docs/jupyter/daemon` afterwards shows only `daemon.qmd` (outputs removed by teardown).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add tests/docs/jupyter/daemon/daemon.qmd tests/smoke/jupyter/daemon.test.ts
@@ -1138,3 +1138,15 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Source review: no `Deno.`, indirect runtime access or PR-numbered comments in the new file; assertions come from `tests/asserts.ts` and filesystem/process operations use the existing helpers and runtime layer.
 - Deviations: none
 - Outstanding steps: none for Task 4.
+
+### Task 5: Jupyter kernel daemon
+
+- Steps 1–2: created `tests/docs/jupyter/daemon/daemon.qmd` and `tests/smoke/jupyter/daemon.test.ts` from the plan; the test starts clean with `--no-execute-daemon`, checks daemon reuse across two renders, then checks the final one-shot render aborts the daemon and uses a fresh kernel.
+- Step 3 (Windows): the prompt's PATH-prefixed `run-tests.ps1 --agent smoke/jupyter/daemon.test.ts` command → `.` then `ok | 1 passed | 0 failed (1m24s)`, exit 0.
+- Kernel cleanup: `pwsh -NoProfile -Command 'Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "python.exe" -and $_.CommandLine -match "ipykernel" } | Format-List ProcessId, CommandLine'` → no output; no Jupyter kernel remained after the test.
+- Fixture cleanup: `git status --short -uall tests/docs/jupyter/daemon` → `A  tests/docs/jupyter/daemon/daemon.qmd` only; the render outputs were removed by teardown.
+- Formatting: `package/dist/bin/tools/x86_64/deno.exe fmt tests/smoke/jupyter/daemon.test.ts` → `Checked 1 file`; it rewrapped three assertions. `git diff --cached --shortstat` before formatting reported `2 files changed, 83 insertions(+)`; `git diff --shortstat` after formatting reported `1 file changed, 13 insertions(+), 3 deletions(-)` for those hunks. The final formatting check reported `Checked 1 file`, with empty `git diff --shortstat` before and after; the staged diff is `2 files changed, 93 insertions(+)`.
+- Source review: no `Deno.` or indirect runtime access in the new test; assertions come from `tests/asserts.ts`, filesystem calls from `src/deno_ral/fs.ts`, and process execution from `src/deno_ral/process.ts`.
+- Deviations:
+  - maintainer decision: use `git status --short -uall tests/docs/jupyter/daemon` so the fixture is listed by filename rather than as an untracked directory.
+- Outstanding steps: none for Task 5.
