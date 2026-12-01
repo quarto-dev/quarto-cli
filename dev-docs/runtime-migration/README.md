@@ -166,7 +166,7 @@ Change it in its owner.
 
 Step 0, before the plan is executed (coordinator): the plans were written against `main` at `b86f98d` and cite line numbers.
 Re-grep every `path:line` the plan cites, check each "assumes PR xx landed with ..."
-against `main`, check the plan's `**Depends on:**` PRs are merged, print the rows of `OPEN-DECISIONS.md` that name this PR (the commands are at its top), and set the plan's row in "The sequence" to `in progress`.
+against `main`, check the plan's `**Depends on:**` PRs are merged (as corrected by the `OPEN-DECISIONS.md` rows that name it), print the rows of `OPEN-DECISIONS.md` that name this PR (the commands are at its top), and set the plan's row in "The sequence" to `in progress`.
 The coordinator sets it to `merged` during [post-merge closeout](#after-a-pr-merges).
 
 Step 0 also audits the plan's code blocks, because the executor transcribes them verbatim and a defect in them lands in the PR (all three findings of PR 09's review came from its plan).
@@ -231,8 +231,14 @@ record their progress in the plan file and commit it with the task.
 2. Close the completed work in the private tracker, if used, with the GitHub PR
    number and merge commit. Check which dependents are ready and which still have
    blockers, and compare with the sequence below.
+   Then question the tree itself, not only its readiness. For each unmerged plan that depends on the merged PR, directly or through another plan, or that cites a file or function the PR changed (`rg -l '<changed path or name>' dev-docs/runtime-migration -g '*.md'`):
+   - Is each remaining "Depends on" edge still a real dependency, and did the merge create one the table lacks (a plan that now relies on a behavior, error code or test this PR changed)?
+   - Did the merge change something the plan quotes or assumes (a function body, an exit code, a test it must port)? If so, note a premise review of that plan, run at its step 0, naming the premises.
+   - Does the tracker's dependency list still match the table? Fix the tracker if it is wrong.
+   Note each changed edge; fix the tracker now, the committed docs in step 3.
 3. Branch from the fetched `upstream/main` for the docs follow-up, or reuse the
    follow-up branch if one already exists.
+   - Apply what step 2 noted: each changed edge in the sequence table and as an `OPEN-DECISIONS.md` row naming the plan (its `**Depends on:**` header stays unchanged, and step 0 reads the row), and each premise review as an `OPEN-DECISIONS.md` row.
    - Mark the sequence row `merged` and cite the GitHub PR. Update `HANDOFF.md`
      if the merge changes what to work on next or makes an instruction stale.
    - Retire resolved rows from `OPEN-DECISIONS.md` and revise
@@ -271,7 +277,7 @@ Every PR that changes a count lands after 02c; preparing it earlier is fine.
 | PR | Plan | What | Depends on | Executor | Size | Status |
 |---|---|---|---|---|---|---|
 | 02b | [02b-node-compatible-ts-syntax.md](02b-node-compatible-ts-syntax.md) | `verbatimModuleSyntax`; `import type` codemod (2,067 specifiers in 504 files); enums, parameter properties and `<T>` casts rewritten; `check-ts-syntax.mjs` in CI | 02 | Opus | L | planned |
-| 08 | [08-ral-process.md](08-ral-process.md) | `deno_ral/process.ts`: spawn/exec interface with `detached`, `killProcess` (group on POSIX, `taskkill /T` tree on Windows), flushing `exit`, `execProcess` on it, 16 direct `Deno.Command` sites, exit/cwd/args/execPath/signals/stdio; the split-UTF-8 decoding fix it waited for is on `main` (#15346) | 02, 10–13, 14 | Opus | L | in progress |
+| 08 | [08-ral-process.md](08-ral-process.md) | `deno_ral/process.ts`: spawn/exec interface with `detached`, `killProcess` (group on POSIX, `taskkill /T` tree on Windows), flushing `exit`, `execProcess` on it, 16 direct `Deno.Command` sites, exit/cwd/args/execPath/signals/stdio; the split-UTF-8 decoding fix it waited for is on `main` (#15346); merged as #15435 | 02, 10–13, 14 | Opus | L | merged |
 | 39 | [39-remove-quarto-latexmk-compile.md](39-remove-quarto-latexmk-compile.md) | Remove the `tinitex` `deno compile` build and the standalone entry (Rust rewrite replaces it); before PR 25, whose zero needs the files gone | 02 | Sonnet | S | planned |
 | 09 | [09-ral-fs-and-temp-layer.md](09-ral-fs-and-temp-layer.md) | `deno_ral/fs.ts`, `temp.ts`, `errors.ts` API (`canonicalPathSync`, retyped `FileInfo`), unit tests, and the idempotent ts-morph codemod with `--reverse` (#15223) | 02 | Opus | M | merged |
 | 22 | [22-std-import-seams.md](22-std-import-seams.md) | `colors.ts`, `flags.ts`, base64 seams; table of std modules with internal `Deno.*` and their owner (PR 20b) | 08 | Sonnet | S | planned |
@@ -378,6 +384,7 @@ Baseline on `main` after #15423 (`2f262e6e8`, 2026-11-25): `src` 670 / 49 (151 f
 Baseline on `main` after #15426 (`330120538`, 2026-11-25): `src` 507 / 49 (163 fewer Deno calls); the other scopes are unchanged.
 Baseline on `main` after #15427 (`c3e91773a`, 2026-11-26): `src` 384 / 49 (123 fewer Deno calls); the other scopes are unchanged.
 Baseline on `main` after #15429 (`6c6123b94`, 2026-11-27): `src` 219 / 49 (165 fewer Deno calls); the other scopes are unchanged.
+Baseline on `main` after #15435 (`b234c0c17`, 2026-12-01): `src` 85 / 49 (134 fewer Deno calls), `package/src` 207 / 3 (34 fewer), `tests` 775 / 176 (one more: the accepted `launcher-arguments` fixture that keeps a direct `windowsRawArguments` call); `src-js` and `resources` are unchanged.
 
 The std column counts files with a direct std import that the std boundary rule does not allow-list (PR 02); 13 `src` files and 1 `package/src` file import allow-listed seams only and are not counted.
 Zero in `src`, `src-js` and `package/src`, and an explicit allow-list for `resources`, is the exit criterion of Phase 1 (PR 25).

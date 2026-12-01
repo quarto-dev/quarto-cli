@@ -38,7 +38,7 @@ The first draft ignored five of the six tests on Windows and PRs 28 and 34 still
 | `killProcess(-pid, "SIGKILL")` ends the group; the grandchild is gone (`ps -o stat=`) | `killProcess(-pid)` runs `taskkill /PID <pid> /T /F`; the grandchild is gone (`tasklist /FI "PID eq"`) | different mechanism, same test file, `process-group.test.ts` |
 | Without `detached` the child stays in the caller's group | no equivalent (same reason as the first row) | n/a |
 | `SIGTERM` to the preview's group → `abend` → exit 1, port released | `killProcess(-pid)` ends the `cmd.exe` + `deno.exe` tree with `taskkill /F`; exit is non-zero, port released. The graceful `abend` path is POSIX-only coverage | different mechanism, same test, `preview-reload.test.ts` and `preview-project-reload.test.ts` |
-| `quarto inspect \| head -c 1` exits 0 without EPIPE; `\| wc -c` sees every byte | no equivalent in this PR (needs `bash`, `head`, `wc`); Node writes Windows pipes synchronously, PR 28's `process-exit-pipe.test.ts` says so and skips there too | n/a |
+| `quarto inspect \| head -c 1` exits 0 without EPIPE; `\| wc -c` sees every byte | no CLI equivalent in this PR (needs `bash`, `head`, `wc`); PR 28 covers closed stdout/stderr on Windows at the process-layer level | n/a |
 
 The Jupyter daemon test and both preview tests are the same code on every OS.
 
