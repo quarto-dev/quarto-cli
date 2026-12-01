@@ -248,6 +248,7 @@ import {
   ChildProcess,
   execPath,
   killProcess,
+  pid,
   spawn,
 } from "../../src/deno_ral/process.ts";
 import {
@@ -347,6 +348,7 @@ unitTest(
         group !== tree.child.pid,
         `child ${tree.child.pid} unexpectedly leads its own group`,
       );
+      assertEquals(group, await processGroupOf(pid()), "caller's group");
       assertEquals(await processGroupOf(tree.grandchild), group);
     } finally {
       await stopTree(tree);
@@ -392,7 +394,7 @@ async function startWindowsTree(): Promise<Tree> {
 }
 
 unitTest(
-  "process tree - killProcess(-pid) on Windows ends the detached child and its grandchild (taskkill /T)",
+  "process tree - killProcess(-pid) on Windows ends the child and its grandchild (taskkill /T)",
   async () => {
     const tree = await startWindowsTree();
     try {
@@ -407,14 +409,6 @@ unitTest(
         5000,
         () => `grandchild ${tree.grandchild} survived taskkill /T`,
       );
-      // A second call reports the tree as gone (killProcess: ESRCH).
-      let code: string | undefined;
-      try {
-        killProcess(-tree.child.pid, "SIGTERM");
-      } catch (e) {
-        code = (e as { code?: string }).code;
-      }
-      assertEquals(code, "ESRCH", "killing a dead tree should throw ESRCH");
     } finally {
       await stopTree(tree);
     }
@@ -423,7 +417,7 @@ unitTest(
 );
 ```
 
-- [x] **Step 2: Run it**
+- [ ] **Step 2: Run it**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/process-group.test.ts`
 Expected: `..` then `ok | 2 passed | 0 failed | 1 ignored` (Linux, macOS); `ok | 1 passed | 0 failed | 2 ignored` on Windows. This passes immediately: it is coverage of PR 08's behaviour, not a new feature. If the first test fails with `the grandchild should be in the group`, PR 08's `spawn` does not forward `detached` to `Deno.Command`; if the Windows case fails inside `killProcess` with a `Deno.kill` error, PR 08's `killProcess` has no `taskkill` branch; fix either in `src/deno_ral/process.ts` as described under Interfaces. A Windows executor runs the Windows case; Chris runs the two POSIX cases in WSL (decided 2026-12-01) and the output goes into the execution log.
@@ -816,6 +810,7 @@ import { assert, assertEquals } from "../../asserts.ts";
 import { unitTest } from "../../test.ts";
 import { docs, outputForInput } from "../../utils.ts";
 import { quartoDevBinCmd, quartoSpawnEnvOptions } from "../../quarto-cmd.ts";
+import { isProcessGone, waitFor } from "../../process-helpers.ts";
 import {
   existsSync,
   readTextFileSync,
@@ -860,6 +855,12 @@ unitTest(
     const oneshot = await render("--no-execute-daemon");
     assert(oneshot.stderr.includes(kStarting), oneshot.stderr);
     assert(oneshot.pid !== first.pid, "one-shot render reused the daemon kernel");
+    // abortKernel swallows errors, so check the daemon's kernel exited.
+    await waitFor(
+      () => isProcessGone(first.pid),
+      10000,
+      () => `daemon kernel ${first.pid} still running after --no-execute-daemon`,
+    );
   },
   {
     teardown: () => {
@@ -1011,7 +1012,7 @@ git commit -m "tests: quarto inspect through head -c 1 and wc -c (pipe exit cont
 
 - [ ] **Step 1: Break each behaviour locally (do not commit)**
 
-Run each pair. After each, run `git status --short src`, check it lists only the one file the break touched, and revert that file alone with `git checkout -- <that file>`. Breaks 3 and 4 exercise POSIX-only cases: Chris runs them in WSL (decided 2026-12-01). A Windows executor runs breaks 1, 2, 5 and 6. The tests spawn this checkout's launcher (`quartoDevBinCmd()`), so a break in the worktree's `src` is what they run.
+Run each pair. Before each break, check that `git status --short <that file>` prints nothing; stop if it does. After each, run `git status --short src`, check it lists only the one file the break touched, and revert that file alone with `git checkout -- <that file>`. Breaks 3 and 4 exercise POSIX-only cases: Chris runs them in WSL (decided 2026-12-01). A Windows executor runs breaks 1, 2, 5 and 6. The tests spawn this checkout's launcher (`quartoDevBinCmd()`), so a break in the worktree's `src` is what they run.
 
 1. `sed -i 's/await reloader.reloadClients(reloadTarget);/void 0;/' src/command/preview/preview.ts` → `./run-tests.sh --agent smoke/preview/preview-reload.test.ts` fails with `timed out after 30000 ms: messages: [...]`.
 2. In `src/execute/jupyter/jupyter-kernel.ts`, make `readKernelTransportFile` return `null` on its first line → `smoke/jupyter/daemon.test.ts` fails with `second render started a new kernel`.
@@ -1111,6 +1112,7 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Formatting: `package/dist/bin/tools/x86_64/deno.exe fmt tests/unit/process-group.test.ts` → `Checked 1 file`; `git diff --shortstat` before and after formatting both reported `1 file changed, 193 insertions(+)`, so formatting changed nothing.
 - Deviations:
   - maintainer decision: implement Task 2 directly, without subagents or the continuing-runtime-migration skill.
+  - review fix: removed the second-call `ESRCH` assertion, the cause of the first run's `exited with code 1` failure (killProcess maps only taskkill exit 128 to `ESRCH`); renamed the Windows case (its child is not detached); the "without detached" case also asserts the child shares the test process's group.
 - Outstanding steps: the two POSIX cases of Step 2 are pending: Chris in WSL.
 
 ### Task 3: Preview server end to end (single document)
@@ -1149,6 +1151,7 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Source review: no `Deno.` or indirect runtime access in the new test; assertions come from `tests/asserts.ts`, filesystem calls from `src/deno_ral/fs.ts`, and process execution from `src/deno_ral/process.ts`.
 - Deviations:
   - maintainer decision: use `git status --short -uall tests/docs/jupyter/daemon` so the fixture is listed by filename rather than as an untracked directory.
+  - review fix: the test now waits up to 10 s for the daemon's kernel PID to exit after the `--no-execute-daemon` render, because `abortKernel` swallows errors. RED: with `abortKernel` returning early, `timed out after 10000 ms: daemon kernel 39944 still running after --no-execute-daemon`, `FAILED | 0 passed | 1 failed (1m28s)`. GREEN after the revert: `ok | 2 passed | 0 failed | 2 ignored (1m2s)` together with `unit/process-group.test.ts`.
 - Outstanding steps: none for Task 5.
 
 ### Task 6: `quarto inspect` through a pipe

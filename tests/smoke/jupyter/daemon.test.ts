@@ -14,6 +14,7 @@ import { assert, assertEquals } from "../../asserts.ts";
 import { unitTest } from "../../test.ts";
 import { docs, outputForInput } from "../../utils.ts";
 import { quartoDevBinCmd, quartoSpawnEnvOptions } from "../../quarto-cmd.ts";
+import { isProcessGone, waitFor } from "../../process-helpers.ts";
 import {
   existsSync,
   readTextFileSync,
@@ -67,6 +68,13 @@ unitTest(
     assert(
       oneshot.pid !== first.pid,
       "one-shot render reused the daemon kernel",
+    );
+    // abortKernel swallows errors, so check the daemon's kernel exited.
+    await waitFor(
+      () => isProcessGone(first.pid),
+      10000,
+      () =>
+        `daemon kernel ${first.pid} still running after --no-execute-daemon`,
     );
   },
   {

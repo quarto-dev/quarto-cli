@@ -3,6 +3,9 @@ paths:
   - "src/command/preview/**"
   - "src/project/serve/**"
   - "src/preview/**"
+  - "src/core/http-devserver.ts"
+  - "src/core/watch.ts"
+  - "src/core/port.ts"
 ---
 
 # Preview System

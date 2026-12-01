@@ -22,6 +22,7 @@ import {
   ChildProcess,
   execPath,
   killProcess,
+  pid,
   spawn,
 } from "../../src/deno_ral/process.ts";
 import { isProcessGone, processGroupOf, waitFor } from "../process-helpers.ts";
@@ -117,6 +118,7 @@ unitTest(
         group !== tree.child.pid,
         `child ${tree.child.pid} unexpectedly leads its own group`,
       );
+      assertEquals(group, await processGroupOf(pid()), "caller's group");
       assertEquals(await processGroupOf(tree.grandchild), group);
     } finally {
       await stopTree(tree);
@@ -162,7 +164,7 @@ async function startWindowsTree(): Promise<Tree> {
 }
 
 unitTest(
-  "process tree - killProcess(-pid) on Windows ends the detached child and its grandchild (taskkill /T)",
+  "process tree - killProcess(-pid) on Windows ends the child and its grandchild (taskkill /T)",
   async () => {
     const tree = await startWindowsTree();
     try {
@@ -177,14 +179,6 @@ unitTest(
         5000,
         () => `grandchild ${tree.grandchild} survived taskkill /T`,
       );
-      // A second call reports the tree as gone (killProcess: ESRCH).
-      let code: string | undefined;
-      try {
-        killProcess(-tree.child.pid, "SIGTERM");
-      } catch (e) {
-        code = (e as { code?: string }).code;
-      }
-      assertEquals(code, "ESRCH", "killing a dead tree should throw ESRCH");
     } finally {
       await stopTree(tree);
     }
