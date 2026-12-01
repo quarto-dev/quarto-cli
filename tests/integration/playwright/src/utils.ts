@@ -1,7 +1,25 @@
 import { expect, Locator, Page, PlaywrightTestOptions } from "@playwright/test";
+import { resolve } from "node:path";
+
+// One port per checkout, so concurrent worktrees don't share a fixture server.
+// Derived from the fixtures path so the runner and every worker agree on it.
+const defaultFixturePort = (): string => {
+  const fixturesDir = resolve(__dirname, "..", "..", "..", "docs", "playwright")
+    .toLowerCase()
+    .replace(/\\/g, "/");
+  // 32-bit FNV-1a
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < fixturesDir.length; i++) {
+    hash ^= fixturesDir.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  // 20000-29999: below the Windows dynamic port range, clear of common dev ports
+  return String(20000 + (hash % 10000));
+};
 
 // Port of the fixture server that playwright.config.ts starts on tests/docs/playwright
-export const fixtureServerPort = process.env.QUARTO_PLAYWRIGHT_PORT ?? "8765";
+export const fixtureServerPort = process.env.QUARTO_PLAYWRIGHT_PORT ??
+  defaultFixturePort();
 export const fixtureServerUrl = `http://127.0.0.1:${fixtureServerPort}`;
 
 export const getUrl = (path: string) => {
