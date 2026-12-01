@@ -85,7 +85,7 @@ Rewrite tool:
 
 ### Acceptance criteria
 
-- `grep -rnE 'from "(fmt/colors|flags|encoding/base64|encoding/hex|semver[^"]*)"' src package/src --include=*.ts | grep -v '^src/deno_ral/' | grep -v extension-subtrees | grep -v 'render/latexmk/quarto-latexmk.ts'` prints nothing.
+- `grep -rnE 'from "(fmt/colors|flags|encoding/base64|encoding/hex)"' src package/src --include=*.ts | grep -v '^src/deno_ral/' | grep -v extension-subtrees | grep -v 'render/latexmk/quarto-latexmk.ts'` prints nothing.
 - `grep -rn 'from "jsr:\|from "https://deno.land/std' package/src --include=*.ts` prints nothing.
 - `cd src && ../package/dist/bin/tools/x86_64/deno check --unstable-kv --import-map=import_map.json quarto.ts` → exit 0; `package/src/quarto-bld --help` → command list.
 - `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent $(find unit/ -name '*.test.ts') smoke/render/render-html.test.ts` passes.
@@ -255,10 +255,7 @@ Then fix the name in the unreferenced `src/core/encode-metadata.ts:6` by hand (`
 import { encodeBase64 as base64Encode } from "../deno_ral/encoding.ts";
 ```
 
-- [x] **Step 4: semver (verification only)**: dropped (decided 2026-11-17, `OPEN-DECISIONS.md` row "PR 22, dependency on PR 04 and Decision 1"); PR 04 owns this check. `src` still imports `semver/mod.ts` until PR 04 lands.
-
-Run: `grep -rn 'from "semver' src package/src --include=*.ts | grep -v '^src/deno_ral/semver.ts'` Expected: nothing (PR 04 rewrote every importer).
-If a line appears, PR 04 missed it: rewrite that import to the relative path of `src/deno_ral/semver.ts` and mention it in the PR.
+- [x] **Step 4: semver (verification only)**: dropped (decided 2026-11-17, `OPEN-DECISIONS.md` row "PR 22, dependency on PR 04 and Decision 1"); PR 04 owns this check and the semver alternative of the first acceptance grep. `src` still imports `semver/mod.ts` until PR 04 lands.
 
 - [x] **Step 5: Type-check and render**
 
