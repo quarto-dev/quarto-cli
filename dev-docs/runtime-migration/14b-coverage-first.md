@@ -1022,7 +1022,7 @@ Run each pair. After each, run `git status --short src`, check it lists only the
 
 Expected: each of the six runs fails with the stated message; after reverting the file all pass again. Note the six failure messages (the Windows one from the Windows run) in the PR description.
 
-- [ ] **Step 2: Update `.claude/rules/preview/overview.md`**
+- [x] **Step 2: Update `.claude/rules/preview/overview.md`**
 
 Replace the paragraph under `## Verifying a preview change` with:
 
@@ -1030,7 +1030,7 @@ Replace the paragraph under `## Verifying a preview change` with:
 `tests/smoke/preview/preview-reload.test.ts` starts `quarto preview` on a single document and `tests/smoke/preview/preview-project-reload.test.ts` on a generated website project (`src/project/serve/`); each connects a WebSocket client, edits a source file and expects `render:start`, `render:stop:true` and `reload`, then stops the server through its process group (POSIX, SIGTERM) or process tree (Windows, `taskkill /T`) and checks the port is released. They run on Linux, macOS and Windows. Run them for any change to the preview server, the dev server, the project serve path, the watchers or the port helpers. They do not cover the browser side of the reload, an external `serve:` command, or RStudio/VS Code integration: verify those manually with the `/quarto-preview-test` skill. Unit tests call preview internals directly, and the Playwright suite serves pre-rendered files with `python -m http.server`. Keep throwaway harness scripts outside the repo; a reusable technique goes in that skill's `references/`, not in `tests/`.
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add .claude/rules/preview/overview.md
@@ -1160,3 +1160,21 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Deviations:
   - maintainer decision: run Step 2 once on Windows, record `0 passed | 2 ignored`, and leave the step unticked with both POSIX cases pending Chris in WSL.
 - Outstanding steps: Step 2's two POSIX cases and the two `quarto inspect ...: N bytes` lines are pending: Chris in WSL; Chris records those lines in the PR description.
+
+### Task 7: Prove each test can fail, then update the preview rule
+
+- Step 1 (Windows), break 1: replaced `await reloader.reloadClients(reloadTarget);` with `void 0;` in `src/command/preview/preview.ts`; the prompt's PATH-prefixed `run-tests.ps1 --agent smoke/preview/preview-reload.test.ts` command failed with `timed out after 30000 ms: messages: [..., "render:stop:true"]` and `FAILED | 0 passed | 1 failed (45s)`. After the one-file revert, the same command returned `ok | 1 passed | 0 failed (9s)`.
+- Step 1 (Windows), break 2: the planned plain `return null;` first statement made the rest of `readKernelTransportFile` unreachable; the dev launcher's type check stopped the run with `TS18046 [ERROR]: 'e' is of type 'unknown'.` at the `e.toString()` line and `error: Type checking failed.` This was reported before continuing.
+- Step 1 (Windows), revised break 2: `if (transportFile) return null;` kept the remaining code reachable and passed the launcher's type check. `run-tests.ps1 --agent smoke/jupyter/daemon.test.ts` then failed during the first `quarto render --execute-daemon 120`, with `WARN: Unable to start Jupyter kernel for ...\tests\docs\jupyter\daemon\daemon.quarto_ipynb`, `WARN: Error encountered when rendering files`, and `FAILED | 0 passed | 1 failed (1m5s)`, rather than at the plan's second-render assertion. After the one-file revert, the restored test returned `ok | 1 passed | 0 failed (57s)`. The `Get-CimInstance Win32_Process` query for `python.exe` command lines matching `ipykernel` returned no output.
+- Step 1 (Windows), break 5: replaced `devServer.reloadClients(reloadTarget);` with `void 0;` in `src/project/serve/watch.ts`; `run-tests.ps1 --agent smoke/preview/preview-project-reload.test.ts` failed with `timed out after 60000 ms: messages: ["render:start:0", ..., "render:stop:true"]` and `FAILED | 0 passed | 1 failed (1m16s)`. After the one-file revert, the restored test returned `ok | 1 passed | 0 failed (17s)`.
+- Step 1 (Windows), break 6: removed the Windows `taskkill` branch so `killProcess` called `Deno.kill(pid, signal)` for every pid. `run-tests.ps1 --agent unit/process-group.test.ts` failed inside `killProcess` with the exact error text `TypeError: Invalid pid` and `FAILED | 0 passed | 1 failed | 2 ignored (2s)`.
+  - `run-tests.ps1 --agent smoke/preview/preview-reload.test.ts`: fails; on Windows withTempDir's os error 32 hides the stopPreview error because the preview deno.exe is left running. The visible summary was `FAILED | 0 passed | 1 failed (30s)`. The required preview query found PID 8748 running `quarto.ts preview doc.qmd --no-browser --port 7260`; `Stop-Process -Id 8748 -Force` stopped only that PID, and the follow-up query returned no output.
+  - `run-tests.ps1 --agent smoke/preview/preview-project-reload.test.ts`: fails; on Windows withTempDir's os error 32 hides the stopPreview error because the preview deno.exe is left running. The visible summary was `FAILED | 0 passed | 1 failed (16s)`. The required preview query found PID 49204 running `quarto.ts preview --no-browser --port 6876`; `Stop-Process -Id 49204 -Force` stopped only that PID, and the follow-up query returned no output.
+  - After reverting only `src/deno_ral/process.ts`, the three restored tests passed: `unit/process-group.test.ts` → `ok | 1 passed | 0 failed | 2 ignored (7s)`; `smoke/preview/preview-reload.test.ts` → `ok | 1 passed | 0 failed (10s)`; `smoke/preview/preview-project-reload.test.ts` → `ok | 1 passed | 0 failed (13s)`. The leftover-preview query returned no output after each restored run.
+- Every temporary source break was reverted with `git checkout -- <the one file>` after `git status --short src` listed that file alone. No break was committed.
+- Step 2: replaced the paragraph under `.claude/rules/preview/overview.md` “Verifying a preview change” with the planned description of both automated preview tests, their process-group/tree stop and port-release checks, their manual-coverage limits, and the Playwright static fixture server.
+- Deviations:
+  - maintainer decision: for break 2, use `if (transportFile) return null;` instead of plain `return null;` to preserve reachability and the `instanceof Error` narrowing; the resulting behavior failure is the first-render `Unable to start Jupyter kernel` quoted above, not the plan's original second-render assertion.
+  - maintainer decision: under break 6, `withTempDir`'s `os error 32` is expected and hides the rethrown `stopPreview` error because only `cmd.exe` ends and the preview `deno.exe` retains the temp folder; record `TypeError: Invalid pid` as break 6's exact error text and the quoted generic failure sentence for each preview test, stop the leftover previews by PID, and require all three restored tests to pass with no leftover preview.
+  - maintainer decision: in the Step 2 replacement paragraph, describe the Playwright suite as serving pre-rendered files with a static Python server (`tests/integration/playwright/src/fixture-server.py`), not with `python -m http.server`.
+- Outstanding steps: Step 1 remains unticked; breaks 3, 4 pending: Chris in WSL. Chris notes the six failure messages in the PR description.
