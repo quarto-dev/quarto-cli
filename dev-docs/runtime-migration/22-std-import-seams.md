@@ -164,7 +164,7 @@ git commit -m "tools: add rewrite-import-specifier.sh for routing std imports th
 
 **Files:** `src/deno_ral/colors.ts`, `src/deno_ral/flags.ts`, `src/deno_ral/encoding.ts`
 
-- [ ] **Step 1: Create `colors.ts` and `flags.ts`**
+- [x] **Step 1: Create `colors.ts` and `flags.ts`**
 
 ```ts
 /*
@@ -194,7 +194,7 @@ export { parse } from "flags";
 export type { Args } from "flags";
 ```
 
-- [ ] **Step 2: Extend `encoding.ts`**
+- [x] **Step 2: Extend `encoding.ts`**
 
 ```ts
 /*
@@ -209,11 +209,11 @@ export { decodeHex, encodeHex } from "encoding/hex";
 
 (`fs.ts` and `io.ts` carry a copy-pasted `encoding.ts` title line in their headers; fix the title to the file name while here.)
 
-- [ ] **Step 3: Type-check the layer**
+- [x] **Step 3: Type-check the layer**
 
 Run: `cd src && ../package/dist/bin/tools/x86_64/deno check --unstable-kv --import-map=import_map.json deno_ral/colors.ts deno_ral/flags.ts deno_ral/encoding.ts` Expected: exit 0.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/deno_ral/colors.ts src/deno_ral/flags.ts src/deno_ral/encoding.ts src/deno_ral/fs.ts src/deno_ral/io.ts
@@ -357,3 +357,20 @@ Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `a
   ```
   Both probe files were restored. `git status --short` then showed only the new rewrite tool before the plan updates.
 - No formatter was run for the shell tool. No importer rewrite was retained in this task; Tasks 2, 3, 3b and 4 remain outstanding.
+
+### Task 2 (2026-12-01)
+
+- Steps 1–2 created `src/deno_ral/colors.ts` and `flags.ts`, added the hex re-exports to `encoding.ts`, and corrected the `io.ts` header title. As directed by the details amendment, the `colors.ts` header states the current reason without naming PR 27b, and `fs.ts` was left unchanged and out of the commit.
+- Step 3 ran the Windows type-check with the required `--allow-import` amendment:
+  ```bash
+  cd src && ../package/dist/bin/tools/x86_64/deno.exe check --allow-import --unstable-kv --import-map=import_map.json deno_ral/colors.ts deno_ral/flags.ts deno_ral/encoding.ts
+  ```
+  It exited 0 and printed:
+  ```text
+  Check deno_ral/colors.ts
+  Check deno_ral/flags.ts
+  Check deno_ral/encoding.ts
+  ```
+- The conditional import-type codemod check does not apply: README "The sequence" marks PR 02b `planned` and `tools/codemod-import-type.ts` is absent. An exploratory invocation reported `ERROR: quarto run: script 'tools/codemod-import-type.ts' not found`; it changed no files.
+- Formatting was scoped to the four TypeScript files changed by this task. Before and after `package/dist/bin/tools/x86_64/deno.exe fmt src/deno_ral/colors.ts src/deno_ral/flags.ts src/deno_ral/encoding.ts src/deno_ral/io.ts`, `git diff --shortstat -- <those four paths>` printed `4 files changed, 24 insertions(+), 1 deletion(-)`; the formatter printed `Checked 4 files`. `git diff --check` exited 0 with no output.
+- Tasks 3, 3b and 4 remain outstanding.
