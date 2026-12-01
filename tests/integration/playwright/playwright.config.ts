@@ -108,7 +108,6 @@ export default defineConfig({
       cwd: '../../docs/playwright',
       // http.server does a reverse DNS lookup before listening, slow on some hosts
       timeout: 120000,
-      stderr: 'ignore',  // Suppress verbose HTTP request logs
     },
     {
       // Socket.IO multiplex server for RevealJS
