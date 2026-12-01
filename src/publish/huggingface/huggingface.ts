@@ -23,7 +23,7 @@ import {
 } from "../common/git.ts";
 import { throwUnableToPublish } from "../common/errors.ts";
 import { Input } from "cliffy/prompt/input.ts";
-import { assert } from "testing/asserts";
+import { assert } from "../../core/lib/error.ts";
 import { Secret } from "cliffy/prompt/secret.ts";
 import { statSync } from "../../deno_ral/fs.ts";
 

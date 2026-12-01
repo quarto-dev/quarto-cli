@@ -275,6 +275,49 @@ git add src package/src
 git commit -m "route fmt/colors, flags and encoding imports through src/deno_ral"
 ```
 
+### Task 3b: Shared `assert` for the eight remaining `src` importers
+
+**Files:** `src/core/lib/error.ts`, `tests/unit/core/lib/error.test.ts`, and the eight files named in Decisions needed 1.
+
+- [x] **Step 1: Add the shared assertion and its unit test**
+
+Add to `src/core/lib/error.ts`:
+
+```ts
+export function assert(
+  condition: unknown,
+  msg = "Assertion failed",
+): asserts condition {
+  if (!condition) {
+    throw new InternalError(msg);
+  }
+}
+```
+
+The unit test calls `assert(true)` and checks that `assert(false)` throws `InternalError`. Run it with `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/core/lib/error.test.ts`; expected: `ok | 1 passed | 0 failed`.
+
+- [x] **Step 2: Rewrite exactly the eight importers**
+
+```bash
+tools/rewrite-import-specifier.sh testing/asserts src/core/lib/error.ts src/command/convert/jupyter.ts src/command/render/pandoc-html.ts src/command/render/pandoc.ts src/core/esbuild.ts src/format/dashboard/format-dashboard.ts src/format/html/format-html.ts src/project/project-shared.ts src/publish/huggingface/huggingface.ts
+```
+
+Expected: the eight input files are printed. `src/core/cache/cache.ts` is not passed to the tool and remains PR 18's importer.
+Merge `assert` into the existing `error.ts` imports in `pandoc-html.ts`, `pandoc.ts` and `format-dashboard.ts` rather than leaving duplicate imports.
+
+- [x] **Step 3: Verify**
+
+Run the unit test again and `cd src && ../package/dist/bin/tools/x86_64/deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts`; both pass.
+`grep -rn 'from "testing/asserts"' src --include=*.ts` prints only `src/core/cache/cache.ts:9`.
+The `src` std-import count drops by eight more; Task 4 owns the baseline update.
+
+- [x] **Step 4: Commit**
+
+```bash
+git add src/core/lib/error.ts tests/unit/core/lib/error.test.ts src/command/convert/jupyter.ts src/command/render/pandoc-html.ts src/command/render/pandoc.ts src/core/esbuild.ts src/format/dashboard/format-dashboard.ts src/format/html/format-html.ts src/project/project-shared.ts src/publish/huggingface/huggingface.ts dev-docs/runtime-migration/22-std-import-seams.md
+git commit -m "core/lib: share assert with the remaining src importers"
+```
+
 ### Task 4: Ratchet and docs
 
 - [ ] **Step 1:** `quarto run --dev tools/check-runtime-boundary.ts --update-baseline` → std-import counts lower for `src` and `package/src` (`package/src` to 0); `Deno.` counts unchanged.
@@ -404,3 +447,31 @@ Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `a
 - `package/src/quarto-bld.cmd --help | grep prepare-dist` exited 0 and listed `prepare-dist` plus `validate-bundle`. The acceptance grep without the dropped semver alternative printed nothing (exit 1 from the final grep, as expected).
 - `package/dist/bin/quarto.cmd render tests/docs/minimal.qmd --to html` exited 0 and printed `Output created: minimal.html` after `Check src/quarto.ts`. The generated untracked `tests/docs/minimal.html` was removed.
 - Step 6 stages only the 40 rewritten files named by the tool, including the hand-fixed `src/core/encode-metadata.ts`, plus this plan file; it does not use `git add src package/src`. Tasks 3b and 4, the full Verification suite and wrap-up remain outstanding.
+
+### Task 3b (2026-12-01)
+
+- Step 1 created `tests/unit/core/lib/error.test.ts` before adding the helper. The first `run-tests.ps1 --agent unit/core/lib/error.test.ts` invocation exited 1 at module type-checking with `TS2305: Module .../src/core/lib/error.ts has no exported member 'assert'`. This was the characterisation start, not a failing behaviour test. After adding the exported `assert(condition, msg = "Assertion failed"): asserts condition` helper, the same test passed.
+- Step 2 ran the rewrite command with the eight explicit input paths. It exited 0 and printed exactly:
+  ```text
+  src/command/convert/jupyter.ts
+  src/command/render/pandoc.ts
+  src/command/render/pandoc-html.ts
+  src/core/esbuild.ts
+  src/format/dashboard/format-dashboard.ts
+  src/format/html/format-html.ts
+  src/project/project-shared.ts
+  src/publish/huggingface/huggingface.ts
+  ```
+  The existing `error.ts` imports in `pandoc-html.ts`, `pandoc.ts` and `format-dashboard.ts` now include `assert`; none has a duplicate import.
+- Formatting was scoped to the ten TypeScript files changed by this task. Tracked-diff `git diff --shortstat` before formatting printed `9 files changed, 17 insertions(+), 11 deletions(-)`; after `package/dist/bin/tools/x86_64/deno.exe fmt <those ten files>` it printed `9 files changed, 18 insertions(+), 12 deletions(-)`. The formatter's unrelated parentheses change in `pandoc-html.ts` was reverted, returning the tracked shortstat to `9 files changed, 17 insertions(+), 11 deletions(-)`; its change to the new test's own lines was kept. `git diff --check` exited 0 with no output.
+- Step 3 reran `run-tests.ps1 --agent unit/core/lib/error.test.ts`, which exited 0 and printed `ok | 1 passed | 0 failed (243ms)`. The amended Windows source check
+  ```bash
+  cd src && ../package/dist/bin/tools/x86_64/deno.exe check --allow-import --unstable-kv --import-map=import_map.json quarto.ts
+  ```
+  exited 0 and printed `Check quarto.ts`. `grep -rn 'from "testing/asserts"' src --include=*.ts` printed only `src/core/cache/cache.ts:9:import { assert } from "testing/asserts";`.
+- The optional pre-update ratchet measurement exposed a runner deviation: `package/dist/bin/quarto.cmd run --dev tools/check-runtime-boundary.ts` exited 1 after printing only `Check src/quarto.ts`, with no boundary diagnostic. Direct execution of the same tool with
+  ```bash
+  package/dist/bin/tools/x86_64/deno.exe run --allow-all --import-map=src/import_map.json tools/check-runtime-boundary.ts
+  ```
+  exited 0 and printed `src 85 (baseline 85) 8 (baseline 49)`, `package/src 207 (baseline 207) 0 (baseline 3)`, unchanged `Deno.*` counts in every other scope, and `OK: no count exceeds the baseline.` This confirms the expected additional eight-file `src` drop without updating the baseline; Task 4 owns that update and the wrapper deviation remains to be rechecked there.
+- Step 4 stages the helper, its test, the eight explicit rewrites and this plan file. The decision's tracker close remains for the PR handoff; this executor performed no tracker writes. Task 4, the full Verification suite and wrap-up remain outstanding.

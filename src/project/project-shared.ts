@@ -61,7 +61,7 @@ import {
   LightDarkBrandDarkFlag,
   splitUnifiedBrand,
 } from "../core/brand/brand.ts";
-import { assert } from "testing/asserts";
+import { assert } from "../core/lib/error.ts";
 import { Cloneable, safeCloneDeep } from "../core/safe-clone-deep.ts";
 
 export function projectExcludeDirs(context: ProjectContext): string[] {

@@ -119,7 +119,7 @@ import { kQuartoHtmlDependency } from "./format-html-constants.ts";
 import { registerWriterFormatHandler } from "../format-handlers.ts";
 import { brandSassFormatExtras } from "../../core/sass/brand.ts";
 import { ESBuildAnalysis } from "../../core/esbuild.ts";
-import { assert } from "testing/asserts";
+import { assert } from "../../core/lib/error.ts";
 import { axeFormatDependencies } from "./format-html-axe.ts";
 import { readTextFileSync, writeTextFileSync } from "../../deno_ral/fs.ts";
 

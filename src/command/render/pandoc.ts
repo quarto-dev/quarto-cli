@@ -36,7 +36,7 @@ import * as ld from "../../core/lodash.ts";
 import { Document } from "../../core/deno-dom.ts";
 
 import { execProcess } from "../../core/process.ts";
-import { ErrorEx } from "../../core/lib/error.ts";
+import { assert, ErrorEx } from "../../core/lib/error.ts";
 import { dirAndStem, normalizePath } from "../../core/path.ts";
 import { mergeConfigs } from "../../core/config.ts";
 import { isExternalPath } from "../../core/url.ts";
@@ -234,7 +234,6 @@ import { appendToCombinedLuaProfile } from "../../core/performance/perfetto-util
 import { makeTimedFunctionAsync } from "../../core/performance/function-times.ts";
 import { walkJson } from "../../core/json.ts";
 import { safeCloneDeep } from "../../core/safe-clone-deep.ts";
-import { assert } from "testing/asserts";
 import { call, type SpawnOptions } from "../../deno_ral/process.ts";
 import { env } from "../../deno_ral/env.ts";
 
