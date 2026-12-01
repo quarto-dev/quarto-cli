@@ -98,7 +98,7 @@ export default defineConfig({
   webServer: [
     {
       // HTTP server for rendered HTML files
-      command: `uv run python -m http.server ${fixtureServerPort} --bind 127.0.0.1`,
+      command: `uv run python ../../integration/playwright/src/fixture-server.py ${fixtureServerPort}`,
       url: fixtureServerUrl,
       // Never reuse: a server already on the port may be another app, or another
       // checkout serving its own tests/docs/playwright, so tests would run
