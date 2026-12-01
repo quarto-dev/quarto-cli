@@ -306,3 +306,16 @@ git commit -m "ratchet after the std seams; document which std modules have a se
    Decider: the plan coordinator, before this PR executes.
 
 Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `async`, `datetime`, `streams`, `fmt`, `media-types`, extended `io`/`log`) were re-exports that only moved specifiers across ~240 files; the import map already is that seam, and the two modules with internal `Deno.*` among them are reimplemented in PR 20b, not re-exported.
+
+## Execution log
+
+### Step 0 (2026-12-01, base `74b5e51ed`)
+
+- Dependency: PR 08 merged as #15435; bead blocker closed. No `rt/22-*` PR, no open PR touching the migration docs.
+- Importers on `main` (`grep -rlE 'from "<spec>"' src package/src`, `src/deno_ral` and `extension-subtrees` excluded): `fmt/colors` 27 (26 `src` + `package/src/util/git.ts`), `jsr:/@std/fmt@^0.224.0/colors` 2 (`package/src/common/import-report/find-bad-imports.ts:2`, `find-bad-types-constants.ts:2`), `flags` 4, `encoding/base64` and `encoding/hex` 12 together, `testing/asserts` 9. Same as the plan.
+- `src/core/encode-metadata.ts:6` still imports `encode as base64Encode`: same. `src/deno_ral/fs.ts` has its own title; `io.ts` carries the `encoding.ts` title: same as the details row.
+- `kStdAllowListed` in `tools/check-runtime-boundary.ts:82-92` equals the table's "import map" rows (`async`, `crypto`, `datetime`, `streams`, `io/`, `log`, `fmt/printf`, `dotenv/stringify`); `log/file-handler` is in `kStdCountedExceptions`.
+- No tool on `main` rewrites import specifiers (`tools/codemod-deno-ral.ts` rewrites `Deno.*` members only), so the shell tool of Task 1 stays.
+- Audit of the plan's code blocks: no helper duplicates an existing one; no `Deno`/`globalThis` access in code; one code comment names a PR (`colors.ts` header, Task 2 step 1: state the current reason only, per the details row); no `Deno.*` call in code for `src`.
+- Baseline: from `src`, `deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts` passes with no error; `quarto-bld.cmd --help | grep -c prepare-dist` prints 2.
+- Amendments are the three `OPEN-DECISIONS.md` rows for PR 22 (details, Task 1 step 1, Tasks 2–4); Decision 1 of this plan is open until the coordinator decides it.
