@@ -99,10 +99,11 @@ export default defineConfig({
     {
       // HTTP server for rendered HTML files
       command: `uv run python ../../integration/playwright/src/fixture-server.py ${fixtureServerPort}`,
-      url: fixtureServerUrl,
-      // Never reuse: a server already on the port may be another app, or another
+      // Ready only once this run's server has bound the port, not when the URL
+      // answers: a server already on the port may be another app, or another
       // checkout serving its own tests/docs/playwright, so tests would run
-      // against the wrong HTML. A busy port fails the run instead.
+      // against the wrong HTML. A busy port makes the bind, and the run, fail.
+      wait: { stdout: /Fixture server listening/ },
       reuseExistingServer: false,
       cwd: '../../docs/playwright',
       // http.server does a reverse DNS lookup before listening, slow on some hosts

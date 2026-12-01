@@ -33,4 +33,6 @@ class QuietHandler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(sys.argv[1])
     with FixtureServer(("127.0.0.1", port), QuietHandler) as server:
+        # playwright.config.ts waits for this line, not for the URL to answer
+        print(f"Fixture server listening on {port}", flush=True)
         server.serve_forever()
