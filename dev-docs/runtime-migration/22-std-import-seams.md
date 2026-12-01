@@ -320,9 +320,9 @@ git commit -m "core/lib: share assert with the remaining src importers"
 
 ### Task 4: Ratchet and docs
 
-- [ ] **Step 1:** `quarto run --dev tools/check-runtime-boundary.ts --update-baseline` → std-import counts lower for `src` and `package/src` (`package/src` to 0); `Deno.` counts unchanged.
-- [ ] **Step 2:** In `.claude/rules/typescript/deno-ral.md`, add rows for `colors.ts`, `flags.ts` (and `semver.ts` if PR 04 did not add it), extend the `encoding.ts` row with `decodeHex`, `encodeHex`, and add under "Why Use deno_ral": `Other std modules are imported by their import-map key (log, io/*, async, crypto, datetime, streams, dotenv/stringify, fmt/printf, media_types): the import map is their seam, and the runtime boundary ratchet (tools/check-runtime-boundary.ts, kStdAllowListed) does not count them. Do not import @std/log's FileHandler or @std/dotenv's load (they call Deno.* internally; the ratchet counts them): use deno_ral/log.ts FileHandler and quarto-core/dotenv.ts (PR 20b).`
-- [ ] **Step 3: Commit**
+- [x] **Step 1:** `quarto run --dev tools/check-runtime-boundary.ts --update-baseline` → std-import counts lower for `src` and `package/src` (`package/src` to 0); `Deno.` counts unchanged.
+- [x] **Step 2:** In `.claude/rules/typescript/deno-ral.md`, add rows for `colors.ts`, `flags.ts` (and `semver.ts` if PR 04 did not add it), extend the `encoding.ts` row with `decodeHex`, `encodeHex`, and add under "Why Use deno_ral": `Other std modules are imported by their import-map key (log, io/*, async, crypto, datetime, streams, dotenv/stringify, fmt/printf, media_types): the import map is their seam, and the runtime boundary ratchet (tools/check-runtime-boundary.ts, kStdAllowListed) does not count them. Do not import @std/log's FileHandler or @std/dotenv's load (they call Deno.* internally; the ratchet counts them): use deno_ral/log.ts FileHandler and quarto-core/dotenv.ts (PR 20b).`
+- [x] **Step 3: Commit**
 
 ```bash
 git add tools/runtime-boundary-baseline.json .claude/rules/typescript/deno-ral.md
@@ -475,3 +475,19 @@ Not changed because: the first draft's other eight seams (`dotenv`, `crypto`, `a
   ```
   exited 0 and printed `src 85 (baseline 85) 8 (baseline 49)`, `package/src 207 (baseline 207) 0 (baseline 3)`, unchanged `Deno.*` counts in every other scope, and `OK: no count exceeds the baseline.` This confirms the expected additional eight-file `src` drop without updating the baseline; Task 4 owns that update and the wrapper deviation remains to be rechecked there.
 - Step 4 stages the helper, its test, the eight explicit rewrites and this plan file. The decision's tracker close remains for the PR handoff; this executor performed no tracker writes. Task 4, the full Verification suite and wrap-up remain outstanding.
+
+### Task 4 (2026-12-01)
+
+- Step 1's `--update-baseline` result was already present on resume and was retained: `src.stdImportFiles` dropped from 49 to 8 and `package/src.stdImportFiles` from 3 to 0. The baseline diff left every `denoCalls` count unchanged.
+- Step 2 added the `colors.ts`, `flags.ts` and `encoding.ts` rows and the import-map-seam paragraph. Two approved deviations from the step's wording were needed: no `encoding.ts` row existed, so one was added rather than extended; the `semver.ts` row was skipped because `src/deno_ral/semver.ts` is absent and PR 04 has not landed. Every listed export was checked against its source module.
+- The wrapper that failed without a diagnostic in Task 3b now passed. `package/dist/bin/quarto.cmd run --dev tools/check-runtime-boundary.ts` exited 0 and printed:
+  ```text
+  scope         Deno.* calls            std-import files
+  src           85 (baseline 85)        8 (baseline 8)
+  src-js        7 (baseline 7)          0 (baseline 0)
+  resources     12 (baseline 12)        1 (baseline 1)
+  package/src   207 (baseline 207)      0 (baseline 0)
+  tests         775 (baseline 775)      176 (baseline 176)
+  OK: no count exceeds the baseline.
+  ```
+- No formatter was run: this task changed no code files. The full Verification suite and coordinator wrap-up remain outstanding.
