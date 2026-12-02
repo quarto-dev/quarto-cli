@@ -91,7 +91,7 @@ export function batchCommandLine(script: string, args: string[]): string;
 
 Behaviour made precise by this PR:
 
-- `spawn(cmd, options)`: never throws for a missing executable (PR 08 reserved this change for this PR); for a direct launch, `status` rejects with the spawn error (`code: "ENOENT"`, so `isNotFound(e)` is true). A `.bat`/`.cmd` target on Windows launches `cmd.exe`, so a missing batch file resolves `status` with the shell's nonzero exit instead (see Risks).
+- `spawn(cmd, options)`: never throws for a missing executable (PR 08 reserved this change for this PR); for a direct launch, `status` rejects with the spawn error (`code: "ENOENT"`, so `isNotFound(e)` is true). A `.bat`/`.cmd` target on Windows is looked up before `cmd.exe` starts (a path against the child's `cwd`, a bare name on the child's `PATH`, a relative `PATH` entry against the child's `cwd`; `cmd.exe` receives the absolute path found), as Deno's Rust `Command` does, so a missing batch file fails the same way, with `pid` `-1`, instead of starting a shell that exits nonzero.
   Invalid arguments can still throw synchronously (including `EINVAL` for an invalid batch-file argument).
   `pid` is `-1` until Node assigns one. Preview registers `stop()` before `start()`, so a missing external preview executable reaches `stop()` with `pid === -1`, and `killProcess(-pid)` would signal PID 1: `stop()` skips the group kill unless `pid > 0`. `start()` also returns when the child's pipes close without the ready pattern, so callers would announce readiness before the launch error surfaced: when its loop ends without a match and `pid` is not positive (only a failed launch leaves it at `-1`), `start()` awaits `process.status`, which rejects with the launch error. With a positive `pid` it returns at EOF as today, even if the server keeps running with its output redirected. Tests in `preview-server-stop.test.ts` cover the missing-executable `start()` and `stop()`. `status` reports direct-child termination independently of pipe EOF; `exec` still waits for all output.
   `stdin`/`stdout`/`stderr` are `null` unless the option is `"piped"`.
@@ -100,7 +100,7 @@ Behaviour made precise by this PR:
 - `env`: merged over the inherited environment unless `clearEnv: true`; on Windows an override replaces an inherited variable whose name differs only in case (`Path` vs `PATH`).
 - `exec(cmd, options)`: defaults `stdin: "null"`, `stdout: "piped"`, `stderr: "piped"`; resolves with collected buffers; rejects with the spawn error for a missing executable launched directly.
 - `execSync(cmd, options)`: `spawnSync` with `maxBuffer: 1 GiB`; throws for a missing executable launched directly; otherwise returns `ExecOutput` even for a non-zero exit.
-- `exec` and `execSync` go through the same `cmd.exe` wrapper as `spawn`, so a missing Windows batch file returns the shell's nonzero result instead of a launch error (see Risks).
+- `exec` and `execSync` go through the same batch lookup and `cmd.exe` wrapper as `spawn`, so a missing Windows batch file rejects and throws respectively with `code: "ENOENT"`.
 - `exec` and `execSync` reject and throw respectively for `stdin: "piped"` (use `spawn` instead). Preserve the command, error `code`, and original `cause` on launch failure.
 - `ExitStatus.code` for a signal-terminated child is `128 + signal number`, `signal` is the name.
 - `kill(signal)`: `child.kill(signal)`; a no-op when the child already exited.
@@ -347,9 +347,10 @@ import { unitTest } from "../../test.ts";
 import { assert, assertEquals, assertRejects, assertThrows } from "../../asserts.ts";
 import { batchCommandLine } from "../../../src/deno_ral/batch-command-line.ts";
 import { isWindows, runtime } from "../../../src/deno_ral/platform.ts";
-import { exec, execPath } from "../../../src/deno_ral/process.ts";
+import { isNotFound } from "../../../src/deno_ral/errors.ts";
+import { exec, execPath, execSync, spawn } from "../../../src/deno_ral/process.ts";
 import { makeTempDirSync } from "../../../src/deno_ral/temp.ts";
-import { existsSync, removeSync, writeTextFileSync } from "../../../src/deno_ral/fs.ts";
+import { existsSync, mkdirSync, removeSync, writeTextFileSync } from "../../../src/deno_ral/fs.ts";
 import { join } from "../../../src/deno_ral/path.ts";
 
 const kScript = "C:\\t\\x.cmd";
@@ -406,6 +407,29 @@ unitTest("process - batch files receive their arguments verbatim and nothing is 
   assertEquals(JSON.parse(lines[0]), kVectors);
   assert(!existsSync(join(dir, "out")), "no redirection happened");
   await assertRejects(() => exec(cmd, { args: ["a\nb"] }));
+  // Looked up like Deno's Command: a bare name on the child's PATH runs, a
+  // missing one is a launch failure (preview's `npm` becomes `npm.cmd`).
+  const found = await exec("forward.cmd", { args: ["plain"], env: { PATH: dir } });
+  assertEquals(JSON.parse(new TextDecoder().decode(found.stdout).trim()), ["plain"]);
+  const relative = await exec(".\\forward.cmd", { args: ["plain"], cwd: dir }); // preview passes its output dir as cwd
+  assertEquals(JSON.parse(new TextDecoder().decode(relative.stdout).trim()), ["plain"]);
+  // A relative PATH entry resolves against the child's cwd, as on Deno 2.
+  const binDir = join(dir, "bin");
+  mkdirSync(binDir);
+  writeTextFileSync(join(binDir, "forward.cmd"), "@echo off\r\necho from-path\r\n"); // differs from the cwd copy
+  const viaRelativePath = await exec("forward.cmd", { args: ["plain"], cwd: dir, env: { PATH: ".\\bin" } });
+  assertEquals(new TextDecoder().decode(viaRelativePath.stdout).trim(), "from-path");
+  const missing = spawn("quarto-rt28-missing.cmd", { stdout: "piped", stderr: "piped" });
+  assertEquals(missing.pid, -1);
+  let caught: unknown;
+  try {
+    await missing.status;
+  } catch (e) {
+    caught = e;
+  }
+  assert(isNotFound(caught), `expected ENOENT, got ${caught}`);
+  await assertRejects(() => exec("quarto-rt28-missing.cmd"));
+  assertThrows(() => execSync("quarto-rt28-missing.cmd"));
   removeSync(dir, { recursive: true });
 });
 ```
@@ -479,7 +503,7 @@ export function batchCommandLine(script: string, args: string[]): string {
 
 - [ ] **Step 4: Run the string tests**
 
-Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/batch-command-line.test.ts` Expected: the two string tests pass on every OS; the Windows end-to-end case passes on Windows CI only after Task 3 (it runs through `exec`; on Deno it already passes because Deno's `Command` escapes the same way).
+Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/batch-command-line.test.ts` Expected: the two string tests pass on every OS; the Windows end-to-end case passes on Windows CI only after Task 3 (it runs through `exec` and `spawn`; on Deno the escaping and lookup assertions already hold, but the missing-batch `spawn` throws synchronously until Task 3).
 
 - [ ] **Step 5: Commit**
 
@@ -515,7 +539,8 @@ import {
   type SpawnOptions as NodeSpawnOptions,
 } from "node:child_process";
 import { Readable, Writable } from "node:stream";
-import { writeSync } from "node:fs";
+import { statSync, writeSync } from "node:fs";
+import { win32 } from "node:path";
 import { isatty } from "node:tty";
 import { constants as osConstants } from "node:os";
 import nodeProcess from "node:process";
@@ -632,16 +657,43 @@ function nodeOptions(options: SpawnOptions, mode: "spawn" | "exec"): NodeSpawnOp
   };
 }
 
-// Node refuses .bat/.cmd without a shell (CVE-2024-27980); run them through
-// cmd.exe with the escaped line from batch-command-line.ts and pass it
-// verbatim (no Node quoting on top).
-function command(cmd: string, args: string[]): [string, string[], NodeSpawnOptions] {
+// Deno's Rust Command looks the program up before launch and fails with
+// NotFound; cmd.exe would start and exit nonzero instead. As on Deno 2, a path
+// and a relative PATH entry resolve against the child's cwd, and a bare name is
+// searched on the child's PATH only. Returns the absolute path, so cmd.exe runs
+// the file found here.
+function batchPath(cmd: string, options: NodeSpawnOptions): string | undefined {
+  const isFile = (p: string) => {
+    try {
+      return statSync(p, { throwIfNoEntry: false })?.isFile() ?? false;
+    } catch {
+      return false; // an entry we cannot inspect is skipped, not fatal
+    }
+  };
+  const cwd = String(options.cwd ?? nodeProcess.cwd());
+  if (/[\\/]/.test(cmd)) {
+    const p = win32.resolve(cwd, cmd);
+    return isFile(p) ? p : undefined;
+  }
+  const env = options.env ?? {};
+  const path = Object.entries(env).find(([k]) => k.toUpperCase() === "PATH")?.[1] ?? "";
+  return path.split(";").map((dir) => dir === "" ? "" : win32.resolve(cwd, dir, cmd)).find((p) => p !== "" && isFile(p));
+}
+
+// Node refuses .bat/.cmd without a shell (CVE-2024-27980), even a missing one
+// (EINVAL); run them through cmd.exe with the escaped line from
+// batch-command-line.ts and pass it verbatim (no Node quoting on top).
+function command(cmd: string, args: string[], options: NodeSpawnOptions): [string, string[], NodeSpawnOptions] {
   if (!kIsWindows || !/\.(cmd|bat)$/i.test(cmd) || !kBatchThroughCmd) {
     return [cmd, args, {}];
   }
+  const script = batchPath(cmd, options);
+  if (script === undefined) {
+    throw Object.assign(new Error(`spawn ${cmd} ENOENT`), { code: "ENOENT", syscall: "spawn", path: cmd });
+  }
   return [
     nodeProcess.env.ComSpec ?? "cmd.exe",
-    ["/e:ON", "/v:OFF", "/d", "/c", `"${batchCommandLine(cmd, args)}"`],
+    ["/e:ON", "/v:OFF", "/d", "/c", `"${batchCommandLine(script, args)}"`],
     { windowsVerbatimArguments: true },
   ];
 }
@@ -689,9 +741,37 @@ class NodeChild implements ChildProcess {
   }
 }
 
+// A batch file command() did not find: fails like a missing direct launch
+// (pid -1, status rejects with ENOENT, piped output streams are empty).
+class MissingBatchChild implements ChildProcess {
+  readonly pid = -1;
+  readonly stdin: WritableStream<Uint8Array> | null;
+  readonly stdout: ReadableStream<Uint8Array> | null;
+  readonly stderr: ReadableStream<Uint8Array> | null;
+  readonly status: Promise<ExitStatus>;
+
+  constructor(error: Error, options: SpawnOptions) {
+    const empty = () => new ReadableStream<Uint8Array>({ start: (c) => c.close() });
+    this.stdin = options.stdin === "piped" ? new WritableStream<Uint8Array>() : null;
+    this.stdout = options.stdout === "piped" ? empty() : null;
+    this.stderr = options.stderr === "piped" ? empty() : null;
+    this.status = Promise.reject(error);
+    this.status.catch(() => {});
+  }
+
+  kill(): void {}
+}
+
 export function spawn(cmd: string, options: SpawnOptions = {}): ChildProcess {
-  const [file, args, extra] = command(cmd, options.args ?? []);
-  return new NodeChild(nodeSpawn(file, args, { ...nodeOptions(options, "spawn"), ...extra }));
+  const nodeOpts = nodeOptions(options, "spawn");
+  let file: string, args: string[], extra: NodeSpawnOptions;
+  try {
+    [file, args, extra] = command(cmd, options.args ?? [], nodeOpts);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    return new MissingBatchChild(e as Error, options);
+  }
+  return new NodeChild(nodeSpawn(file, args, { ...nodeOpts, ...extra }));
 }
 
 function execError(cmd: string, cause: NodeJS.ErrnoException): Error {
@@ -704,8 +784,9 @@ export function exec(cmd: string, options: SpawnOptions = {}): Promise<ExecOutpu
     // An invalid batch argument (EINVAL) gets the same wrapper as a spawn failure.
     let child: NodeChildProcess;
     try {
-      const [file, args, extra] = command(cmd, options.args ?? []);
-      child = nodeSpawn(file, args, { ...nodeOptions(options, "exec"), ...extra });
+      const nodeOpts = nodeOptions(options, "exec");
+      const [file, args, extra] = command(cmd, options.args ?? [], nodeOpts);
+      child = nodeSpawn(file, args, { ...nodeOpts, ...extra });
     } catch (e) {
       return reject(execError(cmd, e as NodeJS.ErrnoException));
     }
@@ -729,8 +810,9 @@ export function execSync(cmd: string, options: SpawnOptions = {}): ExecOutput {
   if (options.stdin === "piped") throw new TypeError("execSync() cannot pipe stdin; use spawn()");
   let r: ReturnType<typeof nodeSpawnSync>;
   try {
-    const [file, args, extra] = command(cmd, options.args ?? []);
-    r = nodeSpawnSync(file, args, { ...nodeOptions(options, "exec"), ...extra, maxBuffer: kMaxBuffer });
+    const nodeOpts = nodeOptions(options, "exec");
+    const [file, args, extra] = command(cmd, options.args ?? [], nodeOpts);
+    r = nodeSpawnSync(file, args, { ...nodeOpts, ...extra, maxBuffer: kMaxBuffer });
   } catch (e) {
     throw execError(cmd, e as NodeJS.ErrnoException);
   }
@@ -1066,17 +1148,21 @@ In `tests/smoke/run/closed-pipe.test.ts`, launch the CLI with the closing stream
 3. `quarto render` of a project whose shell `post-render` hook logs to stderr after an initial line, and writes a marker file as its last command: close the stderr reader; the marker exists and the status matches the recorded one. Quarto's logger writes through `writeStderrSync` (`src/core/log.ts`), so this case checks completion, not the console handler.
 4. `quarto dev-call cli-info`, which prints about 135 KB of JSON through `console.log` (`src/command/dev-call/cmd.ts`), more than a pipe buffer holds: cancel the stdout reader right after spawn, without reading from it, so the read end is closed while the CLI is still starting up (after a first read, the pipe buffer and the parent's `Readable.toWeb` buffering could absorb the whole write). This relies on startup outlasting the cancel; the handler-removal check below is what shows the write meets the closed reader. Status as recorded and no EPIPE stack trace on stderr. This console-stream write after the reader closed covers the handler's installation in `src/quarto.ts`.
 
-Run the file with the Deno harness and on Node with the Node CLI. Read the CLI from an environment variable in the test as an executable plus arguments, defaulting to the dev launcher, and set it for the Node run: `tools/node-bundle/quarto-node` on POSIX; on Windows that file is a Bash script the layer cannot launch directly, so use `bash` with it as the first argument. To see case 4 catch a missing handler, remove the install from `src/quarto.ts`, rebuild, and rerun on Node: the case must fail (an uncaught EPIPE trace or a different status). If it passes, the case does not reach the handler: rework it before continuing. Restore the install.
+Run the file with the Deno harness and on Node with the Node CLI. The test reads the CLI from `QUARTO_CLOSED_PIPE_CLI`, a JSON array of an executable and its leading arguments, defaulting to the dev launcher (`quartoDevBinCmd()`); `QUARTO_TEST_BIN` takes one executable and switches the harness to binary mode, so it does not fit. For the Node run, set it to `bash` followed by the absolute path of `tools/node-bundle/quarto-node` on every OS: on Windows that file is a Bash script the layer cannot launch directly, and run from Git Bash, `bash` resolves to Git's (not WSL's `System32\bash.exe`). To see case 4 catch a missing handler, remove the install from `src/quarto.ts`, rebuild, and rerun on Node: the case must fail (an uncaught EPIPE trace or a different status). If it passes, the case does not reach the handler: rework it before continuing. Restore the install.
 
 ```bash
 (cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/run/closed-pipe.test.ts)
+(cd tests && QUARTO_CLOSED_PIPE_CLI="[\"bash\",\"$(cd .. && pwd)/tools/node-bundle/quarto-node\"]" \
+  QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/run/closed-pipe.test.ts)
 ```
 
 - [ ] **Step 6: Commit**
 
+Add each `tests/docs/closed-pipe/` fixture file by name to the `git add` line before running it, not the directory: rendering its project leaves output and completion markers there.
+
 ```bash
 git add tests/unit/ral/fixtures/exit-pipe-child.ts tests/unit/ral/process-exit-pipe.test.ts \
-  tests/smoke/run/closed-pipe.test.ts tests/docs/closed-pipe/
+  tests/smoke/run/closed-pipe.test.ts
 git commit -m "tests: preserve exit status and completion with closed pipes"
 ```
 
@@ -1124,11 +1210,12 @@ git commit -m "node-bundle: drop shim members and known failures made obsolete b
 - `quarto run --dev tools/check-runtime-boundary.ts` → zero.
 - `node tools/node-bundle/build.mjs --check-shim` → `0 missing`, no `unused` list; both spike renders succeed.
 - Manual: `package/dist/bin/quarto render tests/docs/smoke-all/2023/02/08/4272.qmd` (large Pandoc stdin) and `package/dist/bin/quarto check` (many spawns, version parsing from stdout); `tools/node-bundle/quarto-node inspect tests/docs/smoke-all/book/simple | head -c 1; echo " status=${PIPESTATUS[0]}"` prints one character and `status=0`.
+- On Linux and on Windows (Git Bash), after building the Node bundle: `(cd tests && QUARTO_CLOSED_PIPE_CLI="[\"bash\",\"$(cd .. && pwd)/tools/node-bundle/quarto-node\"]" QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/run/closed-pipe.test.ts)` → green with the statuses recorded in Task 5. This is the check that the built Node CLI installs its console EPIPE handler (case 4); the Node unit fixture installs the handler itself, and on Windows a Node process with no handler still exits 0 on a closed pipe, so the `quarto-node inspect … | head -c 1` check above cannot show it there.
 - Windows CI (the normal Deno matrix and the PR 26 `node-unit` Windows job) runs the batch end-to-end vectors and the env-case test; they are skipped elsewhere.
 
 ## Review checklist
 
-- [ ] Invalid spawn arguments can throw synchronously; for a missing executable launched directly `status` rejects with ENOENT (a missing Windows batch file resolves with `cmd.exe`'s nonzero exit, for `exec`/`execSync` too). Verify `exec`/`execSync` preserve launch error context and reject piped stdin.
+- [ ] Invalid spawn arguments can throw synchronously; for a missing executable, launched directly or a Windows batch file not found by the lookup, `spawn().status` and `exec()` reject with ENOENT and `execSync()` throws it; a batch path resolves against the child's `cwd`, a bare name on the child's `PATH`, and `cmd.exe` receives the absolute path found. Verify `exec`/`execSync` preserve launch error context and reject piped stdin.
 - [ ] Output readers are started before the stdin write in `execProcess`; no `kWindowSize`, no chunk loop; the #14445 closed-stdin handling is kept; reader failures are observed while writing, and unrelated write failures are not swallowed.
 - [ ] `.bat`/`.cmd` route through `cmd.exe /e:ON /v:OFF /d /c "<batchCommandLine(...)>"` with `windowsVerbatimArguments: true`; `batchCommandLine` matches Rust std (string vectors) and the Windows end-to-end vectors round-trip with nothing injected; `kDenoHonoursVerbatim` holds the value Spike #2 (d) recorded.
 - [ ] `detached` maps to Node `detached: true`; `killProcess(-pid)` uses `process.kill` on POSIX and `taskkill /T /F` on Windows.
@@ -1146,7 +1233,7 @@ git commit -m "node-bundle: drop shim members and known failures made obsolete b
 - **Pipe back-pressure differences** could surface as hangs in a spawn-heavy path (Jupyter daemon, Typst gather).
   The new tests, PR 14b's `daemon.test.ts` and `smoke/jupyter/` cover the known cases.
   Rollback: `git revert` the `execProcess` commit restores the old ordering (still correct on Deno).
-- **A missing batch file on Windows.** Batch commands run through `cmd.exe`, so a missing `npm.cmd` starts the shell, which reports the missing command on stderr and exits nonzero (9009 is `cmd.exe`'s usual code; unverified here), instead of the launch failing with NotFound as on Deno today. Project preview then returns from `start()` at EOF and may open the browser before `serve()` ends. The error stays visible on stderr; resolving batch targets on `PATH` before launch is not part of this PR.
+- **Batch-file lookup on Windows.** The reference for `batchPath()` is what Deno 2's `Command` does today, as probed: a divergence from it is a bug, a divergence from ideal Windows program resolution is accepted. Probed on Deno 2: `./x.cmd` and a relative `PATH` entry resolve against the child's `cwd`; a bare `x.cmd` present only in `cwd` is NotFound; a `%VAR%` segment in the resolved path is expanded by `cmd.exe` (the plan's `cmd.exe` line does the same, so it is accepted, not escaped). An entry `statSync` cannot inspect is skipped. Rust's `Command` documents a wider search for bare names (the running executable's directory and the Windows system directories as well; not checked here), so a batch file found only there is reported missing. Without the lookup, a missing `npm.cmd` would start `cmd.exe`, which exits nonzero: project preview would open the browser and `serve()`, which discards the status, would exit 0.
 - **Windows batch escaping.** A batch file receives `"a""b"` for an argument `a"b` (cmd.exe has no other way to carry a quote inside a quoted argument); a batch file that re-parses `%1` itself sees the doubled quote, as it does under Deno today.
   Quarto's batch spawns (`quarto.cmd`, `npm.cmd`, `tlmgr.bat` via `safeWindowsExec`) pass paths and flags.
 - **Deno compat (Spike #2 (d)).** If Deno 2.9 ignores `windowsVerbatimArguments`, `kDenoHonoursVerbatim = false` makes Deno spawn batch files directly (Rust escaping) and Node use the `cmd.exe` line; if Deno cannot kill a process group with `process.kill(-pid)`, the spike's outcome table adds a `ps`-based tree walk to `killProcess` on Deno, tested by PR 14b's `process-group.test.ts`.
