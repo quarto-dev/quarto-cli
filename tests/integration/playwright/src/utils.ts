@@ -22,6 +22,17 @@ export const fixtureServerPort = process.env.QUARTO_PLAYWRIGHT_PORT ??
   defaultFixturePort();
 export const fixtureServerUrl = `http://127.0.0.1:${fixtureServerPort}`;
 
+// The relay port follows the fixture port so one override moves both servers.
+// An override P takes P and P + 10000.
+const multiplexPort = Number(fixtureServerPort) + 10000;
+if (multiplexPort > 65535) {
+  throw new Error(
+    "QUARTO_PLAYWRIGHT_PORT must be at most 55535 because the multiplex relay uses it + 10000.",
+  );
+}
+export const multiplexServerPort = String(multiplexPort);
+export const multiplexServerUrl = `http://127.0.0.1:${multiplexServerPort}`;
+
 export const getUrl = (path: string) => {
   return `${fixtureServerUrl}/${path}`;
 };

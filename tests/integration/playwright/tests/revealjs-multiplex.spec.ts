@@ -1,4 +1,6 @@
 import { test, expect, Page, Browser, BrowserContext } from '@playwright/test';
+import { createHash, randomBytes } from 'node:crypto';
+import { multiplexServerUrl } from '../src/utils';
 
 async function getRevealState(page: Page) {
   return await page.evaluate(() => {
@@ -8,9 +10,70 @@ async function getRevealState(page: Page) {
 }
 
 const SOCKET_PROPAGATION_DELAY = 500;
+const MULTIPLEX_URL = '"url":"http://127.0.0.1:1948/"';
+const MULTIPLEX_SECRET = '"secret":"c04998070a4ec17940ab3c52101daefd"';
+const MULTIPLEX_ID = '"id":"52d3aedefbff55dbe54e1fa5229df99b849a33951c7c09afb6bcf7e6f33233c7"';
 
-async function createMultiplexPage(browser: Browser, url: string) {
-  const context = await browser.newContext();
+function newMultiplexSocket(): { secret: string; id: string } {
+  const secret = randomBytes(16).toString('hex');
+  const id = createHash('sha256').update(secret).digest('hex');
+  return { secret, id };
+}
+
+// Parallel projects and other checkouts would otherwise share multiplex.qmd's fixed id.
+async function routeMultiplexConfig(
+  context: BrowserContext,
+  socket: { secret: string; id: string }
+): Promise<void> {
+  const pages = [
+    {
+      name: 'revealjs/multiplex.html',
+      pattern: '**/revealjs/multiplex.html',
+      replacements: [
+        [MULTIPLEX_URL, `"url":"${multiplexServerUrl}/"`],
+        [MULTIPLEX_ID, `"id":"${socket.id}"`],
+      ],
+    },
+    {
+      name: 'revealjs/multiplex-speaker.html',
+      pattern: '**/revealjs/multiplex-speaker.html',
+      replacements: [
+        [MULTIPLEX_URL, `"url":"${multiplexServerUrl}/"`],
+        [MULTIPLEX_SECRET, `"secret":"${socket.secret}"`],
+        [MULTIPLEX_ID, `"id":"${socket.id}"`],
+      ],
+    },
+  ];
+
+  for (const page of pages) {
+    await context.route(page.pattern, async (route) => {
+      const response = await route.fetch();
+      let body = await response.text();
+      for (const [original, replacement] of page.replacements) {
+        if (!body.includes(original)) {
+          throw new Error(`Expected ${original} in ${page.name}`);
+        }
+        body = body.replace(original, replacement);
+      }
+      const status = response.status();
+      const headers = response.headers();
+      delete headers['content-length'];
+      await route.fulfill({ status, headers, body });
+    });
+  }
+}
+
+async function createMultiplexPage(
+  browser: Browser,
+  url: string,
+  socket: { secret: string; id: string }
+) {
+  // A routed page has no remote address, so Chromium's Local Network Access check
+  // blocks its socket to the loopback relay unless the context allows it.
+  const context = await browser.newContext(
+    browser.browserType().name() === 'chromium' ? { permissions: ['local-network-access'] } : {}
+  );
+  await routeMultiplexConfig(context, socket);
   const page = await context.newPage();
   await page.goto(url);
   return { context, page };
@@ -20,8 +83,9 @@ async function createMultiplexPage(browser: Browser, url: string) {
  * Helper to create both master and client pages for multiplex testing
  */
 async function createMultiplexPages(browser: Browser) {
-  const master = await createMultiplexPage(browser, './revealjs/multiplex-speaker.html');
-  const client = await createMultiplexPage(browser, './revealjs/multiplex.html');
+  const socket = newMultiplexSocket();
+  const master = await createMultiplexPage(browser, './revealjs/multiplex-speaker.html', socket);
+  const client = await createMultiplexPage(browser, './revealjs/multiplex.html', socket);
   return { master, client };
 }
 
