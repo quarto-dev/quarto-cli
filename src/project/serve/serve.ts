@@ -21,7 +21,7 @@ import {
   join,
   relative,
 } from "../../deno_ral/path.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import * as ld from "../../core/lodash.ts";
 

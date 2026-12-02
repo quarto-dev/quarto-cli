@@ -30,7 +30,7 @@ import {
   jupyterCellSrcAsLines,
   jupyterCellSrcAsStr,
 } from "../../core/jupyter/jupyter-shared.ts";
-import { assert } from "testing/asserts";
+import { assert } from "../../core/lib/error.ts";
 import { getEndingNewlineCount } from "../../core/lib/text.ts";
 import { readTextFileSync } from "../../deno_ral/fs.ts";
 

@@ -6,7 +6,7 @@
 
 import { Command } from "cliffy/command/mod.ts";
 
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 import { error } from "../../deno_ral/log.ts";
 import { initYamlIntelligenceResourcesFromFilesystem } from "../../core/schema/utils.ts";
 import { projectContext } from "../../project/project-context.ts";

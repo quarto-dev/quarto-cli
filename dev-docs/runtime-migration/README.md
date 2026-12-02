@@ -231,7 +231,7 @@ record their progress in the plan file and commit it with the task.
 2. Close the completed work in the private tracker, if used, with the GitHub PR
    number and merge commit. Check which dependents are ready and which still have
    blockers, and compare with the sequence below.
-   Then question the tree itself, not only its readiness. For each unmerged plan that depends on the merged PR, directly or through another plan, or that cites a file or function the PR changed (`rg -l '<changed path or name>' dev-docs/runtime-migration -g '*.md'`):
+   Then question the tree itself, not only its readiness. For each unmerged plan that depends on the merged PR, directly or through another plan, or that cites a file or function the PR changed (`rg -lF '<changed path or name>' dev-docs/runtime-migration -g '*.md'`, then keep the plans not marked merged in "The sequence"; the scan also lists merged plans and reviews):
    - Is each remaining "Depends on" edge still a real dependency, and did the merge create one the table lacks (a plan that now relies on a behavior, error code or test this PR changed)?
    - Did the merge change something the plan quotes or assumes (a function body, an exit code, a test it must port)? If so, note a premise review of that plan, run at its step 0, naming the premises.
    - Does the tracker's dependency list still match the table? Fix the tracker if it is wrong.
@@ -280,7 +280,7 @@ Every PR that changes a count lands after 02c; preparing it earlier is fine.
 | 08 | [08-ral-process.md](08-ral-process.md) | `deno_ral/process.ts`: spawn/exec interface with `detached`, `killProcess` (group on POSIX, `taskkill /T` tree on Windows), flushing `exit`, `execProcess` on it, 16 direct `Deno.Command` sites, exit/cwd/args/execPath/signals/stdio; the split-UTF-8 decoding fix it waited for is on `main` (#15346); merged as #15435 | 02, 10–13, 14 | Opus | L | merged |
 | 39 | [39-remove-quarto-latexmk-compile.md](39-remove-quarto-latexmk-compile.md) | Remove the `tinitex` `deno compile` build and the standalone entry (Rust rewrite replaces it); before PR 25, whose zero needs the files gone | 02 | Sonnet | S | planned |
 | 09 | [09-ral-fs-and-temp-layer.md](09-ral-fs-and-temp-layer.md) | `deno_ral/fs.ts`, `temp.ts`, `errors.ts` API (`canonicalPathSync`, retyped `FileInfo`), unit tests, and the idempotent ts-morph codemod with `--reverse` (#15223) | 02 | Opus | M | merged |
-| 22 | [22-std-import-seams.md](22-std-import-seams.md) | `colors.ts`, `flags.ts`, base64 seams; table of std modules with internal `Deno.*` and their owner (PR 20b) | 08 | Sonnet | S | planned |
+| 22 | [22-std-import-seams.md](22-std-import-seams.md) | `colors.ts`, `flags.ts`, base64 seams; table of std modules with internal `Deno.*` and their owner (PR 20b) | 08 | Sonnet | S | in progress |
 | 10 | [10-codemod-fs-core.md](10-codemod-fs-core.md) | Run the fs/temp codemod on `src/core`, `src/quarto-core`, `src/config` (57 files), and add fs/temp/error replacement hints to the ratchet (#15418) | 09 | Sonnet | L | merged |
 | 11 | [11-codemod-fs-command.md](11-codemod-fs-command.md) | Codemod on `src/command` (43 files; #15423) | 09 | Sonnet | L | merged |
 | 12 | [12-codemod-fs-project-format.md](12-codemod-fs-project-format.md) | Codemod on `src/project`, `src/format` (51 files; #15426) | 09 | Sonnet | L | merged |

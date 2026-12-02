@@ -11,6 +11,9 @@ The `deno_ral/` directory provides a runtime abstraction layer over Deno's stand
 
 | Module        | Purpose                                  | Key exports                                                                                                                                                                                                                                                                                  |
 | ------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colors.ts`   | Terminal colors                          | re-exports `fmt/colors` (`red`, `bold`, ...)                                                                                                                                                                                                                                                |
+| `encoding.ts` | Base64 and hex encoding                  | `decodeBase64`, `encodeBase64`, `decodeHex`, `encodeHex`                                                                                                                                                                                                                                    |
+| `flags.ts`    | CLI argument parsing                     | `parse`; type `Args`                                                                                                                                                                                                                                                                        |
 | `fs.ts`       | File system                              | `readTextFileSync`, `writeTextFileSync`, `statSync`, `readDirSync` (sorted), `removeSync`, `mkdirSync`, `copyFileSync`, `open`, `canonicalPathSync` (resolves symlinks), `existsSync`, `ensureDirSync`, `copySync`, `safeMoveSync`, `safeRemoveSync`; types `FileInfo`, `DirEntry`, `FsFile` |
 | `temp.ts`     | Temp files/dirs (retry on AlreadyExists) | `makeTempDirSync`, `makeTempDir`, `makeTempFileSync`, `makeTempFile`; type `TempOptions`                                                                                                                                                                                                     |
 | `errors.ts`   | Runtime-neutral error predicates         | `isNotFound`, `isAlreadyExists`, `isPermissionDenied`, `isAddrInUse`, `isConnectionRefused`, `isConnectionError`, `errorWithPath`                                                                                                                                                            |
@@ -27,6 +30,10 @@ The `deno_ral/` directory provides a runtime abstraction layer over Deno's stand
 - Abstraction allows future runtime changes
 - Import map resolution works correctly
 - Avoids scattered `jsr:/@std/*` imports
+
+Other std modules are imported by their import-map key (log, io/*, async, crypto, datetime, streams, dotenv/stringify, fmt/printf): the import map is their seam, and the runtime boundary ratchet (tools/check-runtime-boundary.ts, kStdAllowListed) does not count those specifiers. `media_types` is a deno.land/x package, also imported by its key; the ratchet does not scan it.
+
+Do not add new uses of @std/log's `FileHandler` or @std/dotenv's `load`: both call `Deno.*` internally. The ratchet counts `log/file-handler` and `dotenv` imports, but not `FileHandler` imported from `log`, so this rule is not enforced. The existing users (`src/core/log.ts`, `src/quarto-core/dotenv.ts`, `src/core/quarto.ts`) are migration exceptions until `deno_ral/log.ts` gets its own `FileHandler` and `quarto-core/dotenv.ts` its own loader (PR 20b).
 
 ## Common Utilities
 

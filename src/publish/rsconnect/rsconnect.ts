@@ -4,7 +4,7 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 import { info } from "../../deno_ral/log.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import { Input } from "cliffy/prompt/input.ts";
 import { Secret } from "cliffy/prompt/secret.ts";

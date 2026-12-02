@@ -3,7 +3,7 @@
  *
  * Copyright (C) 2021-2022 Posit Software, PBC
  */
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 import { Confirm, prompt, Select } from "cliffy/prompt/mod.ts";
 import { Table } from "cliffy/table/mod.ts";
 import { info, warning } from "../deno_ral/log.ts";

@@ -1,7 +1,7 @@
 {
   "src": {
     "denoCalls": 85,
-    "stdImportFiles": 49
+    "stdImportFiles": 8
   },
   "src-js": {
     "denoCalls": 7,
@@ -13,7 +13,7 @@
   },
   "package/src": {
     "denoCalls": 207,
-    "stdImportFiles": 3
+    "stdImportFiles": 0
   },
   "tests": {
     "denoCalls": 775,

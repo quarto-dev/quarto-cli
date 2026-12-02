@@ -4,7 +4,7 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 
-import { Args } from "flags";
+import { Args } from "../deno_ral/flags.ts";
 import { Command } from "cliffy/command/mod.ts";
 import { env } from "../deno_ral/env.ts";
 

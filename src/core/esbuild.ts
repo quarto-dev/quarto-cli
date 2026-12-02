@@ -4,7 +4,7 @@
  * Copyright (C) 2021-2022 Posit Software, PBC
  */
 
-import { assert } from "testing/asserts";
+import { assert } from "./lib/error.ts";
 import { execProcess } from "./process.ts";
 import { architectureToolsPath } from "./resources.ts";
 import { TempContext } from "./temp-types.ts";

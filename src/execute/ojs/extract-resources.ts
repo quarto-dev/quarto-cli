@@ -4,14 +4,14 @@
  * Copyright (C) 2021-2022 Posit Software, PBC
  */
 
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 import {
   dirname,
   fromFileUrl,
   relative,
   resolve,
 } from "../../deno_ral/path.ts";
-import { encodeBase64 } from "encoding/base64";
+import { encodeBase64 } from "../../deno_ral/encoding.ts";
 import { lookup } from "media_types/mod.ts";
 
 import { parseModule } from "observablehq/parser";
