@@ -6,7 +6,7 @@
 
 import { info, warning } from "../deno_ral/log.ts";
 import { basename, join } from "../deno_ral/path.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 
 import { execProcess } from "./process.ts";
 import { which } from "./path.ts";

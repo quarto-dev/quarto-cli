@@ -6,7 +6,7 @@
 import { existsSync, readTextFileSync } from "../deno_ral/fs.ts";
 import { extname, join } from "../deno_ral/path.ts";
 import { info } from "../deno_ral/log.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 import { load as config, LoadOptions as ConfigOptions } from "dotenv";
 
 import { getenv } from "./env.ts";

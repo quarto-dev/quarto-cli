@@ -5,7 +5,7 @@
  */
 
 import { sprintf } from "fmt/printf";
-import { rgb24 } from "fmt/colors";
+import { rgb24 } from "../deno_ral/colors.ts";
 
 import { lines } from "./lib/text.ts";
 

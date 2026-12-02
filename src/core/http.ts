@@ -9,7 +9,7 @@ import { isConnectionError, isNotFound } from "../deno_ral/errors.ts";
 import { basename, extname, join, normalize, posix } from "../deno_ral/path.ts";
 import { error, info } from "../deno_ral/log.ts";
 
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 
 import {
   contentType,

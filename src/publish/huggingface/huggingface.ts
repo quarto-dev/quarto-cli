@@ -6,7 +6,7 @@
 
 import { info } from "../../deno_ral/log.ts";
 import { dirname, join } from "../../deno_ral/path.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 import { ProjectContext } from "../../project/types.ts";
 import {
   AccountToken,
@@ -23,7 +23,6 @@ import {
 } from "../common/git.ts";
 import { throwUnableToPublish } from "../common/errors.ts";
 import { Input } from "cliffy/prompt/input.ts";
-import { assert } from "testing/asserts";
 import { Secret } from "cliffy/prompt/secret.ts";
 import { statSync } from "../../deno_ral/fs.ts";
 
@@ -113,7 +112,12 @@ async function publish(
     const previousRemotePath = ghContext.originUrl!.match(
       /.*huggingface.co(\/spaces\/.*)/,
     );
-    assert(previousRemotePath);
+    if (!previousRemotePath) {
+      throwUnableToPublish(
+        "the git repository does not appear to have a Hugging Face Space origin",
+        "Hugging Face Spaces",
+      );
+    }
     info(colors.yellow([
       "The current git repository needs to be reconfigured to allow `quarto publish`",
       "to publish to Hugging Face Spaces. Please enter your username and authentication token.",

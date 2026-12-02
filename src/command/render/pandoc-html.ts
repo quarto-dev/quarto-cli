@@ -36,8 +36,7 @@ import {
 import { kMinimal } from "../../format/html/format-html-shared.ts";
 import { kSassBundles } from "../../config/types.ts";
 import { md5HashBytes } from "../../core/hash.ts";
-import { InternalError } from "../../core/lib/error.ts";
-import { assert } from "testing/asserts";
+import { assert, InternalError } from "../../core/lib/error.ts";
 import {
   readFileSync,
   readTextFileSync,

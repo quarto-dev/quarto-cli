@@ -6,7 +6,7 @@
  * Debugging utilities.
  */
 
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 import { writeTextFile } from "../../deno_ral/fs.ts";
 
 type StackEntry = {
