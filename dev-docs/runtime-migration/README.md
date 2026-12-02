@@ -280,7 +280,7 @@ Every PR that changes a count lands after 02c; preparing it earlier is fine.
 | 08 | [08-ral-process.md](08-ral-process.md) | `deno_ral/process.ts`: spawn/exec interface with `detached`, `killProcess` (group on POSIX, `taskkill /T` tree on Windows), flushing `exit`, `execProcess` on it, 16 direct `Deno.Command` sites, exit/cwd/args/execPath/signals/stdio; the split-UTF-8 decoding fix it waited for is on `main` (#15346); merged as #15435 | 02, 10–13, 14 | Opus | L | merged |
 | 39 | [39-remove-quarto-latexmk-compile.md](39-remove-quarto-latexmk-compile.md) | Remove the `tinitex` `deno compile` build and the standalone entry (Rust rewrite replaces it); before PR 25, whose zero needs the files gone | 02 | Sonnet | S | planned |
 | 09 | [09-ral-fs-and-temp-layer.md](09-ral-fs-and-temp-layer.md) | `deno_ral/fs.ts`, `temp.ts`, `errors.ts` API (`canonicalPathSync`, retyped `FileInfo`), unit tests, and the idempotent ts-morph codemod with `--reverse` (#15223) | 02 | Opus | M | merged |
-| 22 | [22-std-import-seams.md](22-std-import-seams.md) | `colors.ts`, `flags.ts`, base64 seams; table of std modules with internal `Deno.*` and their owner (PR 20b) | 08 | Sonnet | S | in progress |
+| 22 | [22-std-import-seams.md](22-std-import-seams.md) | `colors.ts`, `flags.ts`, base64 seams; table of std modules with internal `Deno.*` and their owner (PR 20b); merged as #15448 | 08 | Sonnet | S | merged |
 | 10 | [10-codemod-fs-core.md](10-codemod-fs-core.md) | Run the fs/temp codemod on `src/core`, `src/quarto-core`, `src/config` (57 files), and add fs/temp/error replacement hints to the ratchet (#15418) | 09 | Sonnet | L | merged |
 | 11 | [11-codemod-fs-command.md](11-codemod-fs-command.md) | Codemod on `src/command` (43 files; #15423) | 09 | Sonnet | L | merged |
 | 12 | [12-codemod-fs-project-format.md](12-codemod-fs-project-format.md) | Codemod on `src/project`, `src/format` (51 files; #15426) | 09 | Sonnet | L | merged |
@@ -385,6 +385,7 @@ Baseline on `main` after #15426 (`330120538`, 2026-11-25): `src` 507 / 49 (163 f
 Baseline on `main` after #15427 (`c3e91773a`, 2026-11-26): `src` 384 / 49 (123 fewer Deno calls); the other scopes are unchanged.
 Baseline on `main` after #15429 (`6c6123b94`, 2026-11-27): `src` 219 / 49 (165 fewer Deno calls); the other scopes are unchanged.
 Baseline on `main` after #15435 (`b234c0c17`, 2026-12-01): `src` 85 / 49 (134 fewer Deno calls), `package/src` 207 / 3 (34 fewer), `tests` 775 / 176 (one more: the accepted `launcher-arguments` fixture that keeps a direct `windowsRawArguments` call); `src-js` and `resources` are unchanged.
+Baseline on `main` after #15448 (`b48cdac30`, 2026-12-02): `src` 85 / 8 (41 fewer std-import files), `package/src` 207 / 0 (3 fewer); the other scopes are unchanged.
 
 The std column counts files with a direct std import that the std boundary rule does not allow-list (PR 02); 13 `src` files and 1 `package/src` file import allow-listed seams only and are not counted.
 Zero in `src`, `src-js` and `package/src`, and an explicit allow-list for `resources`, is the exit criterion of Phase 1 (PR 25).
