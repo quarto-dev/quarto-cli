@@ -96,4 +96,7 @@ unitTest(
         await stopPreview(run);
       }
     }, "quarto-preview-project"),
+  // Above the sum of the waits: 90 s start, 10 s connect, 60 s reload,
+  // 10 s fetch, 5 s close, 10 s port release.
+  { timeout: 240000 },
 );

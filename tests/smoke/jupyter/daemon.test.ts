@@ -78,6 +78,9 @@ unitTest(
     );
   },
   {
+    // Four renders, each starting Quarto and most a kernel: about 60 s on an
+    // idle Windows machine and over 120 s under load.
+    timeout: 300000,
     teardown: () => {
       if (existsSync(output.outputPath)) removeSync(output.outputPath);
       if (existsSync(output.supportPath)) {

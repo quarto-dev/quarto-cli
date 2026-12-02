@@ -57,7 +57,7 @@ export async function startPreview(
   ]).then(() => undefined);
   const log = () => `stderr:\n${err.join("")}\nstdout:\n${out.join("")}`;
   try {
-    // Below unitTest's 120 s limit, so a timeout still stops the preview.
+    // Below the test's timeout, so a startup timeout still stops the preview.
     await waitFor(() => err.join("").includes("Browse at"), 90000, log);
   } catch (e) {
     await stopPreview({ child, port, log, collected }, false);
