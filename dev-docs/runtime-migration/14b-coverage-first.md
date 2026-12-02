@@ -417,7 +417,7 @@ unitTest(
 );
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/process-group.test.ts`
 Expected: `..` then `ok | 2 passed | 0 failed | 1 ignored` (Linux, macOS); `ok | 1 passed | 0 failed | 2 ignored` on Windows. This passes immediately: it is coverage of PR 08's behaviour, not a new feature. If the first test fails with `the grandchild should be in the group`, PR 08's `spawn` does not forward `detached` to `Deno.Command`; if the Windows case fails inside `killProcess` with a `Deno.kill` error, PR 08's `killProcess` has no `taskkill` branch; fix either in `src/deno_ral/process.ts` as described under Interfaces. A Windows executor runs the Windows case; Chris runs the two POSIX cases in WSL (decided 2026-12-01) and the output goes into the execution log.
@@ -996,7 +996,7 @@ unitTest(
 );
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/inspect/inspect-pipe.test.ts`
 Expected: `..` then `ok | 2 passed | 0 failed`. Record the two `quarto inspect ...: N bytes` lines (printed by the test) in the PR description; the second is above 1,048,576. On Deno this passes today: Rust ignores `SIGPIPE`, so a write into a pipe whose reader has gone raises `BrokenPipe`, which `writeAllSync` in `src/deno_ral/process.ts` turns into a quiet return, and the process exits 0. These cases are ignored on Windows: Chris runs this step in WSL (decided 2026-12-01) and the output goes into the execution log.
@@ -1013,7 +1013,7 @@ git commit -m "tests: quarto inspect through head -c 1 and wc -c (pipe exit cont
 **Files:**
 - Modify: `.claude/rules/preview/overview.md`
 
-- [ ] **Step 1: Break each behaviour locally (do not commit)**
+- [x] **Step 1: Break each behaviour locally (do not commit)**
 
 Run each pair. Before each break, check that `git status --short <that file>` prints nothing; stop if it does. After each, run `git status --short src`, check it lists only the one file the break touched, and revert that file alone with `git checkout -- <that file>`. Breaks 3 and 4 exercise POSIX-only cases: Chris runs them in WSL (decided 2026-12-01). A Windows executor runs breaks 1, 2, 5 and 6. Keep `QUARTO_TEST_BIN` unset: the smoke tests spawn `quartoDevBinCmd()`, which is that installed binary when the variable is set, so a break reached only through `quarto` would be missed. (The process-group test and `stopPreview` import `src/deno_ral/process.ts` directly and see its edits either way.)
 
@@ -1116,7 +1116,8 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Deviations:
   - maintainer decision: implement Task 2 directly, without subagents or the continuing-runtime-migration skill.
   - review fix: removed the second-call `ESRCH` assertion, the cause of the first run's `exited with code 1` failure (killProcess maps only taskkill exit 128 to `ESRCH`); renamed the Windows case (its child is not detached); the "without detached" case also asserts the child shares the test process's group.
-- Outstanding steps: the two POSIX cases of Step 2 are pending: Chris in WSL.
+- Step 2 (WSL, Ubuntu-Quarto-Test, `/root/qc` detached at `a1cda19a5`, whose only difference from `bb89542fc` is a one-line plan note; `./configure.sh` ended without error): `cd /root/qc/tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/process-group.test.ts` → `ok | 2 passed | 0 failed | 1 ignored (114ms)`, exit 0. This was the first run of the new `caller's group` check anywhere.
+- Outstanding steps: none for Task 2.
 
 ### Task 3: Preview server end to end (single document)
 
@@ -1165,7 +1166,11 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Source review: no `Deno.` or indirect runtime access in the new test; assertions come from `tests/asserts.ts`, filesystem calls from `src/deno_ral/fs.ts`, process execution from `src/deno_ral/process.ts`, and temporary files and fixtures from `tests/utils.ts`.
 - Deviations:
   - maintainer decision: run Step 2 once on Windows, record `0 passed | 2 ignored`, and leave the step unticked with both POSIX cases pending Chris in WSL.
-- Outstanding steps: Step 2's two POSIX cases and the two `quarto inspect ...: N bytes` lines are pending: Chris in WSL; Chris records those lines in the PR description.
+- Step 2 (WSL, same checkout as Task 2): `cd /root/qc/tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/inspect/inspect-pipe.test.ts` → `ok | 2 passed | 0 failed (31s)`, exit 0. A rerun without `--agent` printed the byte counts, and `ok | 2 passed | 0 failed (9s)`:
+  - `quarto inspect docs/smoke-all/typst/margin-layout: 155737 bytes`
+  - `quarto inspect /tmp/quarto-inspect-pipeb505d9662c3b6860/project: 1250190 bytes` (above 1048576)
+  - These two lines also go in the PR description.
+- Outstanding steps: none for Task 6.
 
 ### Task 7: Prove each test can fail, then update the preview rule
 
@@ -1177,6 +1182,8 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
   - `run-tests.ps1 --agent smoke/preview/preview-reload.test.ts`: fails; on Windows withTempDir's os error 32 hides the stopPreview error because the preview deno.exe is left running. The visible summary was `FAILED | 0 passed | 1 failed (30s)`. The required preview query found PID 8748 running `quarto.ts preview doc.qmd --no-browser --port 7260`; `Stop-Process -Id 8748 -Force` stopped only that PID, and the follow-up query returned no output.
   - `run-tests.ps1 --agent smoke/preview/preview-project-reload.test.ts`: fails; on Windows withTempDir's os error 32 hides the stopPreview error because the preview deno.exe is left running. The visible summary was `FAILED | 0 passed | 1 failed (16s)`. The required preview query found PID 49204 running `quarto.ts preview --no-browser --port 6876`; `Stop-Process -Id 49204 -Force` stopped only that PID, and the follow-up query returned no output.
   - After reverting only `src/deno_ral/process.ts`, the three restored tests passed: `unit/process-group.test.ts` → `ok | 1 passed | 0 failed | 2 ignored (7s)`; `smoke/preview/preview-reload.test.ts` → `ok | 1 passed | 0 failed (10s)`; `smoke/preview/preview-project-reload.test.ts` → `ok | 1 passed | 0 failed (13s)`. The leftover-preview query returned no output after each restored run.
+- Step 1 (WSL, `/root/qc` at `a1cda19a5`, `QUARTO_TEST_BIN` unset), break 3: before the break `git status --short src/deno_ral/process.ts` printed nothing. Deleted the `if (e instanceof Deno.errors.BrokenPipe) { return written; }` block (lines 258-260) from `writeAllSync`'s `catch`; `git status --short src` listed only `src/deno_ral/process.ts`. `./run-tests.sh --agent smoke/inspect/inspect-pipe.test.ts` failed both cases at the `head -c 1` check with `Values are not equal: quarto inspect | head -c 1 exited 1` followed by `ERROR: BrokenPipe: Broken pipe (os error 32)` and a stack through `writeAllSync` → `writeStdoutSync` → `src/command/inspect/cmd.ts:63:9`; the diff line was `-   1` / `+   0`. Summary: `FAILED | 0 passed | 2 failed (26s)`. The plan names the generated-project case; the largest-docs-project case failed the same way. After `git checkout -- src/deno_ral/process.ts`, the same command returned `ok | 2 passed | 0 failed (21s)`.
+- Step 1 (WSL), break 4: before the break `git status --short src/deno_ral/process.ts` printed nothing. Deleted the `detached: options.detached,` line from `commandOptions`; `git status --short src` listed only that file. `./run-tests.sh --agent unit/process-group.test.ts` failed with `Values are not equal: the grandchild should be in the group the detached child leads` (diff `-   2086` / `+   2417`) in `process group - killProcess(-pid) on a detached child kills its grandchild`. Summary: `FAILED | 1 passed | 1 failed | 1 ignored (230ms)`. After `git checkout -- src/deno_ral/process.ts`, the same command returned `ok | 2 passed | 0 failed | 1 ignored (246ms)`.
 - Every temporary source break was reverted with `git checkout -- <the one file>` after `git status --short src` listed that file alone. No break was committed.
 - Step 2: replaced the paragraph under `.claude/rules/preview/overview.md` “Verifying a preview change” with the planned description of both automated preview tests, their process-group/tree stop and port-release checks, their manual-coverage limits, and the Playwright static fixture server.
 - Deviations:
@@ -1185,4 +1192,4 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
   - maintainer decision: in the Step 2 replacement paragraph, describe the Playwright suite as serving pre-rendered files with a static Python server (`tests/integration/playwright/src/fixture-server.py`), not with `python -m http.server`.
   - review fix, break 2 rerun: the reuse-only break (step text above) made `run-tests.ps1 --agent smoke/jupyter/daemon.test.ts` fail with `AssertionError: second render started a new kernel instead of reusing the daemon:` and `FAILED | 0 passed | 1 failed (59s)`. After the one-file revert, the first restored run failed without its output captured; the next two passed (`ok | 1 passed | 0 failed (1m3s)`, `(52s)`) and no `python.exe` Jupyter process was left running.
   - review fix: `startPreview` waits 90 s, not 180 s, so a startup timeout reaches `stopPreview` before `unitTest`'s fixed 120 s limit; the project test's `fetch` has a 10 s `AbortSignal.timeout`.
-- Outstanding steps: Step 1 remains unticked; breaks 3, 4 pending: Chris in WSL. Chris notes the six failure messages in the PR description.
+- Outstanding steps: none for Task 7. Chris notes the six failure messages in the PR description.
