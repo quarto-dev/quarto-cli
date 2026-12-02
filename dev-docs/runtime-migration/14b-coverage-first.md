@@ -1050,14 +1050,14 @@ git commit -m "preview rules: name the automated preview tests and what they do 
 
 ## Review checklist
 
-- [ ] No `Deno.` in any new file; assertions come from `tests/asserts.ts`; files go through `src/deno_ral/fs.ts`/`temp.ts`, processes through `src/deno_ral/process.ts`.
-- [ ] The preview tests stop the process group (POSIX) or tree (Windows) through `killProcess(-pid)`, never the launcher pid alone, and assert the port is released (proves the runtime process exited, not only the shell or `cmd.exe` launcher).
+- [x] No `Deno.` in any new file; assertions come from `tests/asserts.ts`; files go through `src/deno_ral/fs.ts`/`temp.ts`, processes through `src/deno_ral/process.ts`.
+- [x] The preview tests stop the process group (POSIX) or tree (Windows) through `killProcess(-pid)`, never the launcher pid alone, and assert the port is released (proves the runtime process exited, not only the shell or `cmd.exe` launcher).
 - [ ] The Windows tree-kill case runs on Windows CI (not ignored) and asserts through `tasklist` that the grandchild is gone; the Windows coverage table in Context says which POSIX assertions have no Windows equivalent.
-- [ ] The daemon test starts from a clean state (`--no-execute-daemon` first) and ends by aborting the daemon, so no kernel outlives the test.
-- [ ] The inspect test's generated project is above 1 MiB, so the pipe fills on every OS; the margin-layout size is recorded in the PR.
-- [ ] Every ignored test states its reason in the file header, and nothing downstream (PRs 28, 34) cites an ignored case as Windows evidence.
-- [ ] Timeouts: document preview ≤ 60 + 10 + 30 + 10 s, website preview ≤ 60 + 10 + 60 + 10 s; both under `unitTest`'s 120 s limit only because the waits overlap little in practice (initial render 5–15 s); if the website test nears the limit on Windows CI, lower its reload budget to 45 s.
-- [ ] `.claude/rules/preview/overview.md` no longer says no test starts the preview server.
+- [x] The daemon test starts from a clean state (`--no-execute-daemon` first) and ends by aborting the daemon, so no kernel outlives the test.
+- [x] The inspect test's generated project is above 1 MiB, so the pipe fills on every OS; the margin-layout size is recorded in the PR.
+- [x] Every ignored test states its reason in the file header, and nothing downstream (PRs 28, 34) cites an ignored case as Windows evidence.
+- [x] Timeouts: document preview ≤ 60 + 10 + 30 + 10 s, website preview ≤ 60 + 10 + 60 + 10 s; both under `unitTest`'s 120 s limit only because the waits overlap little in practice (initial render 5–15 s); if the website test nears the limit on Windows CI, lower its reload budget to 45 s.
+- [x] `.claude/rules/preview/overview.md` no longer says no test starts the preview server.
 
 ## Risks and rollback
 
@@ -1193,3 +1193,16 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
   - review fix, break 2 rerun: the reuse-only break (step text above) made `run-tests.ps1 --agent smoke/jupyter/daemon.test.ts` fail with `AssertionError: second render started a new kernel instead of reusing the daemon:` and `FAILED | 0 passed | 1 failed (59s)`. After the one-file revert, the first restored run failed without its output captured; the next two passed (`ok | 1 passed | 0 failed (1m3s)`, `(52s)`) and no `python.exe` Jupyter process was left running.
   - review fix: `startPreview` waits 90 s, not 180 s, so a startup timeout reaches `stopPreview` before `unitTest`'s fixed 120 s limit; the project test's `fetch` has a 10 s `AbortSignal.timeout`.
 - Outstanding steps: none for Task 7. Chris notes the six failure messages in the PR description.
+
+### Wrap-up (coordinator, 2026-12-02)
+
+- Branch merged with `upstream/main` twice (`5ec2c536f`, `d519ac3a3`): both conflicts were step 5 of `HANDOFF.md`, which now says 14b is in review (#15453) and PR 22 is merged.
+- Verification (Windows), first run: the five new files plus every `smoke/jupyter` and `smoke/inspect` test file, `run-tests.ps1 --agent` → `FAILED | 20 passed | 1 failed | 4 ignored (6m3s)`. The failure was `smoke/jupyter/daemon.test.ts`: `timed out after 2 minutes`. Alone, the same test took `1m45s` while other agents loaded the machine, then `1m4s` idle; its four renders measured by hand took 16.1, 16.2, 8.6 and 15.4 s. Cause: about 60 s of renders inside `unitTest`'s fixed 120 s race, with no margin under load.
+  - maintainer decision: `unitTest` honours `TestContext.timeout` (default unchanged at 120 s); the daemon test sets 300 s, the document preview test 180 s and the website preview test 240 s, each above the sum of its waits (90 s start, 10 s connect, 30 or 60 s reload, 10 s fetch for the website, 5 s close, 10 s port release). No existing `unitTest` passed a `timeout`. Check: with the daemon test's timeout set to 5000, the test failed with `timed out after 5 s` (`FAILED | 0 passed | 1 failed (5s)`); the leftover daemon was then aborted with a `--no-execute-daemon` render and no kernel was left.
+- Verification (Windows), rerun with the timeouts: same file list → `ok | 21 passed | 0 failed | 4 ignored (3m14s)`; no `python.exe` kernel or test `deno.exe` left running. The existing Jupyter tests rewrite `tests/docs/jupyter/cache-non-default/.gitignore` and `tests/docs/jupyter/issue-12374.ipynb` and leave render outputs under `tests/docs/jupyter/`; that comes from those tests, not this branch, and nothing of it is committed.
+- `quarto run --dev tools/check-runtime-boundary.ts` → `OK: no count exceeds the baseline.`, `tests 775 (baseline 775)`.
+- Whole-branch checks of README "How to execute a plan": the `globalThis`/indirect `Deno` grep and the `PR [0-9]` comment grep print nothing; the function grep lists the 14 functions of the step-0 function audit and no other.
+- Review checklist: ticked from a read of the committed code. Not ticked: the Windows tree-kill case running on Windows CI, pending the PR's CI run (`process-group.test.ts` runs it with `ignore: !isWindows`). The timeout item is met by the per-test timeouts above, not by the waits overlapping.
+- Finding for PR 28 (recorded in `OPEN-DECISIONS.md`, PR 28 Task 3 Step 2 row): its plan still says the Windows case makes a second `killProcess` call that throws `ESRCH`; that assertion was removed in Task 2.
+- Known, not changed: `stopPreview` waits for the launcher's exit status with no deadline of its own; the per-test timeout bounds it.
+- Outstanding: Windows and Linux CI on #15453; macOS is not run by hand.
