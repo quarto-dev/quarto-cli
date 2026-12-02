@@ -76,6 +76,13 @@ async function createMultiplexPage(
   await routeMultiplexConfig(context, socket);
   const page = await context.newPage();
   await page.goto(url);
+  // The plugin connects from a load handler, after goto returns; a master move sent
+  // before the client is connected never reaches it.
+  await expect.poll(() => page.evaluate(() =>
+    Object.values((window as any).io.managers).some((manager: any) =>
+      Object.values(manager.nsps).some((nsp: any) => nsp.connected)
+    )
+  )).toBe(true);
   return { context, page };
 }
 
@@ -97,18 +104,18 @@ async function expectSlidePositions(
   expectedMasterV?: number,
   expectedClientV?: number
 ) {
-  const masterState = await getRevealState(master);
-  const clientState = await getRevealState(client);
-
-  expect(masterState.indexh).toBe(expectedMasterH);
-  expect(clientState.indexh).toBe(expectedClientH);
-
-  if (expectedMasterV !== undefined) {
-    expect(masterState.indexv).toBe(expectedMasterV);
-  }
-  if (expectedClientV !== undefined) {
-    expect(clientState.indexv).toBe(expectedClientV);
-  }
+  const expected = { masterH: expectedMasterH, clientH: expectedClientH, masterV: expectedMasterV, clientV: expectedClientV };
+  // Polled: the client follows the master over the relay, so it lags by a variable delay.
+  await expect.poll(async () => {
+    const masterState = await getRevealState(master);
+    const clientState = await getRevealState(client);
+    return {
+      masterH: masterState.indexh,
+      clientH: clientState.indexh,
+      masterV: expectedMasterV === undefined ? undefined : masterState.indexv,
+      clientV: expectedClientV === undefined ? undefined : clientState.indexv,
+    };
+  }).toEqual(expected);
 }
 
 async function expectFragmentPositions(
@@ -117,11 +124,11 @@ async function expectFragmentPositions(
   expectedMasterF: number,
   expectedClientF: number
 ) {
-  const masterState = await getRevealState(master);
-  const clientState = await getRevealState(client);
-
-  expect(masterState.indexf).toBe(expectedMasterF);
-  expect(clientState.indexf).toBe(expectedClientF);
+  await expect.poll(async () => {
+    const masterState = await getRevealState(master);
+    const clientState = await getRevealState(client);
+    return { masterF: masterState.indexf, clientF: clientState.indexf };
+  }).toEqual({ masterF: expectedMasterF, clientF: expectedClientF });
 }
 
 /**
@@ -137,43 +144,37 @@ test('multiplex: master controls client, fragments sync, and client cannot contr
 
     // Test 1: Basic slide synchronization
     await master.page.keyboard.press('ArrowRight');
-    await master.page.waitForTimeout(SOCKET_PROPAGATION_DELAY);
     await expectSlidePositions(master.page, client.page, 1, 1);
 
     await master.page.keyboard.press('ArrowRight');
-    await master.page.waitForTimeout(SOCKET_PROPAGATION_DELAY);
     await expectSlidePositions(master.page, client.page, 2, 2);
 
     // Test 2: Fragment synchronization on slide 3
     await master.page.keyboard.press('ArrowRight'); // slide 2 -> slide 3
-    await master.page.waitForTimeout(SOCKET_PROPAGATION_DELAY);
     await expectSlidePositions(master.page, client.page, 3, 3);
 
     // Show first fragment
     await master.page.keyboard.press('ArrowRight');
-    await master.page.waitForTimeout(SOCKET_PROPAGATION_DELAY);
     await expectFragmentPositions(master.page, client.page, 0, 0);
 
     // Show second fragment
     await master.page.keyboard.press('ArrowRight');
-    await master.page.waitForTimeout(SOCKET_PROPAGATION_DELAY);
     await expectFragmentPositions(master.page, client.page, 1, 1);
 
     // Test 3: Client cannot control master
     // Navigate back to title slide
     await master.page.goto('./revealjs/multiplex-speaker.html#/');
-    await master.page.waitForTimeout(SOCKET_PROPAGATION_DELAY);
     await expectSlidePositions(master.page, client.page, 0, 0);
 
     // Client tries to navigate (should not affect master)
     await client.page.keyboard.press('ArrowRight');
+    // Polling cannot show that nothing arrives, so give a leak time to reach the master.
     await client.page.waitForTimeout(SOCKET_PROPAGATION_DELAY);
     await expectSlidePositions(master.page, client.page, 0, 1);
 
     // Master overrides client's position
     await master.page.keyboard.press('ArrowRight');
     await master.page.keyboard.press('ArrowRight');
-    await master.page.waitForTimeout(SOCKET_PROPAGATION_DELAY);
     await expectSlidePositions(master.page, client.page, 2, 2);
 
   } finally {
