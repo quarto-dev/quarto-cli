@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { fixtureServerPort, fixtureServerUrl } from './src/utils';
+import { fixtureServerPort, fixtureServerUrl, multiplexServerPort } from './src/utils';
 
 /**
  * Read environment variables from file.
@@ -112,11 +112,11 @@ export default defineConfig({
     {
       // Socket.IO multiplex server for RevealJS
       command: 'npm start',
-      url: 'http://127.0.0.1:1948',
-      // Reused locally: it relays socket messages and serves no test fixtures,
-      // and its port is fixed in revealjs/multiplex.qmd, so concurrent runs
-      // from several checkouts share one instance.
-      reuseExistingServer: !isCI,
+      env: { PORT: multiplexServerPort },
+      wait: { stdout: /Multiplex running/ },
+      // Each run owns its relay on a per-checkout port and is ready only once
+      // this run's relay has bound, so a busy port fails instead of using another server.
+      reuseExistingServer: false,
       cwd: './multiplex-server',
       timeout: 10000,
       stderr: 'ignore',  // Suppress verbose logs

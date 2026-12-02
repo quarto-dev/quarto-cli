@@ -3,6 +3,7 @@ title: "Multiplex Test Presentation"
 format:
   revealjs:
     multiplex:
+      # The Playwright spec rewrites url, secret and id per test.
       url: "http://127.0.0.1:1948/"
       # setting secret and id is required to avoid having multiplex server running at render time
       secret: "c04998070a4ec17940ab3c52101daefd"

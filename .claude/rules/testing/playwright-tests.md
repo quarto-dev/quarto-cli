@@ -117,8 +117,8 @@ The server binds the port exclusively and Playwright waits for the line it print
 
 **Several checkouts at once:** each checkout derives its own port, so worktrees can run Playwright at the same time with no setup. Another app on the port, or two checkouts whose derived ports collide, fail with the error above; set `QUARTO_PLAYWRIGHT_PORT` to a free port for that run. Don't start a second run from the same checkout: it fails on the same port, and even on another port both runs share `test-results/` (cleared when a run starts) and the HTML report. Use another checkout. To stop a run by hand, stop that run's process tree by its PID, never every `node` or `python` process, since other checkouts' runs and servers share those names.
 
-The revealjs multiplex server has a fixed port, 1948, and a fixed socket ID (both set in `tests/docs/playwright/revealjs/multiplex.qmd`). Every run starts it, whatever specs it runs, and reuses it locally, so concurrent runs share one relay: two runs of `revealjs-multiplex.spec.ts` at once can drive each other's slides, and the run that started the relay stops it when it finishes, even while another run still uses it. Run `revealjs-multiplex.spec.ts` only while no other checkout is running Playwright.
-Two runs started within the relay's startup time can both find port 1948 free and both launch it; the one that loses the bind can fail with the same `webServer` error, whatever specs it runs. If it does, rerun it.
+Each run starts its own revealjs multiplex relay on its fixture port + 10000 (30000–39999 by default), bound to `127.0.0.1`, and stops it at the end. If the relay cannot bind `127.0.0.1` on its port, the run fails like it does for a busy fixture port. The multiplex spec swaps in a fresh socket id per test, so parallel projects and checkouts don't drive each other's slides.
+A `QUARTO_PLAYWRIGHT_PORT` override P takes ports P and P+10000, which must not overlap another run's pair, and P must be at most 55535.
 
 ## Best Practices
 
@@ -151,4 +151,4 @@ From `src/utils.ts`:
 | ------------------------------------------ | ---------------------------------- |
 | `QUARTO_PLAYWRIGHT_TESTS_SKIP_RENDER`      | Skip rendering (use existing HTML) |
 | `QUARTO_PLAYWRIGHT_TESTS_SKIP_CLEANOUTPUT` | Keep rendered files after test     |
-| `QUARTO_PLAYWRIGHT_PORT`                   | Fixture server port (default derived per checkout, 20000–29999) |
+| `QUARTO_PLAYWRIGHT_PORT`                   | Fixture server port and multiplex relay port (+10000); default derived per checkout, override at most 55535 |
