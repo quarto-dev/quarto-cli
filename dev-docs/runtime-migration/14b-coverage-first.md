@@ -1053,10 +1053,10 @@ git commit -m "preview rules: name the automated preview tests and what they do 
 - [x] No `Deno.` in any new file; assertions come from `tests/asserts.ts`; files go through `src/deno_ral/fs.ts`/`temp.ts`, processes through `src/deno_ral/process.ts`.
 - [x] The preview tests stop the process group (POSIX) or tree (Windows) through `killProcess(-pid)`, never the launcher pid alone, and assert the port is released (proves the runtime process exited, not only the shell or `cmd.exe` launcher).
 - [ ] The Windows tree-kill case runs on Windows CI (not ignored) and asserts through `tasklist` that the grandchild is gone; the Windows coverage table in Context says which POSIX assertions have no Windows equivalent.
-- [x] The daemon test starts from a clean state (`--no-execute-daemon` first) and ends by aborting the daemon, so no kernel outlives the test.
-- [x] The inspect test's generated project is above 1 MiB, so the pipe fills on every OS; the margin-layout size is recorded in the PR.
+- [x] The daemon test starts from a clean state (`--no-execute-daemon` first) and ends by aborting the daemon, so no kernel outlives a passing run. A failure or timeout before the last render leaves the daemon running until its 120 s idle timeout or the next `--no-execute-daemon` render.
+- [x] The inspect test's generated project prints more than 1 MiB of `quarto inspect` JSON, so the pipe fills on Linux and macOS (both pipe cases are ignored on Windows); the margin-layout size is recorded in the PR.
 - [x] Every ignored test states its reason in the file header, and nothing downstream (PRs 28, 34) cites an ignored case as Windows evidence.
-- [x] Timeouts: document preview ≤ 60 + 10 + 30 + 10 s, website preview ≤ 60 + 10 + 60 + 10 s; both under `unitTest`'s 120 s limit only because the waits overlap little in practice (initial render 5–15 s); if the website test nears the limit on Windows CI, lower its reload budget to 45 s.
+- [x] Timeouts: `startPreview` waits up to 90 s; the document preview test sets a 180 s `unitTest` timeout and the website preview test 240 s, each above the sum of its waits (see Wrap-up). The timeout bounds only how long the harness waits: a stuck `stopPreview` can still be pending when the test reports the timeout.
 - [x] `.claude/rules/preview/overview.md` no longer says no test starts the preview server.
 
 ## Risks and rollback
@@ -1204,5 +1204,5 @@ None. Not changed because: the review asked for a "kill-grandchild test for proc
 - Whole-branch checks of README "How to execute a plan": the `globalThis`/indirect `Deno` grep and the `PR [0-9]` comment grep print nothing; the function grep lists the 14 functions of the step-0 function audit and no other.
 - Review checklist: ticked from a read of the committed code. Not ticked: the Windows tree-kill case running on Windows CI, pending the PR's CI run (`process-group.test.ts` runs it with `ignore: !isWindows`). The timeout item is met by the per-test timeouts above, not by the waits overlapping.
 - Finding for PR 28 (recorded in `OPEN-DECISIONS.md`, PR 28 Task 3 Step 2 row): its plan still says the Windows case makes a second `killProcess` call that throws `ESRCH`; that assertion was removed in Task 2.
-- Known, not changed: `stopPreview` waits for the launcher's exit status with no deadline of its own; the per-test timeout bounds it.
-- Outstanding: Windows and Linux CI on #15453; macOS is not run by hand.
+- Known, not changed: `stopPreview` waits for the launcher's exit status with no deadline of its own; the per-test timeout makes the test fail, but `Promise.race` (`tests/test.ts:311`) does not cancel the pending `stopPreview`.
+- Outstanding: Windows and Linux CI on #15453. macOS is pending: it was not run by hand and the PR matrix has no macOS leg; the first macOS evidence is the scheduled built-version smoke run on `macos-latest` (`test-smokes-built.yml`) after merge.
