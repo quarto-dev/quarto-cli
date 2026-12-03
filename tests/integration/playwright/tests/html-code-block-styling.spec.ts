@@ -1,0 +1,56 @@
+import { expect, test } from "@playwright/test";
+import { getUrl } from "../src/utils";
+
+const transparent = "rgba(0, 0, 0, 0)";
+
+test.describe("Code block styling", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto(getUrl("/html/code-block-styling.html"));
+  });
+
+  // #13390
+  test("a code block in a list item or a table cell has one background", async ({ page }) => {
+    for (const container of ["li", "td"]) {
+      const code = page.locator(`${container} pre.sourceCode > code.sourceCode`).first();
+      await expect(code, container).toBeVisible();
+      await expect(code, container).toHaveCSS("background-color", transparent);
+    }
+  });
+
+  test("inline code keeps its own background", async ({ page }) => {
+    const code = page.locator("p code.sourceCode").first();
+    await expect(code).toBeVisible();
+    await expect(code).not.toHaveCSS("background-color", transparent);
+  });
+
+  // #15058
+  test("a code block in a callout has the same left padding as one outside", async ({ page }) => {
+    const outside = page.locator("main > div.sourceCode pre.sourceCode, main > div > div.sourceCode pre.sourceCode").first();
+    const inside = page.locator(".callout pre.sourceCode").first();
+    await expect(inside).toBeVisible();
+    // The padding is in em, so compare it relative to each block's font size.
+    const ratio = (el: Element) => {
+      const cs = getComputedStyle(el);
+      return parseFloat(cs.paddingLeft) / parseFloat(cs.fontSize);
+    };
+    const expected = await outside.evaluate(ratio);
+    expect(expected).toBeGreaterThan(0);
+    expect(await inside.evaluate(ratio)).toBeCloseTo(expected, 2);
+  });
+
+  // #15174
+  test("a visually hidden code block is clipped on both axes", async ({ page }) => {
+    const hidden = page.locator("pre.sourceCode.visually-hidden");
+    await expect(hidden).toHaveCount(1);
+    await expect(hidden).toHaveCSS("overflow-x", "hidden");
+    await expect(hidden).toHaveCSS("overflow-y", "hidden");
+  });
+});
+
+// #15059
+test("the annotation gutter has no background when code blocks have none", async ({ page }) => {
+  await page.goto(getUrl("/html/code-block-bg-false.html"));
+  const gutter = page.locator(".code-annotation-gutter").first();
+  await expect(gutter).toBeAttached();
+  await expect(gutter).toHaveCSS("background-color", transparent);
+});
