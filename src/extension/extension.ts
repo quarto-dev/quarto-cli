@@ -182,7 +182,7 @@ export function projectExtensionPathResolver(
         join(projectDir, projectRelativeHref),
         join(projectDir, projectTargetHref),
       );
-      return join(projectOffset, projectTargetHref);
+      return pathWithForwardSlashes(join(projectOffset, projectTargetHref));
     }
 
     return href;
