@@ -75,8 +75,8 @@ export function camelToKebab(camel: string) {
   const kebab: string[] = [];
   for (let i = 0; i < camel.length; i++) {
     const ch = camel.charAt(i);
-    if (ch === ch.toUpperCase() && !/^\d+/.test(ch)) {
-      if (i > 0) {
+    if (ch === ch.toUpperCase() && ch !== ch.toLowerCase()) {
+      if (i > 0 && kebab[kebab.length - 1] !== "-") {
         kebab.push("-");
       }
       kebab.push(ch.toLowerCase());
