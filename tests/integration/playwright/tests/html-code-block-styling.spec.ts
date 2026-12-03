@@ -18,9 +18,11 @@ test.describe("Code block styling", () => {
   });
 
   test("inline code keeps its own background", async ({ page }) => {
-    const code = page.locator("p code.sourceCode").first();
-    await expect(code).toBeVisible();
-    await expect(code).not.toHaveCSS("background-color", transparent);
+    for (const container of ["p", "li", "td"]) {
+      const code = page.locator(`${container} > code.sourceCode`).first();
+      await expect(code, container).toBeVisible();
+      await expect(code, container).not.toHaveCSS("background-color", transparent);
+    }
   });
 
   // #15058

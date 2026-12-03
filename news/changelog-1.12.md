@@ -22,6 +22,7 @@ All changes included in 1.12:
 
 ## Accessibility
 
+- ([#15174](https://github.com/quarto-dev/quarto-cli/issues/15174)): Fix code blocks with the `.visually-hidden` class being reported by axe as a scrollable region without keyboard access.
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Announce every link that opens a new tab to screen readers, not only links opened by `link-external-newwindow`. (author: @mcanouil)
 - ([#15306](https://github.com/quarto-dev/quarto-cli/issues/15306)): Fix the notebook preview title taking the theme's heading color on the primary-colored header bar, which left it low-contrast or unreadable with themes such as `lux` or a custom `$headings-color`. The title now uses the same color as the header buttons. (author: @SabyaXSachi)
 - ([#15401](https://github.com/quarto-dev/quarto-cli/issues/15401)): Fix overlapping links in the TOC sidebar's "Other Formats", "Other Links" and "Code Links" lists and repository actions ("Edit this page", ...), which failed WCAG 2.5.8 (Target Size). (author: @chanellebingham)
@@ -43,7 +44,6 @@ All changes included in 1.12:
 - ([#13390](https://github.com/quarto-dev/quarto-cli/issues/13390)): Fix code blocks inside list items and table cells showing a second background colour around the code.
 - ([#15058](https://github.com/quarto-dev/quarto-cli/issues/15058)): Fix code blocks inside callouts losing their left padding.
 - ([#15059](https://github.com/quarto-dev/quarto-cli/issues/15059)): Fix the code annotation gutter keeping a grey background when `code-block-bg` is `false`.
-- ([#15174](https://github.com/quarto-dev/quarto-cli/issues/15174)): Fix code blocks with the `.visually-hidden` class being reported by axe as a scrollable region without keyboard access.
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix `link-external-newwindow` overriding a `target` set explicitly on a link. (author: @mcanouil)
 - ([#15297](https://github.com/quarto-dev/quarto-cli/issues/15297)): Fix the table of contents highlight not following the scroll position when a heading id contains a `%` or a `:`. (author: @chenyangsu)
 - ([#15320](https://github.com/quarto-dev/quarto-cli/pull/15320)): Update `theme: pandoc` to Pandoc 3.13's styles:

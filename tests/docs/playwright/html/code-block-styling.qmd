@@ -7,7 +7,7 @@ format: html
 x = 1  # top level
 ```
 
-1. A code block in a list item:
+1. Inline `y = 2`{.python} in a list item, then a code block:
 
    ```python
    x = 1  # in a list
@@ -17,6 +17,7 @@ x = 1  # top level
 | ```python                    |
 | x = 1  # in a table cell     |
 | ```                          |
+| Inline `y = 2`{.python}      |
 +------------------------------+
 
 Inline `x = 1`{.python} code keeps its own background.
