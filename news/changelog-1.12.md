@@ -61,6 +61,7 @@ All changes included in 1.12:
 
 - ([#7378](https://github.com/quarto-dev/quarto-cli/issues/7378)): Add `code-line-fragment-indices` to set the fragment index of each step of stepped `code-line-numbers` highlighting. (author: @mcanouil)
 - ([#8938](https://github.com/quarto-dev/quarto-cli/issues/8938)): Fix figure captions placed below the image when `fig-cap-location: top` is set and the image is auto-stretched to fill the slide.
+- ([#15451](https://github.com/quarto-dev/quarto-cli/issues/15451)): Fix document options not reaching a Reveal.js plugin whose `config` key is already in kebab case, such as `revealjs-myplugin`.
 
 ### `typst`
 

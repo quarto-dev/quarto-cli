@@ -319,14 +319,15 @@ export async function revealPluginExtras(
           config[key] = plugin.config[key];
 
           // see if the user has yaml to merge
-          if (typeof (format.metadata[kebabKey]) === "object") {
+          const documentConfig = format.metadata[kebabKey];
+          if (documentConfig !== null && typeof documentConfig === "object") {
             config[key] = mergeConfigs(
               revealMetadataFilter(
                 config[key] as Metadata,
                 kRevealPluginKebabOptions,
               ),
               revealMetadataFilter(
-                format.metadata[kebabKey] as Metadata,
+                documentConfig as Metadata,
                 kRevealPluginKebabOptions,
               ),
             );
