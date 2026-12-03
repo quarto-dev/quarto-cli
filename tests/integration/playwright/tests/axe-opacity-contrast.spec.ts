@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
+import { useDarkLightMode } from '../src/utils';
 
 // Opacity blends descendants toward the background, so links inside headings,
 // the appendix and the category badges failed color-contrast (#14679, #15167, #15169).
@@ -34,7 +35,7 @@ const cases = [
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} scheme`, () => {
-    test.use({ colorScheme: scheme });
+    test.use(useDarkLightMode(scheme));
     for (const { name, url } of cases) {
       test(`no opacity contrast violation, ${name}`, async ({ page }) => {
         expect(await contrastViolations(page, url, scheme)).toEqual([]);
