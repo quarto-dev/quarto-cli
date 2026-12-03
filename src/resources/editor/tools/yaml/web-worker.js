@@ -10733,6 +10733,9 @@ try {
                 "listing-page-field-categories": "string",
                 "listing-page-minutes-compact": "string",
                 "listing-page-category-all": "string",
+                "listing-page-category-reset": "string",
+                "listing-page-category-results-one": "string",
+                "listing-page-category-results": "string",
                 "listing-page-no-matches": "string",
                 "listing-page-words": "string",
                 "listing-page-filter": "string",
@@ -25984,12 +25987,12 @@ try {
           mermaid: "%%"
         },
         "handlers/mermaid/schema.yml": {
-          _internalId: 229192,
+          _internalId: 229198,
           type: "object",
           description: "be an object",
           properties: {
             "mermaid-format": {
-              _internalId: 229184,
+              _internalId: 229190,
               type: "enum",
               enum: [
                 "png",
@@ -26005,7 +26008,7 @@ try {
               exhaustiveCompletions: true
             },
             theme: {
-              _internalId: 229191,
+              _internalId: 229197,
               type: "anyOf",
               anyOf: [
                 {
