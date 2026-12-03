@@ -727,10 +727,14 @@ test.describe('Axe — TOC sidebar link lists meet target-size (#15401)', () => 
     await page.goto('/html/axe-toc-sidebar-links.html', { waitUntil: 'networkidle' });
     await waitForAxeCompletion(page);
 
-    // Each list must render two adjacent links, so a missing list or a
-    // single-link list can't pass the check.
+    // Each list must show two adjacent links: axe skips hidden elements, so a
+    // missing, hidden or single-link list can't pass the check.
     for (const list of ['.quarto-alternate-formats', '.quarto-other-links', '.quarto-code-links']) {
-      await expect(page.locator(`.sidebar ${list} ul li a`)).toHaveCount(2);
+      const links = page.locator(`.sidebar ${list} ul li a`);
+      await expect(links).toHaveCount(2);
+      for (const link of await links.all()) {
+        await expect(link).toBeVisible();
+      }
     }
 
     const result = findAxeJsonResult(messages);
