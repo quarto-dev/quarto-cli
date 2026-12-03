@@ -337,8 +337,9 @@ export function injectMissingAnnotationHelpers(
 ): { content: string; injected: string[] } {
   // Comments can name a helper before its definition, so they are blanked out,
   // keeping every offset, before the search.
-  const code = content.replace(/\/\/[^\n]*/g, (comment) =>
-    " ".repeat(comment.length)
+  const code = content.replace(
+    /\/\/[^\n]*/g,
+    (comment) => " ".repeat(comment.length),
   );
   const isDefined = (name: string) => {
     const definition = code.search(
