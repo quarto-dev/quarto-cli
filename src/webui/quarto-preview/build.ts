@@ -61,6 +61,8 @@ if (!build) {
 
 console.log("Building quarto-preview.js");
 console.log("Installing...");
-await run(["install"], false);
+// `npm ci` reinstalls node_modules from the lockfile; `npm install` would
+// keep a partly extracted package from an interrupted install.
+await run(["ci"], false);
 console.log("Building...");
 await run(["run", "build"], false);
