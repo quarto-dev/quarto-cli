@@ -16,6 +16,8 @@ testRender(input, "revealjs", false, [
     /pointer\.js/,
     /RevealPointer/,
     /'pointer'\: /,
+    /'pointer-options':\s*\{\s*"enabled"\s*:\s*false\s*\}/,
+    /'pointer-defaults':\s*\{\s*"enabled"\s*:\s*true\s*\}/,
   ]),
 ]);
 
