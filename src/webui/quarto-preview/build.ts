@@ -28,6 +28,8 @@ const run = async (args: string[], quiet = true) => {
     return output;
   }
   console.error("Command failed");
+  // tsc reports type errors on stdout, so print both streams.
+  console.log(new TextDecoder().decode(output.stdout));
   console.log(new TextDecoder().decode(output.stderr));
   Deno.exit(output.code);
 };
