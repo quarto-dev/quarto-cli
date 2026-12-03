@@ -1,0 +1,9 @@
+---
+title: "Single theme"
+format:
+  revealjs:
+    theme: dark
+    respect-user-color-scheme: true
+---
+
+## First slide

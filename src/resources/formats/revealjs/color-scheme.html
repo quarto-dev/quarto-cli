@@ -1,0 +1,82 @@
+<script id="quarto-revealjs-color-scheme" type="application/javascript">
+  (function () {
+    // Both themes are loaded, and media decides which one applies, so switching
+    // needs no network and keeps the deck's state. The storage key and values
+    // are the ones that html pages use, so a deck follows the choice that its
+    // reader made elsewhere on the same site.
+    const storageKey = "quarto-color-scheme";
+    <% if (respectUserColorScheme) { %>
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+    const defaultAlternate = () => prefersDark.matches;
+    <% } else { %>
+    const defaultAlternate = () => <%= darkModeDefault %>;
+    <% } %>
+
+    // used when storage isn't available
+    let localChoice = null;
+    const readChoice = () => {
+      try {
+        return window.localStorage.getItem(storageKey) ?? localChoice;
+      } catch {
+        return localChoice;
+      }
+    };
+    const writeChoice = (value) => {
+      localChoice = value;
+      try {
+        window.localStorage.setItem(storageKey, value);
+      } catch {
+        // the choice still holds while the deck is open
+      }
+    };
+
+    const isAlternate = () => {
+      const choice = readChoice();
+      return choice !== null ? choice === "alternate" : defaultAlternate();
+    };
+
+    const apply = () => {
+      const alternate = isAlternate();
+      const links = window.document.querySelectorAll("link.quarto-color-scheme");
+      for (const link of links) {
+        const active =
+          link.classList.contains("quarto-color-alternate") === alternate;
+        link.media = active ? "all" : "not all";
+        const mode = link.getAttribute("data-mode");
+        if (active && mode) {
+          window.document.body.classList.toggle("quarto-dark", mode === "dark");
+          window.document.body.classList.toggle("quarto-light", mode !== "dark");
+        }
+      }
+    };
+
+    // The axe scanner looks for this definition (src/command/call/axe/discover.ts)
+    window.quartoToggleColorScheme = () => {
+      writeChoice(isAlternate() ? "default" : "alternate");
+      update();
+    };
+
+    const update = () => {
+      apply();
+      // fonts and sizes can differ between themes
+      window.dispatchEvent(new Event("resize"));
+    };
+
+    <% if (respectUserColorScheme) { %>
+    prefersDark.addEventListener("change", () => {
+      if (readChoice() === null) {
+        update();
+      }
+    });
+    <% } %>
+    // keep the speaker view and other open decks in step
+    window.addEventListener("storage", (event) => {
+      if (event.key === storageKey || event.key === null) {
+        localChoice = event.newValue;
+        update();
+      }
+    });
+
+    apply();
+  })();
+</script>

@@ -1,0 +1,16 @@
+---
+title: "Light and dark theme, light by default"
+format:
+  revealjs:
+    theme:
+      light: default
+      dark: dark
+---
+
+## First slide
+
+```python
+import os
+```
+
+## Second slide

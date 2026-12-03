@@ -638,11 +638,11 @@ export async function brandRevealSassLayers(
   input: string | undefined,
   format: Format,
   project: ProjectContext,
+  mode?: "light" | "dark",
 ): Promise<SassLayer[]> {
-  let brandMode: "light" | "dark" = "light";
-  if (format.metadata[kBrandMode] === "dark") {
-    brandMode = "dark";
-  }
+  // decks that ship both modes ask for each one in turn
+  const brandMode = mode ||
+    (format.metadata[kBrandMode] === "dark" ? "dark" : "light");
   return (await brandSassLayers(
     input,
     project,

@@ -40,6 +40,9 @@ window.RevealMenuToolHandlers = {
   togglePdfExport: revealMenuToolHandler(function () {
     PdfExport.togglePdfExport();
   }),
+  toggleColorScheme: revealMenuToolHandler(function () {
+    window.quartoToggleColorScheme();
+  }),
   toggleScrollView: revealMenuToolHandler(function() {
     Reveal.getPlugin("quarto-support").toggleScrollView();
   })

@@ -35,8 +35,13 @@ import {
   sassVariable,
 } from "../../core/sass.ts";
 
-import { kCodeBlockHeight, kRevealJsUrl } from "./constants.ts";
+import {
+  kCodeBlockHeight,
+  kRevealColorScheme,
+  kRevealJsUrl,
+} from "./constants.ts";
 import { resolveTextHighlightingLayer } from "../html/format-html-scss.ts";
+import { revealDarkMode } from "../html/format-html-info.ts";
 import { quartoBaseLayer } from "../html/format-html-shared.ts";
 import { TempContext } from "../../core/temp.ts";
 import { hasAdaptiveTheme } from "../../quarto-core/text-highlighting.ts";
@@ -113,115 +118,169 @@ export async function revealTheme(
     join(cssThemeDir, "template"),
   ];
 
-  const brandLayers: SassLayer[] = await brandRevealSassLayers(
-    input,
-    format,
-    project,
-  );
-
-  // theme is either user provided scss or something in our 'themes' dir
-  // (note that standard reveal scss themes must be converted to quarto
-  // theme format so they can participate in the pipeline)
-  const themeConfig =
-    (format.metadata?.[kTheme] as string | string[] | undefined) || "default";
-  let usedBrandLayers = false;
-  const themeLayers = (Array.isArray(themeConfig) ? themeConfig : [themeConfig])
-    .map(
-      (theme) => {
-        const themePath = join(relative(cwd(), dirname(input)), theme);
-        if (theme === "brand") {
-          usedBrandLayers = true;
-          return brandLayers;
-        } else if (existsSync(themePath)) {
-          loadPaths.unshift(join(dirname(input), dirname(theme)));
-          return [themeLayer(themePath)];
-        } else {
-          // alias revealjs theme names
-          if (theme === "white") {
-            theme = "default";
-          } else if (theme === "black") {
-            theme = "dark";
-          }
-          // read theme
-          theme = formatResourcePath(
-            "revealjs",
-            join("themes", `${theme}.scss`),
-          );
-          return [themeLayer(theme)];
-        }
-      },
-    ).flat();
-  if (!usedBrandLayers) {
-    themeLayers.unshift(...brandLayers);
-  }
-  // get any variables defined in yaml
-  const yamlLayer: SassLayer = {
-    uses: "",
-    defaults: pandocVariablesToThemeScss(format.metadata, true),
-    functions: "",
-    mixins: "",
-    rules: "",
-  };
-
-  // Inject the highlighting theme, if not adaptive
-  const highlightingLayer = !hasAdaptiveTheme(format.pandoc)
-    ? resolveTextHighlightingLayer(
+  // compile the theme for a mode into the theme dir (undefined if the deck has
+  // a single theme, whose mode then comes from the compiled css)
+  const compileTheme = async (
+    themes: string[],
+    mode?: "light" | "dark",
+  ) => {
+    const brandLayers: SassLayer[] = await brandRevealSassLayers(
       input,
       format,
-      "light",
-    )
-    : undefined;
-  const userLayers = [yamlLayer];
-  if (highlightingLayer) {
-    userLayers.push(highlightingLayer);
-  }
-  userLayers.push(...themeLayers);
+      project,
+      mode,
+    );
 
-  // Quarto layers
-  const quartoLayers = [
-    quartoBaseLayer(format, true, true, false, true),
-    quartoLayer(),
-    quartoRevealBrandLayer(),
-  ];
-  const titleSlideLayer = titleSlideScss(format);
-  if (titleSlideLayer) {
-    userLayers.unshift(titleSlideLayer);
-  }
+    // theme is either user provided scss or something in our 'themes' dir
+    // (note that standard reveal scss themes must be converted to quarto
+    // theme format so they can participate in the pipeline)
+    const themeLoadPaths = [...loadPaths];
+    let usedBrandLayers = false;
+    const themeLayers = themes
+      .map(
+        (theme) => {
+          const themePath = join(relative(cwd(), dirname(input)), theme);
+          if (theme === "brand") {
+            usedBrandLayers = true;
+            return brandLayers;
+          } else if (existsSync(themePath)) {
+            themeLoadPaths.unshift(join(dirname(input), dirname(theme)));
+            return [themeLayer(themePath)];
+          } else {
+            // alias revealjs theme names
+            if (theme === "white") {
+              theme = "default";
+            } else if (theme === "black") {
+              theme = "dark";
+            }
+            // read theme
+            theme = formatResourcePath(
+              "revealjs",
+              join("themes", `${theme}.scss`),
+            );
+            return [themeLayer(theme)];
+          }
+        },
+      ).flat();
+    if (!usedBrandLayers) {
+      themeLayers.unshift(...brandLayers);
+    }
+    // get any variables defined in yaml
+    const yamlLayer: SassLayer = {
+      uses: "",
+      defaults: pandocVariablesToThemeScss(format.metadata, true),
+      functions: "",
+      mixins: "",
+      rules: "",
+    };
 
-  // create sass bundle layers
-  const bundleLayers: SassBundleLayers = {
-    key: "reveal-theme",
-    user: userLayers,
-    quarto: mergeLayers(
-      ...quartoLayers,
-    ),
-    framework: revealFrameworkLayer(revealSrcDir),
-    loadPaths,
+    // Inject the highlighting theme, if not adaptive
+    const highlightingLayer = !hasAdaptiveTheme(format.pandoc)
+      ? resolveTextHighlightingLayer(
+        input,
+        format,
+        mode || "light",
+      )
+      : undefined;
+    const userLayers = [yamlLayer];
+    if (highlightingLayer) {
+      userLayers.push(highlightingLayer);
+    }
+    userLayers.push(...themeLayers);
+
+    // Quarto layers
+    const quartoLayers = [
+      quartoBaseLayer(format, true, true, false, true),
+      quartoLayer(),
+      quartoRevealBrandLayer(),
+    ];
+    if (mode) {
+      // Keep pandoc from turning the link into a style element when resources
+      // are embedded, as for the text highlighting styles in pandoc-html.ts:
+      // the color scheme script switches links
+      quartoLayers.push({
+        uses: "",
+        defaults: "",
+        functions: "",
+        mixins: "",
+        rules: ".prevent-inlining { content: '</'; }",
+      });
+    }
+    const titleSlideLayer = titleSlideScss(format);
+    if (titleSlideLayer) {
+      userLayers.unshift(titleSlideLayer);
+    }
+
+    // create sass bundle layers
+    const bundleLayers: SassBundleLayers = {
+      key: "reveal-theme",
+      user: userLayers,
+      quarto: mergeLayers(
+        ...quartoLayers,
+      ),
+      framework: revealFrameworkLayer(revealSrcDir),
+      loadPaths: themeLoadPaths,
+    };
+
+    // compile sass
+    const css = await compileSass([bundleLayers], project);
+    // Remove sourcemap information
+    cleanSourceMappingUrl(css);
+    // convert from string to bytes
+    const hash = await md5HashBytes(readFileSync(css));
+    const fileName = `quarto-${hash}`;
+    copyTo(
+      css,
+      join(revealDestDir, "dist", "theme", `${fileName}.css`),
+    );
+
+    const highlightingMode: "light" | "dark" =
+      cssHasDarkModeSentinel(readTextFileSync(css)) ? "dark" : "light";
+    return { fileName, highlightingMode };
   };
 
-  // compile sass
-  const css = await compileSass([bundleLayers], project);
-  // Remove sourcemap information
-  cleanSourceMappingUrl(css);
-  // convert from string to bytes
-  const hash = await md5HashBytes(readFileSync(css));
-  const fileName = `quarto-${hash}`;
-  copyTo(
-    css,
-    join(revealDestDir, "dist", "theme", `${fileName}.css`),
+  const darkDefault = revealDarkMode(format);
+  const themes = resolveThemes(format.metadata?.[kTheme]);
+  const light = await compileTheme(
+    themes.light,
+    darkDefault === undefined ? undefined : "light",
   );
-  metadata[kTheme] = fileName;
-
-  const highlightingMode: "light" | "dark" =
-    cssHasDarkModeSentinel(readTextFileSync(css)) ? "dark" : "light";
+  metadata[kTheme] = light.fileName;
+  let initial = light;
+  if (darkDefault !== undefined) {
+    const dark = await compileTheme(themes.dark, "dark");
+    initial = darkDefault ? dark : light;
+    // variables for the theme links in template.html
+    metadata[kRevealColorScheme] = {
+      dark: dark.fileName,
+      "light-mode": light.highlightingMode,
+      "dark-mode": dark.highlightingMode,
+      "dark-default": darkDefault,
+    };
+  }
 
   // return
   return {
     revealUrl,
     revealDestDir,
     metadata,
-    [kTextHighlightingMode]: highlightingMode,
+    [kTextHighlightingMode]: initial.highlightingMode,
   };
+}
+
+// Themes for each slot: a deck with a single theme only uses the light one
+function resolveThemes(theme: unknown): { light: string[]; dark: string[] } {
+  const themeList = (value: unknown): string[] => {
+    const list = (Array.isArray(value) ? value : [value]).filter((v) =>
+      !!v
+    ) as string[];
+    return list.length > 0 ? list : ["default"];
+  };
+  if (theme && typeof theme === "object" && !Array.isArray(theme)) {
+    const themes = theme as Record<string, unknown>;
+    return { light: themeList(themes.light), dark: themeList(themes.dark) };
+  }
+  return { light: themeList(theme), dark: [] };
 }
 
 // Revealjs framework layer is supposed to be more files but:

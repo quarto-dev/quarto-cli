@@ -1,0 +1,43 @@
+---
+title: "Light and dark theme"
+format:
+  revealjs:
+    theme:
+      light: default
+      dark: dark
+    respect-user-color-scheme: true
+_quarto:
+  tests:
+    revealjs:
+      ensureHtmlElements:
+        -
+          - 'body.quarto-light'
+          - 'link.quarto-color-scheme[href*="dist/theme"][data-mode="light"]:not(.quarto-color-alternate):not([media])'
+          - 'link.quarto-color-alternate[href*="dist/theme"][data-mode="dark"][media="not all"]'
+          - 'link.quarto-color-scheme[href*="quarto-syntax-highlighting-"]:not(.quarto-color-alternate):not([media])'
+          - 'link.quarto-color-alternate[href*="quarto-syntax-highlighting-dark-"][media="not all"]'
+          - 'script#quarto-revealjs-color-scheme'
+          - 'div.cell div.light-content'
+          - 'div.cell div.dark-content'
+        - []
+      ensureFileRegexMatches:
+        - ['matchMedia\("\(prefers-color-scheme: dark\)"\)', 'toggleColorScheme']
+        # pandoc's inline highlighting styles would apply in both modes
+        - ['code span\.kw \{ color']
+---
+
+## Renderings
+
+::: {.cell renderings='["light", "dark"]'}
+::: {.cell-output-display}
+Light
+:::
+
+::: {.cell-output-display}
+Dark
+:::
+:::
+
+```python
+import os
+```

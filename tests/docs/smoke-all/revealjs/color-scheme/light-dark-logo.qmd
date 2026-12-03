@@ -1,0 +1,25 @@
+---
+title: "Light and dark logo"
+brand:
+  light:
+    logo:
+      medium: sun-face.png
+  dark:
+    logo:
+      medium: moon-face.png
+format:
+  revealjs:
+    theme:
+      light: [default, brand]
+      dark: [dark, brand]
+_quarto:
+  tests:
+    revealjs:
+      ensureHtmlElements:
+        -
+          - 'img.slide-logo.light-content[src="sun-face.png"]'
+          - 'img.slide-logo.dark-content[src="moon-face.png"]'
+        - []
+---
+
+## Slide

@@ -18157,7 +18157,8 @@ try {
             default: false,
             tags: {
               formats: [
-                "$html-doc"
+                "$html-doc",
+                "revealjs"
               ]
             },
             description: {
@@ -25984,12 +25985,12 @@ try {
           mermaid: "%%"
         },
         "handlers/mermaid/schema.yml": {
-          _internalId: 229192,
+          _internalId: 229193,
           type: "object",
           description: "be an object",
           properties: {
             "mermaid-format": {
-              _internalId: 229184,
+              _internalId: 229185,
               type: "enum",
               enum: [
                 "png",
@@ -26005,7 +26006,7 @@ try {
               exhaustiveCompletions: true
             },
             theme: {
-              _internalId: 229191,
+              _internalId: 229192,
               type: "anyOf",
               anyOf: [
                 {

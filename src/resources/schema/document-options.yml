@@ -88,7 +88,7 @@
   schema: boolean
   default: false
   tags:
-    formats: [$html-doc]
+    formats: [$html-doc, revealjs]
   description:
     short: "Enables setting dark mode based on the `prefers-color-scheme` media query."
     long: |

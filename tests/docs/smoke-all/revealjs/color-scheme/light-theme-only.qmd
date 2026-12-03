@@ -1,0 +1,15 @@
+---
+title: "Only a light theme"
+format:
+  revealjs:
+    theme:
+      light: simple
+_quarto:
+  tests:
+    revealjs:
+      ensureHtmlElements:
+        - ['body.quarto-light', 'link[href*="dist/theme"]']
+        - ['link.quarto-color-scheme', 'script#quarto-revealjs-color-scheme']
+---
+
+## Slide

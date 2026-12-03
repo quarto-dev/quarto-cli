@@ -16,6 +16,7 @@ import {
   kIncludeInHeader,
   kRevealjsMenuButtonLabel,
   kSelfContained,
+  kToggleDarkMode,
 } from "../../config/constants.ts";
 
 import { error } from "../../deno_ral/log.ts";
@@ -33,6 +34,7 @@ import { pathWithForwardSlashes } from "../../core/path.ts";
 import { formatResourcePath } from "../../core/resources.ts";
 import { TempContext } from "../../core/temp.ts";
 import { optionsToKebab, revealMetadataFilter } from "./metadata.ts";
+import { revealDarkMode } from "../html/format-html-info.ts";
 import { revealMultiplexPlugin } from "./format-reveal-multiplex.ts";
 import { isSelfContained } from "../../command/render/render-info.ts";
 
@@ -458,6 +460,13 @@ function revealMenuTools(format: Format) {
         handler: "downloadDrawings",
       },
     );
+  }
+  if (revealDarkMode(format) !== undefined) {
+    tools.push({
+      title: format.language[kToggleDarkMode] || "Toggle dark mode",
+      key: "",
+      handler: "toggleColorScheme",
+    });
   }
   tools.push({
     title: "Keyboard Help",
