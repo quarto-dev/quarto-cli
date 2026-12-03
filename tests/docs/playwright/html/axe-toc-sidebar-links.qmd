@@ -6,6 +6,10 @@ format:
     axe:
       output: json
       standard: wcag22aa
+    format-links:
+      - docx
+      - text: Example format
+        href: https://example.org/format
     other-links:
       - text: Example one
         href: https://example.org/one
