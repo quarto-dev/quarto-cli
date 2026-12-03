@@ -21,3 +21,13 @@ unitTest("case convention - camelToKebab", async () => {
   assert(camelToKebab("isURLHTMLString") === "is-urlhtml-string", "Invalid camelToKebab conversion");
   assert(camelToKebab("isURLHTML") === "is-urlhtml", "Invalid camelToKebab conversion");
 });
+
+// https://github.com/quarto-dev/quarto-cli/issues/15451
+// deno-lint-ignore require-await
+unitTest("case convention - camelToKebab keeps existing hyphens", async () => {
+  assert(camelToKebab("revealjs-myplugin") === "revealjs-myplugin", "Invalid camelToKebab conversion");
+  assert(camelToKebab("revealjs-myPlugin") === "revealjs-my-plugin", "Invalid camelToKebab conversion");
+  assert(camelToKebab("foo-Bar") === "foo-bar", "Invalid camelToKebab conversion");
+  assert(camelToKebab("h2Level") === "h2-level", "Invalid camelToKebab conversion");
+  assert(camelToKebab("caféOptions") === "café-options", "Invalid camelToKebab conversion");
+});
