@@ -11,6 +11,9 @@ async function contrastViolations(page: Page, url: string, scheme: 'light' | 'da
   await page.goto(url);
   await expect(page.locator('body')).toHaveClass(scheme === 'dark' ? /quarto-dark/ : /quarto-light/);
   await page.locator('[data-quarto-axe-complete]').waitFor({ timeout: 15000 });
+  for (const selector of ['h3 a', 'h4 a', '.quarto-appendix-heading', '#footnotes > ol', '.quarto-category']) {
+    await expect(page.locator(selector).first(), selector).toBeVisible();
+  }
   for (const m of messages) {
     try {
       const parsed = JSON.parse(m);
