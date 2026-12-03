@@ -1,0 +1,23 @@
+---
+title: "Dark and light theme"
+format:
+  revealjs:
+    theme:
+      dark: dark
+      light: default
+_quarto:
+  tests:
+    revealjs:
+      ensureHtmlElements:
+        -
+          - 'body.quarto-dark'
+          - 'link.quarto-color-scheme[href*="dist/theme"][data-mode="light"][media="not all"]'
+          - 'link.quarto-color-alternate[href*="dist/theme"][data-mode="dark"]:not([media])'
+          - 'link.quarto-color-alternate[href*="quarto-syntax-highlighting-dark-"]:not([media])'
+        - []
+      ensureFileRegexMatches:
+        - ['quartoToggleColorScheme =']
+        - ['matchMedia\("\(prefers-color-scheme']
+---
+
+## Slide

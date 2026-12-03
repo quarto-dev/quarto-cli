@@ -33,6 +33,7 @@ import {
   cssHasDarkModeSentinel,
   generateCssKeyValues,
 } from "../../core/pandoc/css.ts";
+import { revealDarkMode } from "../../format/html/format-html-info.ts";
 import { kMinimal } from "../../format/html/format-html-shared.ts";
 import { kSassBundles } from "../../config/types.ts";
 import { md5HashBytes } from "../../core/hash.ts";
@@ -300,6 +301,27 @@ export async function resolveSassBundles(
     }
   }
 
+  // revealjs themes are not sass bundles (see format-reveal-theme.ts), but a
+  // deck with a light and a dark theme needs highlighting styles for both
+  const revealDark = revealDarkMode(format);
+  if (revealDark !== undefined) {
+    for (const style of ["light", "dark"] as const) {
+      extras = await resolveQuartoSyntaxHighlighting(
+        inputDir,
+        extras,
+        format,
+        project,
+        style,
+        revealDark ? "dark" : "light",
+        // only the styles of the active mode apply
+        true,
+      );
+    }
+    // pandoc's inline highlighting styles would apply in both modes
+    setTextHighlightStyle("none", extras);
+    return extras;
+  }
+
   // light only: light
   // author prefers dark: light, dark
   // author prefers light: light, dark, light
@@ -360,6 +382,7 @@ async function resolveQuartoSyntaxHighlighting(
   project: ProjectContext,
   style: "dark" | "light" | "default",
   defaultStyle?: "dark" | "light",
+  exclusive = false,
 ) {
   // if
   const minimal = format.metadata[kMinimal] === true;
@@ -375,6 +398,9 @@ async function resolveQuartoSyntaxHighlighting(
     if (extras.html?.[kTextHighlightingMode] === "dark") {
       style = "dark";
     }
+  }
+  if (exclusive && style !== defaultStyle) {
+    mediaAttr.media = "not all";
   }
   mediaAttr.id = "quarto-text-highlighting-styles";
 

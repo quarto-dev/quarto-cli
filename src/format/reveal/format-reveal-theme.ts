@@ -35,8 +35,13 @@ import {
   sassVariable,
 } from "../../core/sass.ts";
 
-import { kCodeBlockHeight, kRevealJsUrl } from "./constants.ts";
+import {
+  kCodeBlockHeight,
+  kRevealColorScheme,
+  kRevealJsUrl,
+} from "./constants.ts";
 import { resolveTextHighlightingLayer } from "../html/format-html-scss.ts";
+import { revealDarkMode } from "../html/format-html-info.ts";
 import { quartoBaseLayer } from "../html/format-html-shared.ts";
 import { TempContext } from "../../core/temp.ts";
 import { hasAdaptiveTheme } from "../../quarto-core/text-highlighting.ts";
@@ -106,6 +111,57 @@ export async function revealTheme(
     copyMinimal(join(revealSrcDir, dir), join(revealDestDir, dir));
   });
 
+  // compile the theme for a mode (undefined if the deck has a single theme)
+  const compileTheme = (themes: string[], mode?: "light" | "dark") =>
+    compileRevealTheme(
+      format,
+      input,
+      project,
+      revealSrcDir,
+      revealDestDir,
+      themes,
+      mode,
+    );
+
+  const darkDefault = revealDarkMode(format);
+  const themes = resolveThemes(format.metadata?.[kTheme]);
+  const light = await compileTheme(
+    themes.light,
+    darkDefault === undefined ? undefined : "light",
+  );
+  metadata[kTheme] = light.fileName;
+  let initial = light;
+  if (darkDefault !== undefined) {
+    const dark = await compileTheme(themes.dark, "dark");
+    initial = darkDefault ? dark : light;
+    // variables for the theme links in template.html
+    metadata[kRevealColorScheme] = {
+      dark: dark.fileName,
+      "light-mode": light.highlightingMode,
+      "dark-mode": dark.highlightingMode,
+      "dark-default": darkDefault,
+    };
+  }
+
+  // return
+  return {
+    revealUrl,
+    revealDestDir,
+    metadata,
+    [kTextHighlightingMode]: initial.highlightingMode,
+  };
+}
+
+// Compile a theme into the theme dir of the deck
+async function compileRevealTheme(
+  format: Format,
+  input: string,
+  project: ProjectContext,
+  revealSrcDir: string,
+  revealDestDir: string,
+  themes: string[],
+  mode?: "light" | "dark",
+) {
   // Resolve load paths
   const cssThemeDir = join(revealSrcDir, "css", "theme");
   const loadPaths = [
@@ -117,15 +173,14 @@ export async function revealTheme(
     input,
     format,
     project,
+    mode,
   );
 
   // theme is either user provided scss or something in our 'themes' dir
   // (note that standard reveal scss themes must be converted to quarto
   // theme format so they can participate in the pipeline)
-  const themeConfig =
-    (format.metadata?.[kTheme] as string | string[] | undefined) || "default";
   let usedBrandLayers = false;
-  const themeLayers = (Array.isArray(themeConfig) ? themeConfig : [themeConfig])
+  const themeLayers = themes
     .map(
       (theme) => {
         const themePath = join(relative(cwd(), dirname(input)), theme);
@@ -168,7 +223,7 @@ export async function revealTheme(
     ? resolveTextHighlightingLayer(
       input,
       format,
-      "light",
+      mode || "light",
     )
     : undefined;
   const userLayers = [yamlLayer];
@@ -183,6 +238,18 @@ export async function revealTheme(
     quartoLayer(),
     quartoRevealBrandLayer(),
   ];
+  if (mode) {
+    // Keep pandoc from turning the link into a style element when resources
+    // are embedded, as for the text highlighting styles in pandoc-html.ts:
+    // the color scheme script switches links
+    quartoLayers.push({
+      uses: "",
+      defaults: "",
+      functions: "",
+      mixins: "",
+      rules: ".prevent-inlining { content: '</'; }",
+    });
+  }
   const titleSlideLayer = titleSlideScss(format);
   if (titleSlideLayer) {
     userLayers.unshift(titleSlideLayer);
@@ -210,18 +277,25 @@ export async function revealTheme(
     css,
     join(revealDestDir, "dist", "theme", `${fileName}.css`),
   );
-  metadata[kTheme] = fileName;
 
   const highlightingMode: "light" | "dark" =
     cssHasDarkModeSentinel(readTextFileSync(css)) ? "dark" : "light";
+  return { fileName, highlightingMode };
+}
 
-  // return
-  return {
-    revealUrl,
-    revealDestDir,
-    metadata,
-    [kTextHighlightingMode]: highlightingMode,
+// Themes for each slot: a deck with a single theme only uses the light one
+function resolveThemes(theme: unknown): { light: string[]; dark: string[] } {
+  const themeList = (value: unknown): string[] => {
+    const list = (Array.isArray(value) ? value : [value]).filter((v) =>
+      !!v
+    ) as string[];
+    return list.length > 0 ? list : ["default"];
   };
+  if (theme && typeof theme === "object" && !Array.isArray(theme)) {
+    const themes = theme as Record<string, unknown>;
+    return { light: themeList(themes.light), dark: themeList(themes.dark) };
+  }
+  return { light: themeList(theme), dark: [] };
 }
 
 // Revealjs framework layer is supposed to be more files but:
