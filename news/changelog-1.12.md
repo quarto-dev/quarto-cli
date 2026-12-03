@@ -46,6 +46,9 @@ All changes included in 1.12:
 - ([#15440](https://github.com/quarto-dev/quarto-cli/issues/15440)): Announce navbar and sidebar links that open a new tab to screen readers, like other links. They still get no external link icon.
 - ([#15447](https://github.com/quarto-dev/quarto-cli/issues/15447)): Fix the dashboard card expand button drawing its icon in black, which made it nearly invisible in dark mode. The icon now uses the button's text color.
 - ([#15517](https://github.com/quarto-dev/quarto-cli/issues/15517)): Fix the collapsed "On this page" menu, shown in reader mode or when wide content overlaps the table of contents, which kept marking the section that was in view when the menu appeared and left the current section's subsections collapsed.
+- ([#14679](https://github.com/quarto-dev/quarto-cli/issues/14679)): Fix footnote back-links and other links in the appendix failing WCAG contrast, because the appendix was dimmed with `opacity`. The appendix text is now dimmed with a color, and links keep their own color. (author: @mcanouil)
+- ([#15167](https://github.com/quarto-dev/quarto-cli/issues/15167)): Fix the categories of the title block failing WCAG contrast. The text now keeps its full color and only the border is softened. (author: @mcanouil)
+- ([#15169](https://github.com/quarto-dev/quarto-cli/issues/15169)): Fix links inside `h3` to `h6` headings failing WCAG contrast, because the headings were dimmed with `opacity`. (author: @mcanouil)
 
 ## Formats
 

@@ -1,0 +1,27 @@
+---
+title: Opacity contrast banner
+categories: [r, quarto]
+format:
+  html:
+    title-block-banner: true
+    theme:
+      light: cosmo
+      dark: darkly
+    axe:
+      output: json
+      standard: wcag22aa
+---
+
+## Section
+
+### Heading with a [link](https://example.org/h3)
+
+#### Heading with a [link](https://example.org/h4)
+
+##### Heading with a [link](https://example.org/h5)
+
+###### Heading with a [link](https://example.org/h6)
+
+Text with a footnote.[^1]
+
+[^1]: A note with a [link](https://example.org/note).
