@@ -27,6 +27,9 @@ All changes included in 1.12:
 - ([#15401](https://github.com/quarto-dev/quarto-cli/issues/15401)): Fix overlapping links in the TOC sidebar's "Other Formats", "Other Links" and "Code Links" lists and repository actions ("Edit this page", ...), which failed WCAG 2.5.8 (Target Size). (author: @chanellebingham)
 - ([#15428](https://github.com/quarto-dev/quarto-cli/issues/15428)): Fix the Reveal.js chalkboard buttons not being reachable or operable with the keyboard, nor announced as buttons by screen readers. (author: @seragAhmed)
 - ([#15447](https://github.com/quarto-dev/quarto-cli/issues/15447)): Fix the dashboard card expand button drawing its icon in black, which made it nearly invisible in dark mode. The icon now uses the button's text color.
+- ([#14679](https://github.com/quarto-dev/quarto-cli/issues/14679)): Fix footnote back-links and other links in the appendix failing WCAG contrast, because the appendix was dimmed with `opacity`. The appendix text is now dimmed with a color, and links keep their own color. (author: @mcanouil)
+- ([#15167](https://github.com/quarto-dev/quarto-cli/issues/15167)): Fix the categories of the title block failing WCAG contrast. The text now keeps its full color and only the border is softened. (author: @mcanouil)
+- ([#15169](https://github.com/quarto-dev/quarto-cli/issues/15169)): Fix links inside `h3` to `h6` headings failing WCAG contrast, because the headings were dimmed with `opacity`. (author: @mcanouil)
 
 ## Formats
 
