@@ -3,6 +3,7 @@
  *
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
+import { cwd } from "../../deno_ral/process.ts";
 import { basename, isAbsolute, join } from "../../deno_ral/path.ts";
 import {
   kEmbedResources,
@@ -21,7 +22,12 @@ import { copyTo } from "../../core/copy.ts";
 import { PandocOptions, RenderFlags } from "./types.ts";
 import * as ld from "../../core/lodash.ts";
 import { isHtmlDocOutput, isRevealjsOutput } from "../../config/format.ts";
-import { expandGlobSync } from "../../deno_ral/fs.ts";
+import {
+  chmodSync,
+  expandGlobSync,
+  readTextFileSync,
+  writeTextFileSync,
+} from "../../deno_ral/fs.ts";
 import { normalizePath } from "../../core/path.ts";
 import { isGlob } from "../../core/lib/glob.ts";
 import { ProjectContext } from "../../project/types.ts";
@@ -87,7 +93,7 @@ export function resolveTemplatePartialPaths(
       if (isAbsolute(inputDir)) {
         return join(inputDir, path);
       } else {
-        return join(Deno.cwd(), inputDir, path);
+        return join(cwd(), inputDir, path);
       }
     }
   });
@@ -112,7 +118,7 @@ export async function stageTemplate(
         copyTo(context.template, targetFile);
         // Ensure that file is writable
         if (!isWindows) {
-          Deno.chmodSync(targetFile, 0o666);
+          chmodSync(targetFile, 0o666);
         }
       }
 
@@ -203,14 +209,14 @@ function applyTemplatePatches(
 
   // Apply any patches
   if (patches.length) {
-    let templateContents = Deno.readTextFileSync(template);
+    let templateContents = readTextFileSync(template);
     patches.forEach((patch) => {
       templateContents = templateContents.replace(
         patch.searchValue,
         patch.contents,
       );
     });
-    Deno.writeTextFileSync(template, templateContents);
+    writeTextFileSync(template, templateContents);
   }
 }
 

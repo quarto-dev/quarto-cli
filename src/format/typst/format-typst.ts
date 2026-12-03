@@ -48,6 +48,7 @@ import {
   resolveLogo,
 } from "../../core/brand/brand.ts";
 import { LogoLightDarkSpecifierPathOptional } from "../../resources/types/zod/schema-types.ts";
+import { readTextFileSync, writeTextFileSync } from "../../deno_ral/fs.ts";
 
 const typstBookExtension: BookExtension = {
   selfContainedOutput: true,
@@ -433,7 +434,7 @@ function skylightingPostProcessor(brandBgColor?: string) {
     /\/\/ quarto-code-annotations: ([^\n]*?) (\([^)]*\))\n(\s*(?:(?:#block\[|#figure\(\[)\s*)*(?:#quarto-code-filename\([^\n]*\)\[\s*)?)#Skylighting\(/g;
 
   return async (output: string) => {
-    const original = Deno.readTextFileSync(output);
+    const original = readTextFileSync(output);
     let content = original.replace(/\r\n/g, "\n");
     let changed = content !== original;
 
@@ -495,7 +496,7 @@ function skylightingPostProcessor(brandBgColor?: string) {
 
     const withHelpers = injectMissingAnnotationHelpers(
       content,
-      Deno.readTextFileSync(
+      readTextFileSync(
         formatResourcePath(
           "typst",
           join("pandoc", "quarto", "definitions.typ"),
@@ -508,7 +509,7 @@ function skylightingPostProcessor(brandBgColor?: string) {
     }
 
     if (changed) {
-      Deno.writeTextFileSync(output, content);
+      writeTextFileSync(output, content);
     }
   };
 }

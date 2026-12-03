@@ -786,6 +786,8 @@ export interface FormatLanguage {
 export interface FormatTemplateContext {
   template?: string;
   partials?: string[];
+  // Partial basenames that the format's own partials call and a user may override; accepted by validation, never staged.
+  acceptedPartials?: string[];
 }
 
 export interface FormatLink {

@@ -1,0 +1,21 @@
+---
+title: "Title"
+format:
+  revealjs:
+    template-partials:
+      - title-metadata.html
+_quarto:
+  tests:
+    revealjs:
+      shouldError: default
+      printsMessage:
+        level: ERROR
+        regex: 'only supports the following partials'
+---
+
+Text.
+
+Characterization test: `title-metadata.html` is accepted for the `html` format
+only. revealjs shares `htmlFormatExtras` with `html` but its templates do not
+call that partial, so the list is still rejected, before and after the fix for
+#15430.

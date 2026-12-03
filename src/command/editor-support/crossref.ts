@@ -4,8 +4,8 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 
+import { readStdin, writeStdoutSync } from "../../deno_ral/process.ts";
 import { join } from "../../deno_ral/path.ts";
-import { readAll } from "../../deno_ral/io.ts";
 import { error } from "../../deno_ral/log.ts";
 import { encodeBase64 } from "../../deno_ral/encoding.ts";
 
@@ -18,6 +18,12 @@ import {
   resourcePath,
 } from "../../core/resources.ts";
 import { globalTempContext } from "../../core/temp.ts";
+import {
+  readFileSync,
+  readTextFileSync,
+  writeTextFileSync,
+} from "../../deno_ral/fs.ts";
+import { env } from "../../deno_ral/env.ts";
 
 function parseCrossrefFlags(options: any, args: string[]): {
   input?: string;
@@ -76,10 +82,10 @@ const makeCrossrefCommand = () => {
       const flags = parseCrossrefFlags(options, args);
       const getInput = async () => {
         if (flags.input) {
-          return Deno.readTextFileSync(flags.input);
+          return readTextFileSync(flags.input);
         } else {
           // read input
-          const stdinContent = await readAll(Deno.stdin);
+          const stdinContent = await readStdin();
           return new TextDecoder().decode(stdinContent);
         }
       };
@@ -92,8 +98,8 @@ const makeCrossrefCommand = () => {
 
       // setup index file and input type
       const indexFile = join(indexingDir, "index.json");
-      Deno.env.set("QUARTO_CROSSREF_INDEX_PATH", indexFile);
-      Deno.env.set("QUARTO_CROSSREF_INPUT_TYPE", "qmd");
+      env.set("QUARTO_CROSSREF_INDEX_PATH", indexFile);
+      env.set("QUARTO_CROSSREF_INPUT_TYPE", "qmd");
 
       // build command
       const cmd = pandocBinaryPath();
@@ -146,9 +152,9 @@ const makeCrossrefCommand = () => {
       const outputFile = getOutputFile();
       if (outputFile === "stdout") {
         // write back the index
-        Deno.stdout.writeSync(Deno.readFileSync(indexFile));
+        writeStdoutSync(readFileSync(indexFile));
       } else {
-        Deno.writeTextFileSync(outputFile, Deno.readTextFileSync(indexFile));
+        writeTextFileSync(outputFile, readTextFileSync(indexFile));
       }
     });
 };

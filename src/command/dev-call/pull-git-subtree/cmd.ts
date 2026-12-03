@@ -4,10 +4,13 @@
  * Copyright (C) 2025 Posit Software, PBC
  */
 
+import { exit } from "../../../deno_ral/process.ts";
 import { Command } from "cliffy/command/mod.ts";
 import { gitCmdOutput, gitCmds } from "../../../core/git.ts";
 import { debug, error, info } from "../../../deno_ral/log.ts";
+import { stat as fsStat } from "../../../deno_ral/fs.ts";
 import { logLevel } from "../../../core/log.ts";
+import { env } from "../../../deno_ral/env.ts";
 
 interface SubtreeConfig {
   name: string;
@@ -88,7 +91,7 @@ async function pullSubtree(
   const prefixPath = `${quartoRoot}/${config.prefix}`;
   let prefixExists = false;
   try {
-    const stat = await Deno.stat(prefixPath);
+    const stat = await fsStat(prefixPath);
     prefixExists = stat.isDirectory;
     debug(`Prefix directory exists: ${prefixExists} (${prefixPath})`);
   } catch {
@@ -168,12 +171,12 @@ export const pullGitSubtreeCommand = new Command()
   )
   .action(async (_options: unknown, nameArg?: string) => {
     // Get quarto root directory
-    const quartoRoot = Deno.env.get("QUARTO_ROOT");
+    const quartoRoot = env.get("QUARTO_ROOT");
     if (!quartoRoot) {
       error(
         "QUARTO_ROOT environment variable not set. This command requires a development version of Quarto.",
       );
-      Deno.exit(1);
+      exit(1);
     }
 
     // Show current branch for debugging (only if debug logging enabled)
@@ -203,7 +206,7 @@ export const pullGitSubtreeCommand = new Command()
       if (!config) {
         error(`Unknown subtree name: ${nameArg}`);
         error(`Available subtrees: ${SUBTREES.map((s) => s.name).join(", ")}`);
-        Deno.exit(1);
+        exit(1);
       }
       subtreesToPull = [config];
       info(`Quarto root: ${quartoRoot}`);
@@ -229,6 +232,6 @@ export const pullGitSubtreeCommand = new Command()
     info(`Failed: ${errorCount}`);
 
     if (errorCount > 0) {
-      Deno.exit(1);
+      exit(1);
     }
   });

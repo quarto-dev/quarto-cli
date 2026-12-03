@@ -1,0 +1,12 @@
+---
+title: "Grid column headings"
+---
+
+::: grid
+::: {.g-col-6}
+## Left
+:::
+::: {.g-col-6}
+## Right
+:::
+:::

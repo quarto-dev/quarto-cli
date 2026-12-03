@@ -6,8 +6,15 @@
 
 import { error, info } from "../deno_ral/log.ts";
 import { basename, DELIMITER, join, relative } from "../deno_ral/path.ts";
-import { existsSync, walkSync } from "../deno_ral/fs.ts";
-import * as colors from "fmt/colors";
+import {
+  existsSync,
+  readTextFileSync,
+  statSync,
+  walkSync,
+  writeTextFileSync,
+} from "../deno_ral/fs.ts";
+import { isNotFound } from "../deno_ral/errors.ts";
+import * as colors from "../deno_ral/colors.ts";
 
 import { satisfies } from "semver/mod.ts";
 
@@ -16,15 +23,16 @@ import { architectureToolsPath } from "./resources.ts";
 import { resourcePath } from "./resources.ts";
 import { md5HashSync } from "./hash.ts";
 import { projectScratchPath } from "../project/project-scratch.ts";
+import { env } from "../deno_ral/env.ts";
 
 export function typstBinaryPath() {
-  return Deno.env.get("QUARTO_TYPST") ||
+  return env.get("QUARTO_TYPST") ||
     architectureToolsPath("typst");
 }
 
 export function fontPathsArgs(
   fontPaths?: string[],
-  getEnv: (name: string) => string | undefined = (name) => Deno.env.get(name),
+  getEnv: (name: string) => string | undefined = (name) => env.get(name),
 ) {
   // orders matter and fontPathsQuarto should be first for our template to work
   const fontPathsQuarto = ["--font-path", resourcePath("formats/typst/fonts")];
@@ -72,14 +80,14 @@ function fontDirFingerprint(dir: string): string | undefined {
     for (const entry of walkSync(dir, { includeDirs: false })) {
       const rel = relative(dir, entry.path);
       try {
-        const stat = Deno.statSync(entry.path);
+        const stat = statSync(entry.path);
         lines.push(`${rel}\t${stat.size}\t${stat.mtime?.getTime() ?? ""}`);
       } catch {
         lines.push(`${rel}\t<unstatable>`);
       }
     }
   } catch (e) {
-    if (e instanceof Deno.errors.NotFound) {
+    if (isNotFound(e)) {
       return `${dir}\t<missing>`;
     }
     return undefined;
@@ -91,7 +99,7 @@ function fontDirFingerprint(dir: string): string | undefined {
 // dir invalidate both caches.
 export function availableFontsCacheKey(
   fontPaths: string[],
-  getEnv: (name: string) => string | undefined = (name) => Deno.env.get(name),
+  getEnv: (name: string) => string | undefined = (name) => env.get(name),
 ): string | undefined {
   const fingerprints: string[] = [];
   for (const dir of fontPathDirs(fontPaths, getEnv)) {
@@ -125,7 +133,7 @@ export async function getAvailableTypstFonts(
         projectDir,
         "typst/available-fonts.json",
       );
-      const cacheContent = Deno.readTextFileSync(cachePath);
+      const cacheContent = readTextFileSync(cachePath);
       const cached = JSON.parse(cacheContent) as {
         fontPathsHash: string;
         fonts: string[];
@@ -168,7 +176,7 @@ export async function getAvailableTypstFonts(
         projectDir,
         "typst/available-fonts.json",
       );
-      Deno.writeTextFileSync(
+      writeTextFileSync(
         cachePath,
         JSON.stringify({ fontPathsHash: cacheKey, fonts }),
       );
@@ -258,7 +266,7 @@ export async function typstVersion() {
 
 export async function validateRequiredTypstVersion() {
   // only validate if we have a custom env var
-  if (Deno.env.get("QUARTO_TYPST")) {
+  if (env.get("QUARTO_TYPST")) {
     const version = await typstVersion();
     if (version) {
       const required = ">=0.15";
@@ -289,56 +297,6 @@ export async function validateRequiredTypstVersion() {
     }
   }
 }
-
-// TODO: this doesn't yet work correctly (typst exits on the first change to the typ file)
-// leaving the code here anyway as a foundation for getting it to work later
-/*
-export async function typstWatch(
-  input: string,
-  output: string,
-  quiet = false,
-) {
-  if (!quiet) {
-    typstProgress(input, output);
-  }
-
-  // abort controller
-  const controller = new AbortController();
-
-  // setup command
-  const cmd = new Deno.Command("typst", {
-    args: [input, output, "--watch"],
-    cwd: dirname(input),
-    stdout: "piped",
-    stderr: "piped",
-    signal: controller.signal,
-  });
-
-
-  // spawn it
-  const child = cmd.spawn();
-
-  // wait for ready
-  let allOutput = "";
-  const decoder = new TextDecoder();
-  for await (const chunk of child.stderr) {
-    const text = decoder.decode(chunk);
-    allOutput += text;
-    if (allOutput.includes("compiled successfully")) {
-      if (!quiet) {
-        typstProgressDone();
-      }
-      child.status.then((status) => {
-        console.log(`typst exited with status ${status.code}`);
-      });
-      break;
-    }
-  }
-
-  // return the abort controller
-  return controller;
-}
-*/
 
 function typstProgress(input: string, output: string) {
   info(

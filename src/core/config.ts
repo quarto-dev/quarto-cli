@@ -72,19 +72,9 @@ export function camelToKebab(camel: string) {
   camel = camel.replaceAll(/([A-Z])([A-Z]+)([A-Z])/g, function (_, p1, p2, p3) {
     return p1 + p2.toLowerCase() + p3;
   });
-  const kebab: string[] = [];
-  for (let i = 0; i < camel.length; i++) {
-    const ch = camel.charAt(i);
-    if (ch === ch.toUpperCase() && !/^\d+/.test(ch)) {
-      if (i > 0) {
-        kebab.push("-");
-      }
-      kebab.push(ch.toLowerCase());
-    } else {
-      kebab.push(ch);
-    }
-  }
-  return kebab.join("");
+  // a hyphen goes only before an uppercase letter that follows a letter
+  // or digit, so existing separators such as "-" are kept as they are
+  return camel.replaceAll(/([\p{L}\p{N}])(?=\p{Lu})/gu, "$1-").toLowerCase();
 }
 
 export function kebabToCamel(kebab: string, leadingUppercase = false) {

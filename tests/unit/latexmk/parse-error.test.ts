@@ -5,7 +5,7 @@
 *
 */
 
-import { findLatexError, findMissingFontsAndPackages, findMissingHyphenationFiles, findMissingHyphenationPackages } from "../../../src/command/render/latexmk/parse-error.ts"
+import { findBabelFallbackLanguages, findLatexError, findMissingFontsAndPackages, findMissingHyphenationFiles, findMissingHyphenationPackages } from "../../../src/command/render/latexmk/parse-error.ts"
 import { unitTest } from "../../test.ts";
 import { assert, assertEquals } from "testing/asserts";
 
@@ -53,6 +53,7 @@ unitTest("Detect missing files with `findMissingFontsAndPackages`", async () => 
 (babel)                Suggested actions:
 (babel)                * Make sure you haven't misspelled it`, "ngerman.ldf");
   assertFound("!pdfTeX error: pdflatex (file 8r.enc): cannot open encoding file for reading", "8r.enc");
+  assertFound("pdflatex (file 8r.enc): cannot open encoding file for reading", "8r.enc");
   assertFound("! CTeX fontset `fandol' is unavailable in current mode", "fandol");
   assertFound("! CTeX fontset 'fandol' is unavailable in current mode", "fandol");
   assertFound('Package widetext error: Install the flushend package which is a part of sttools', "flushend.sty");
@@ -83,6 +84,22 @@ unitTest("Detect missing files with `findMissingFontsAndPackages`", async () => 
 })
 
 // deno-lint-ignore require-await
+// https://github.com/quarto-dev/quarto-cli/issues/15376
+unitTest("Detect missing BibTeX style file in the .blg log", async () => {
+  // bibtex writes the next log line right after the style file name
+  const blg = `This is BibTeX, Version 0.99e (TeX Live 2026)
+The top-level auxiliary file: doc.aux
+I couldn't open style file agsm.bst
+---line 7 of file doc.aux
+ : \\bibstyle{agsm
+ :               }
+I'm skipping whatever remains of this command
+I found no style file---while reading file doc.aux
+(There were 2 error messages)
+`;
+  assertEquals(findMissingFontsAndPackages(blg, "."), ["agsm.bst"]);
+});
+
 unitTest("Detect luaotfload font fallback crash and surface an actionable hint", async () => {
   // The luaotfload font-fallback resolver crashes on recent TeX Live when a
   // fallback font is set (mainfontfallback/monofontfallback): define_font of the
@@ -433,3 +450,157 @@ unitTest("Detect missing hyphenation from a language description with spaces", a
 }, {
   cwd: () => "unit/latexmk/"
 })
+
+// Fixtures from tinytex's tests/test-cran/test-latex.R at 582ab42.
+const x = `Package babel Info: Importing data for 'spanish'
+(babel)             from babel-es.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'spanish' set to \\l@english
+(babel)             (\\language0). Reported on input line 3.`;
+
+const y = `Package babel Info: Importing font and identification data for 'english'
+(babel)             from babel-en.ini. Reported on input line 4478.
+Package babel Info: Hyphen rules for 'canadian' set to \\l@english
+(babel)             (\\language0). Reported on input line 102.
+Package babel Info: Hyphen rules for 'australian' set to \\l@ukenglish
+(babel)             (\\language6). Reported on input line 105.
+Package babel Info: Importing data for 'canadianfrench'
+(babel)             from babel-fr-CA.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'canadianfrench' set to \\l@french
+(babel)             (\\language8). Reported on input line 3.
+Package babel Info: Importing data for 'austrian'
+(babel)             from babel-de-AT.ini. Reported on input line 4.
+Package babel Info: Hyphen rules for 'austrian' set to \\l@ngerman-x-2024-02-28
+(babel)             (\\language5). Reported on input line 4.
+Package babel Info: Importing data for 'mexican'
+(babel)             from babel-es-MX.ini. Reported on input line 5.
+Package babel Info: Hyphen rules for 'mexican' set to \\l@english
+(babel)             (\\language0). Reported on input line 5.`;
+
+const w = `Package babel Info: Importing data for 'myspanish'
+(babel)             from babel-es.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'myspanish' set to \\l@english
+(babel)             (\\language0). Reported on input line 3.
+Package babel Info: Importing data for 'mycanadian'
+(babel)             from babel-fr-CA.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'mycanadian' set to \\l@french
+(babel)             (\\language8). Reported on input line 3.`;
+
+const ldf = `Package babel Info: Importing font and identification data for 'naustrian'
+(babel)             from babel-de-AT.ini. Reported on input line 4478.
+Package babel Info: Hyphen rules for 'naustrian' set to \\l@ngerman
+(babel)             (\\language10). Reported on input line 200.
+Package babel Info: Importing font and identification data for 'nswissgerman'
+(babel)             from babel-de-CH.ini. Reported on input line 4478.
+Package babel Info: Hyphen rules for 'nswissgerman' set to \\l@ngerman
+(babel)             (\\language10). Reported on input line 200.
+Package babel Info: Importing font and identification data for 'austrian'
+(babel)             from babel-de-AT.ini. Reported on input line 4478.
+Package babel Info: Hyphen rules for 'austrian' set to \\l@german
+(babel)             (\\language9). Reported on input line 200.`;
+
+const z = `Package babel Info: Importing data for 'spanish'
+(babel)             from babel-es.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'spanish' set to \\l@nil
+(babel)             (\\language23). Reported on input line 3.`;
+
+const basic = `Package babel Info: Importing basic data for 'spanish'
+(babel)             from babel-es.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'spanish' set to \\l@nil
+(babel)             (\\language23). Reported on input line 3.`;
+
+const old = `Package babel Info: Importing data for spanish
+(babel)             from babel-es.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'spanish' set to \\l@nil
+(babel)             (\\language23). Reported on input line 3.`;
+
+unitTest("Detect missing hyphenation files from babel .ini fallbacks", async () => {
+  assertEquals(findMissingHyphenationFiles(x), ["hyphen-spanish"], "plain spanish");
+  assertEquals(findMissingHyphenationFiles(y), ["hyphen-spanish"], "locale and dialect mix");
+  assertEquals(findMissingHyphenationFiles(w), ["hyphen-spanish"], "custom language names");
+  assertEquals(findMissingHyphenationFiles(ldf), [], ".ldf-loaded languages");
+  assertEquals(
+    findMissingHyphenationFiles("Package babel Info: Hyphen rules for 'spanish' set to \\l@english"),
+    [],
+    "Hyphen rules without an Importing line",
+  );
+  assertEquals(findMissingHyphenationFiles(""), [], "empty log");
+
+  // babel-xx.ini is not in the code table, so look up mexican in the locale table.
+  const unknownIni = `Package babel Info: Importing data for 'mexican'
+(babel)             from babel-xx.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'mexican' set to \\l@english
+(babel)             (\\language0). Reported on input line 3.`;
+  assertEquals(findMissingHyphenationFiles(unknownIni), ["hyphen-spanish"], ".ini code absent from the code table");
+
+  const mexicanNil = `Package babel Info: Importing data for 'mexican'
+(babel)             from babel-es-MX.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'mexican' set to \\l@nil
+(babel)             (\\language23). Reported on input line 3.`;
+  assertEquals(findMissingHyphenationFiles(mexicanNil), ["hyphen-spanish"], "\\l@nil fallback for an imported dialect");
+
+  // Neither lookup table resolves this import, so the \l@nil check falls back
+  // to the locale name.
+  const unresolvedNil = `Package babel Info: Importing data for 'farsi'
+(babel)             from babel-fa.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'farsi' set to \\l@nil
+(babel)             (\\language23). Reported on input line 3.`;
+  assertEquals(findMissingHyphenationFiles(unresolvedNil), ["hyphen-farsi"], "\\l@nil fallback for an import the tables do not resolve");
+
+  const mixedCase = `Package babel Info: Importing data for 'Spanish'
+(babel)             from babel-ES.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'Spanish' set to \\l@english
+(babel)             (\\language0). Reported on input line 3.`;
+  assertEquals(findMissingHyphenationFiles(mixedCase), ["hyphen-spanish"], "mixed case");
+
+  const repeatedImport = `Package babel Info: Importing data for 'spanish'
+(babel)             from babel-es.ini. Reported on input line 3.
+Package babel Info: Importing data for 'spanish'
+(babel)             from babel-fr.ini. Reported on input line 4.
+Package babel Info: Hyphen rules for 'spanish' set to \\l@english
+(babel)             (\\language0). Reported on input line 4.`;
+  assertEquals(findMissingHyphenationFiles(repeatedImport), ["hyphen-spanish"], "first import wins");
+
+  const italianNil = "Package babel Info: Hyphen rules for 'italian' set to \\l@nil";
+  assertEquals(
+    findMissingHyphenationFiles(`${italianNil}\n${x}`),
+    ["hyphen-italian", "hyphen-spanish"],
+    "nil and .ini fallback results are merged",
+  );
+
+  const frenchWarning = `Package babel Warning: No hyphenation patterns were preloaded for
+(babel)                the language 'french' into the format.
+
+${x}`;
+  assertEquals(
+    findMissingHyphenationFiles(frenchWarning),
+    ["hyphen-french", "hyphen-spanish"],
+    "warning and .ini fallback results are merged",
+  );
+
+  assertEquals(
+    findMissingHyphenationFiles(x.replaceAll("\n", "\r\n")),
+    ["hyphen-spanish"],
+    "CRLF log",
+  );
+
+  const synonymTarget = `Package babel Info: Importing data for 'spanish'
+(babel)             from babel-es.ini. Reported on input line 3.
+Package babel Info: Hyphen rules for 'spanish' set to \\l@espanol
+(babel)             (\\language8). Reported on input line 3.`;
+  assertEquals(findMissingHyphenationFiles(synonymTarget), [], "synonym target");
+
+  const importingOnly = `Package babel Info: Importing data for 'spanish'
+(babel)             from babel-es.ini. Reported on input line 3.`;
+  assertEquals(findMissingHyphenationFiles(importingOnly), [], "truncated log");
+}, {
+  cwd: () => "unit/latexmk/",
+});
+
+unitTest("Detect expected languages for babel .ini fallbacks", async () => {
+  assertEquals(findBabelFallbackLanguages(z), ["spanish"], "nil fallback");
+  assertEquals(findBabelFallbackLanguages(basic), ["spanish"], "basic import");
+  assertEquals(findBabelFallbackLanguages(old), ["spanish"], "unquoted babel 3.84 locale");
+  assertEquals(findBabelFallbackLanguages(y), ["spanish"], "locale and dialect mix");
+}, {
+  cwd: () => "unit/latexmk/",
+});

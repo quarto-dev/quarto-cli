@@ -8,7 +8,7 @@ All changes included in 1.12:
   - Update `typst-gather` to 0.2.4.
   - Update `verapdf` to 1.30.3 (used by `quarto install verapdf` for PDF/A validation).
 - ([#15320](https://github.com/quarto-dev/quarto-cli/pull/15320)): Update `pandoc` to 3.13. Pandoc changes that alter existing documents:
-  - A YAML bibliography file with a duplicated key, such as two `title` fields in one reference, now stops the render with an error. Before, the last value was kept silently.
+  - A duplicated key in a YAML bibliography file, such as two `title` fields in one reference, or in a YAML metadata block after the front matter, now stops the render with an error. Before, the last value was kept.
   - In Word output, cross-reference targets are hidden bookmarks with generated names. Links inside the document still work, but a link from outside it to a Quarto id, such as `report.docx#fig-plot`, no longer finds the target.
   - In Word output, an image width given as a percentage is now a percentage of the text width, so small images can get larger.
   - In PowerPoint output, a slide with text followed by a table now uses the "Title and Content" layout instead of "Content with Caption", and a slide with bullets, a table and more bullets is no longer split in two.
@@ -17,17 +17,25 @@ All changes included in 1.12:
   - In citeproc bibliographies, a lowercase particle written in a `family` name, such as `de Gaulle`, now stays part of it, so the entry sorts under "d". Use the `non-dropping-particle` field to keep the previous sorting.
   - YAML metadata blocks after the front matter are now read as YAML 1.2, so `yes` and `no` there are strings, as they already were in the front matter.
   - In Typst output, a Div with a `typst-label` attribute now gets that Typst label, and a Span with `lang` sets the text language.
+  - A nested ordered list must now start at 1. An item `1. one` followed by an indented `3. sub3` no longer starts a sublist: `3. sub3` is plain text in the parent item.
+  - ([#14987](https://github.com/quarto-dev/quarto-cli/issues/14987)): Fix Typst compilation failing on math such as `$[x]^T \in A$`, where the space after an escaped expression was dropped (`unknown variable: Tin`).
 
 ## Accessibility
 
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Announce every link that opens a new tab to screen readers, not only links opened by `link-external-newwindow`. (author: @mcanouil)
 - ([#15306](https://github.com/quarto-dev/quarto-cli/issues/15306)): Fix the notebook preview title taking the theme's heading color on the primary-colored header bar, which left it low-contrast or unreadable with themes such as `lux` or a custom `$headings-color`. The title now uses the same color as the header buttons. (author: @SabyaXSachi)
+- ([#15401](https://github.com/quarto-dev/quarto-cli/issues/15401)): Fix overlapping links in the TOC sidebar's "Other Formats", "Other Links" and "Code Links" lists and repository actions ("Edit this page", ...), which failed WCAG 2.5.8 (Target Size). (author: @chanellebingham)
+- ([#15428](https://github.com/quarto-dev/quarto-cli/issues/15428)): Fix the Reveal.js chalkboard buttons not being reachable or operable with the keyboard, nor announced as buttons by screen readers. (author: @seragAhmed)
+- ([#15447](https://github.com/quarto-dev/quarto-cli/issues/15447)): Fix the dashboard card expand button drawing its icon in black, which made it nearly invisible in dark mode. The icon now uses the button's text color.
 
 ## Formats
 
 ### All Formats
 
+- ([#12649](https://github.com/quarto-dev/quarto-cli/issues/12649)): Fix name particles such as `de` or `van` missing from author names in title blocks and JATS output.
 - ([#15344](https://github.com/quarto-dev/quarto-cli/pull/15344)): A Div with an id that starts with a heading now renders as that heading's section, which takes the Div's classes, so CSS such as `div.myclass > section` no longer matches. Quarto keeps the heading id on the section, so crossrefs and table of contents links still target the heading; in beamer, DocBook, ConTeXt, AsciiDoc and revealjs the Div's id is no longer written.
+- ([#15371](https://github.com/quarto-dev/quarto-cli/issues/15371)): Fix authors written with only a given name being dropped from the title block and JATS output, or getting the given name repeated as the family name in JATS.
+- ([#15378](https://github.com/quarto-dev/quarto-cli/issues/15378)): Fix `cap-location: margin` failing to compile in beamer and being ignored in revealjs and dashboards. Formats without a margin column now place the caption at the bottom and print a warning.
 
 ### `html`
 
@@ -38,17 +46,24 @@ All changes included in 1.12:
   - Links inherit the text color unless `linkcolor` is set, and horizontal rules and table borders follow the text color.
   - Printed output drops backgrounds and uses the 11pt print size of the other Quarto HTML themes.
   - Pandoc 3.13's automatic dark mode is not enabled.
+- ([#15373](https://github.com/quarto-dev/quarto-cli/pull/15373)): Fix name particles such as `de` or `van` missing from editor names in the `citation_editor` Google Scholar meta tags, and `undefined` shown for an editor without a given name.
+- ([#15430](https://github.com/quarto-dev/quarto-cli/issues/15430)): Fix `template-partials` with `title-metadata.html` failing to render when the title block is turned off with `title-block-style: none`.
 
 ### `pdf`
 
+- ([#15082](https://github.com/quarto-dev/quarto-cli/issues/15082)): Fix automatic installation of missing hyphenation patterns when babel loads a PDF document’s language from a locale file.
 - ([#15251](https://github.com/quarto-dev/quarto-cli/pull/15251)): Fix algorithm blocks (`#alg-`) being set in italics. Their body is now upright, like definitions, examples and exercises. (author: @mcanouil)
 - ([#15320](https://github.com/quarto-dev/quarto-cli/pull/15320)): Update to Pandoc's LaTeX template following Pandoc 3.13 support:
   - Table captions are set with the `caption` package, with a 6pt gap to the table.
   - Footnotes in long tables are placed after the table by Pandoc, and no longer rely on `footnotehyper`.
+- ([#15376](https://github.com/quarto-dev/quarto-cli/issues/15376)): Fix a missing BibTeX style file (`.bst`) not being installed automatically with `cite-method: natbib`, and the render crashing on Windows instead of reporting the error.
+- ([#15380](https://github.com/quarto-dev/quarto-cli/pull/15380)): Fix BibTeX running for `cite-method: natbib` documents without citations, which failed the render when the bibliography style is not installed.
 
 ### `revealjs`
 
 - ([#7378](https://github.com/quarto-dev/quarto-cli/issues/7378)): Add `code-line-fragment-indices` to set the fragment index of each step of stepped `code-line-numbers` highlighting. (author: @mcanouil)
+- ([#8938](https://github.com/quarto-dev/quarto-cli/issues/8938)): Fix figure captions placed below the image when `fig-cap-location: top` is set and the image is auto-stretched to fill the slide.
+- ([#15451](https://github.com/quarto-dev/quarto-cli/issues/15451)): Fix document options not reaching a Reveal.js plugin whose `config` key is already in kebab case, such as `revealjs-myplugin`.
 
 ### `typst`
 
@@ -66,8 +81,15 @@ All changes included in 1.12:
 
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix listing `image-alt` values containing quotes or `&` rendering broken or double-escaped alt text. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Add `target` and `rel` options to listings and listing items, with the listing value as the default for its items. (author: @mcanouil)
+- ([#15366](https://github.com/quarto-dev/quarto-cli/pull/15366)): Fix name particles such as `de` or `van` missing from author names in listings and their RSS feeds, and `undefined` shown for a structured author name without a given name.
+- ([#15421](https://github.com/quarto-dev/quarto-cli/issues/15421)): Fix misaligned headings in grid columns on narrow screens in websites.
+- ([#15446](https://github.com/quarto-dev/quarto-cli/issues/15446)): Fix fonts and other files under `_extensions/` failing to load on Windows when a `url()` in an `include-in-header` style block references them, because the rewritten path used backslashes.
 
 ## Commands
+
+### `quarto install`
+
+- ([#15388](https://github.com/quarto-dev/quarto-cli/pull/15388)): Fix `quarto install tinytex` and `quarto update tinytex` failing with `403 - Forbidden` when many machines share an IP address, such as CI runners or corporate networks. The latest release is now found without the GitHub API unless a `GH_TOKEN` or `GITHUB_TOKEN` is set.
 
 ### `quarto preview`
 
@@ -77,11 +99,13 @@ All changes included in 1.12:
 ### `quarto render`
 
 - ([#15321](https://github.com/quarto-dev/quarto-cli/pull/15321)): Support Pandoc's `--math-method` option, so `--math-method=katex` works with `--embed-resources` and in `llms.md` output, as `--katex` does.
+- ([#15358](https://github.com/quarto-dev/quarto-cli/pull/15358)): Fix equation numbers missing from HTML output when the math method is chosen with `--mathml` or `--math-method`.
 
 ## Extensions
 
 - ([#15063](https://github.com/quarto-dev/quarto-cli/issues/15063)): Fix a format extension's own `language` file stopping the render with a "does not exist" error, and its `metadata-files` being ignored. Both now resolve relative to the extension's directory, and per-language files such as `_language-fr.yml` load beside the `language` file. (author: @mcanouil)
 - ([#14170](https://github.com/quarto-dev/quarto-cli/pull/14170)): A Typst format or filter can redefine `quarto-code-filename` to draw its own frame around a code block with a filename, and can style code blocks and the filename bar through the `quarto-code-block-style` state: `inset`, `radius`, `stroke`, `fill`, `surface`, `label` and `title-inset`. (author: @mcanouil)
+- ([#15435](https://github.com/quarto-dev/quarto-cli/pull/15435)): `quarto.system.execProcess` (the engine-extension API) ignores the Deno-specific options `uid`, `gid` and `windowsRawArguments`, which were never part of the API declared in `@quarto/types`.
 
 ## Other fixes and improvements
 
@@ -95,5 +119,6 @@ All changes included in 1.12:
 - ([#15268](https://github.com/quarto-dev/quarto-cli/issues/15268)): Translate the `skip-to-content` language key in Bulgarian, Catalan, Czech, Danish, Finnish, Hebrew, Indonesian, Korean, Lithuanian, Norwegian Bokmål, Norwegian Nynorsk, Polish, Russian, Serbian (Latin), Slovak, Slovenian, Swedish, Turkish and Ukrainian, using reviewed machine translation.
 - ([#15271](https://github.com/quarto-dev/quarto-cli/issues/15271)): Translate the `tools-share` and `tools-download` language keys in Catalan, Chinese, Czech, Danish, Dutch, Finnish, French, German, Hebrew, Indonesian, Italian, Japanese, Korean, Lithuanian, Norwegian Bokmål, Norwegian Nynorsk, Polish, Portuguese, Russian, Slovak, Swedish, Turkish and Ukrainian, and `tools-share` in Serbian (Latin), using reviewed machine translation.
 - ([#15289](https://github.com/quarto-dev/quarto-cli/issues/15289)): Translate the `announcement-dismiss-label` language key, the accessible name of the close button of a website announcement, in Azerbaijani, Basque, Bulgarian, Catalan, Chinese (Simplified and Traditional), Czech, Dutch, Finnish, French, German, Hebrew, Icelandic, Indonesian, Italian, Japanese, Korean, Lithuanian, Norwegian Nynorsk, Polish, Portuguese, Russian, Serbian (Latin), Slovak, Slovenian, Spanish, Swedish, Turkish and Ukrainian, using reviewed machine translation.
-- ([#15325](https://github.com/quarto-dev/quarto-cli/issues/15325)): Validate and offer completion for `column`, `fig-column` and `tbl-column` in document front matter. They already took effect there, but an invalid value was silently accepted.
+- ([#15325](https://github.com/quarto-dev/quarto-cli/issues/15325)): Validate and offer completion for `column`, `fig-column` and `tbl-column` in document front matter for HTML, PDF/LaTeX and Typst, the formats that lay them out. They already took effect there, but an invalid value was silently accepted.
 - ([#15341](https://github.com/quarto-dev/quarto-cli/issues/15341)): Fix non-ASCII characters in large output from external tools such as Pandoc, knitr or LaTeX occasionally turning into `�`.
+- ([#15427](https://github.com/quarto-dev/quarto-cli/pull/15427)): Sort directory entries by name in a locale-independent order when listing themes in `quarto capabilities`, choosing a brand extension with `quarto use brand`, loading bslib component SCSS files, writing MECA manifest entries for files in supporting directories, and discovering extensions, where the new order can change which extension Quarto uses for a duplicate ID or which value it uses for a conflicting project option such as `execute-dir`.

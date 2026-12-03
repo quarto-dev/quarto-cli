@@ -1,0 +1,12 @@
+---
+title: "Jupyter kernel daemon"
+jupyter: python3
+---
+
+The cell prints the kernel's process id, so two renders served by the same
+daemon print the same number.
+
+```{python}
+import os
+print(f"KERNEL_PID={os.getpid()}")
+```

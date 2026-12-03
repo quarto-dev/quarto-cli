@@ -26,11 +26,12 @@ import {
 import { formatResourcePath } from "../../core/resources.ts";
 import { createFormat } from "../formats-shared.ts";
 
-import { decodeBase64 as base64decode } from "encoding/base64";
+import { decodeBase64 as base64decode } from "../../deno_ral/encoding.ts";
 import {
   JupyterOutput,
   JupyterOutputDisplayData,
 } from "../../core/jupyter/types.ts";
+import { writeTextFileSync } from "../../deno_ral/fs.ts";
 
 export function ipynbTitleTemplatePath() {
   return formatResourcePath(
@@ -137,7 +138,7 @@ export function ipynbFormat(): Format {
 
             return cell;
           });
-          Deno.writeTextFileSync(output, JSON.stringify(nb, null, 2));
+          writeTextFileSync(output, JSON.stringify(nb, null, 2));
           return Promise.resolve();
         }],
       };
