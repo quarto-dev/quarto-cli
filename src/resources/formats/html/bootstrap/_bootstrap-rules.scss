@@ -955,12 +955,12 @@ pre.sourceCode {
     border: none;
   }
   font-size: $code-block-font-size;
-  &:not(.visually-hidden) {
-    overflow-y: visible !important;
-  }
   // overflow-y: auto !important;
   @if $code-block-bg {
     padding: $code-block-bg-padding;
+  }
+  &:not(.visually-hidden) {
+    overflow-y: visible !important;
   }
 }
 
