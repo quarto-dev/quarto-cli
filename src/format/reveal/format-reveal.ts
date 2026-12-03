@@ -427,7 +427,10 @@ function revealMarkdownAfterBody(
   input: string,
   project: ProjectContext,
 ) {
-  const brandMode = format.metadata[kBrandMode] === "dark" ? "dark" : "light";
+  let brandMode: "light" | "dark" = "light";
+  if (format.metadata[kBrandMode] === "dark") {
+    brandMode = "dark";
+  }
   const lines: string[] = [];
   lines.push("::: {.quarto-auto-generated-content style='display: none;'}\n");
   const revealLogo = format
