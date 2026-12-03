@@ -3,6 +3,7 @@ title: Opacity contrast
 categories: [r, quarto]
 format:
   html:
+    respect-user-color-scheme: true
     theme:
       light: default
       dark: darkly

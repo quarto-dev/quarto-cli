@@ -1966,7 +1966,7 @@ nav[role="doc-toc"].slow > * {
     margin-top: 0;
     line-height: 1.4em;
     font-weight: 600;
-    color: mix($body-color, $body-bg, 90%);
+    color: mix($headings-color-dimmed, $body-bg, 90%);
     border-bottom: none;
     margin-bottom: 0;
   }

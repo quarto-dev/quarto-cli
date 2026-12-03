@@ -3,6 +3,7 @@ title: Opacity contrast banner
 categories: [r, quarto]
 format:
   html:
+    respect-user-color-scheme: true
     title-block-banner: true
     theme:
       light: cosmo
