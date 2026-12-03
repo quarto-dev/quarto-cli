@@ -4,18 +4,24 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 
+import { cwd } from "../../deno_ral/process.ts";
 import {
   ensureDirSync,
   existsSync,
+  readDirSync,
+  renameSync,
   safeMoveSync,
   safeRemoveDirSync,
   safeRemoveSync,
+  statSync,
   UnsafeRemovalError,
+  writeTextFileSync,
 } from "../../deno_ral/fs.ts";
 import { dirname, isAbsolute, join, relative } from "../../deno_ral/path.ts";
 import { info, warning } from "../../deno_ral/log.ts";
+import { env as runtimeEnv } from "../../deno_ral/env.ts";
 
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import { copyMinimal, copyTo } from "../../core/copy.ts";
 import * as ld from "../../core/lodash.ts";
@@ -147,7 +153,7 @@ const computeProjectRenderConfig = async (
   // file normaliation
   const normalizeFiles = (targetFiles: string[]) => {
     return targetFiles.map((file) => {
-      const target = isAbsolute(file) ? file : join(Deno.cwd(), file);
+      const target = isAbsolute(file) ? file : join(cwd(), file);
       if (!existsSync(target)) {
         throw new Error("Render target does not exist: " + file);
       }
@@ -321,9 +327,9 @@ export async function renderProject(
       ...prePostEnv,
     };
 
-    if (Deno.env.get("QUARTO_USE_FILE_FOR_PROJECT_INPUT_FILES")) {
-      Deno.writeTextFileSync(
-        Deno.env.get("QUARTO_USE_FILE_FOR_PROJECT_INPUT_FILES")!,
+    if (runtimeEnv.get("QUARTO_USE_FILE_FOR_PROJECT_INPUT_FILES")) {
+      writeTextFileSync(
+        runtimeEnv.get("QUARTO_USE_FILE_FOR_PROJECT_INPUT_FILES")!,
         filesToRender.join("\n"),
       );
     } else {
@@ -482,7 +488,7 @@ export async function renderProject(
         copyTo(srcDir, targetDir);
       } else {
         try {
-          Deno.renameSync(srcDir, targetDir);
+          renameSync(srcDir, targetDir);
         } catch (_e) {
           // if renaming failed, it could have happened
           // because src and target are in different file systems.
@@ -658,7 +664,7 @@ export async function renderProject(
         }
 
         if (libsIncremental) {
-          for (const lib of Deno.readDirSync(libDirFull)) {
+          for (const lib of readDirSync(libDirFull)) {
             if (lib.isDirectory) {
               const copyDir = join(libDir, lib.name);
               const srcDir = join(projDir, copyDir);
@@ -759,7 +765,7 @@ export async function renderProject(
       const destinationFiles = resourceFilesToCopy[srcPath];
       destinationFiles.forEach((destPath: string) => {
         if (existsSync(srcPath)) {
-          if (Deno.statSync(srcPath).isFile) {
+          if (statSync(srcPath).isFile) {
             copyResourceFile(context.dir, srcPath, destPath);
           }
         } else if (!existsSync(destPath)) {
@@ -841,9 +847,9 @@ export async function renderProject(
         ...prePostEnv,
       };
 
-      if (Deno.env.get("QUARTO_USE_FILE_FOR_PROJECT_OUTPUT_FILES")) {
-        Deno.writeTextFileSync(
-          Deno.env.get("QUARTO_USE_FILE_FOR_PROJECT_OUTPUT_FILES")!,
+      if (runtimeEnv.get("QUARTO_USE_FILE_FOR_PROJECT_OUTPUT_FILES")) {
+        writeTextFileSync(
+          runtimeEnv.get("QUARTO_USE_FILE_FOR_PROJECT_OUTPUT_FILES")!,
           outputFiles.map((outputFile) => relative(projDir, outputFile.file))
             .join("\n"),
         );
@@ -978,8 +984,8 @@ async function runScripts(
       },
     };
 
-    const input = Deno.env.get("QUARTO_USE_FILE_FOR_PROJECT_INPUT_FILES");
-    const output = Deno.env.get("QUARTO_USE_FILE_FOR_PROJECT_OUTPUT_FILES");
+    const input = runtimeEnv.get("QUARTO_USE_FILE_FOR_PROJECT_INPUT_FILES");
+    const output = runtimeEnv.get("QUARTO_USE_FILE_FOR_PROJECT_OUTPUT_FILES");
     if (input) {
       env["QUARTO_USE_FILE_FOR_PROJECT_INPUT_FILES"] = input;
     }

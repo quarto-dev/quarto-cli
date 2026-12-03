@@ -156,6 +156,7 @@ import {
   kManuscriptMecaBundle,
   kMarkdownHeadings,
   kMathjax,
+  kMathMethod,
   kMathml,
   kMergeIncludes,
   kMermaidFormat,
@@ -647,6 +648,7 @@ export interface PandocFlags {
   [kMathml]?: boolean;
   [kGladtex]?: boolean;
   [kWebtex]?: boolean;
+  [kMathMethod]?: { method: string; url?: string };
 }
 
 // the requested pdf engine, it's options, and the bib engine
@@ -788,6 +790,8 @@ export interface FormatLanguage {
 export interface FormatTemplateContext {
   template?: string;
   partials?: string[];
+  // Partial basenames that the format's own partials call and a user may override; accepted by validation, never staged.
+  acceptedPartials?: string[];
 }
 
 export interface FormatLink {

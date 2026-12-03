@@ -863,8 +863,6 @@ export type FormatLanguage = {
   "listing-page-minutes-compact"?: string;
   "listing-page-category-all"?: string;
   "listing-page-no-matches"?: string;
-  "listing-page-pagination"?: string;
-  "listing-page-number"?: string;
   "listing-page-words"?: string;
   "listing-page-filter"?: string;
   draft?: string;
@@ -1027,16 +1025,10 @@ If no `id` is provided for a listing, Quarto will synthesize one when rendering 
   include?: MaybeArrayOf<
     JsonObject
   > /* Items with matching field values will be included in the listing. */;
-  pagination?: {
-    "inner-window"?:
-      number /* The number of page links to show on each side of the current page (whole number, 1 or more). Applies only when the listing has more items than `page-size`. */;
-    "outer-window"?:
-      number /* The number of page links to show at the start and at the end of the pagination control (whole number, 0 or more). Applies only when the listing has more items than `page-size`. */;
-    "outer-window-left"?:
-      number /* The number of page links to show at the start of the pagination control, overriding `outer-window` for that side (whole number, 0 or more). Applies only when the listing has more items than `page-size`. */;
-    "outer-window-right"?:
-      number; /* The number of page links to show at the end of the pagination control, overriding `outer-window` for that side (whole number, 0 or more). Applies only when the listing has more items than `page-size`. */
-  };
+  rel?:
+    string /* Value for rel attribute. Multiple space-separated values are permitted.
+See <https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel>
+for details. */;
   sort?:
     | boolean
     | MaybeArrayOf<
@@ -1058,14 +1050,24 @@ Use `sort:false` to use the unsorted original order of items. */;
 - `table`: A table of items
 - `grid`: A grid of item cards
 - `custom`: A custom template, provided by the `template` field */;
-  template?: string; /* The path to a custom listing template. */
+  template?: string /* The path to a custom listing template. */;
+  target?: string; /* Value for target attribute.
+See <https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target>
+for details. */
 };
 
 export type WebsiteListingContentsObject = {
   author?: MaybeArrayOf<string>;
   date?: string;
+  rel?:
+    string /* Value for rel attribute. Multiple space-separated values are permitted.
+See <https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel>
+for details. */;
   subtitle?: string;
   title?: string;
+  target?: string; /* Value for target attribute.
+See <https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target>
+for details. */
 };
 
 export type CslDate = string | MaybeArrayOf<number> | {

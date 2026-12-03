@@ -13,6 +13,7 @@ import {
   InstallableTool,
   InstallContext,
   kUpdatePath,
+  RemotePackageInfo,
   ToolConfigurationState,
   ToolSummaryData,
 } from "./types.ts";
@@ -23,10 +24,19 @@ import { verapdfInstallable } from "./impl/verapdf.ts";
 import { downloadWithProgress } from "../core/download.ts";
 import { Confirm } from "cliffy/prompt/mod.ts";
 import { isWSL } from "../core/platform.ts";
-import { ensureDirSync, existsSync, safeRemoveSync } from "../deno_ral/fs.ts";
+import {
+  ensureDirSync,
+  existsSync,
+  lstat,
+  remove,
+  safeRemoveSync,
+  symlink,
+} from "../deno_ral/fs.ts";
 import { join } from "../deno_ral/path.ts";
 import { expandPath, suggestUserBinPaths } from "../core/path.ts";
 import { isWindows } from "../deno_ral/platform.ts";
+import { makeTempDirSync } from "../deno_ral/temp.ts";
+import { exit, writeStdoutSync } from "../deno_ral/process.ts";
 
 // The tools that are available to install
 const kInstallableTools: { [key: string]: InstallableTool } = {
@@ -92,7 +102,7 @@ export async function printToolInfo(name: string) {
     if (response.installed && tool.verifyConfiguration) {
       response["configuration"] = await tool.verifyConfiguration();
     }
-    Deno.stdout.writeSync(
+    writeStdoutSync(
       new TextEncoder().encode(JSON.stringify(response, null, 2) + "\n"),
     );
   }
@@ -119,7 +129,12 @@ export function checkToolRequirement(name: string) {
   }
 }
 
-export async function installTool(name: string, updatePath?: boolean) {
+// `latest` passes on a release the caller already looked up.
+export async function installTool(
+  name: string,
+  updatePath?: boolean,
+  latest?: RemotePackageInfo,
+) {
   name = name || "";
 
   // Deprecation: redirect chromium → chrome-headless-shell
@@ -136,7 +151,7 @@ export async function installTool(name: string, updatePath?: boolean) {
   if (tool) {
     if (checkToolRequirement(name)) {
       // Create a working directory for the installer to use
-      const workingDir = Deno.makeTempDirSync();
+      const workingDir = makeTempDirSync();
       try {
         // The context for the installers
         const context = installContext(workingDir, updatePath);
@@ -148,7 +163,7 @@ export async function installTool(name: string, updatePath?: boolean) {
         if (alreadyInstalled) {
           // Already installed, do nothing
           context.error(`Install canceled - ${name} is already installed.`);
-          Deno.exit(1);
+          exit(1);
         } else {
           // Prereqs for this platform
           const platformPrereqs = tool.prereqs.filter((prereq) =>
@@ -163,12 +178,12 @@ export async function installTool(name: string, updatePath?: boolean) {
                 ? await prereq.message(context)
                 : prereq.message;
               context.error(message);
-              Deno.exit(1);
+              exit(1);
             }
           }
 
           // Fetch the package information
-          const pkgInfo = await tool.preparePackage(context);
+          const pkgInfo = await tool.preparePackage(context, latest);
 
           // Do the install
           await tool.install(pkgInfo, context);
@@ -204,7 +219,7 @@ export async function uninstallTool(name: string, updatePath?: boolean) {
   if (tool) {
     const installed = await tool.installed();
     if (installed) {
-      const workingDir = Deno.makeTempDirSync();
+      const workingDir = makeTempDirSync();
       const context = installContext(workingDir, updatePath);
 
       // Emit initial message
@@ -227,12 +242,13 @@ export async function uninstallTool(name: string, updatePath?: boolean) {
   }
 }
 
-export async function updateTool(name: string) {
-  const summary = await toolSummary(name);
+// `known` passes on a summary the caller already looked up.
+export async function updateTool(name: string, known?: ToolSummaryData) {
+  const summary = known ?? await toolSummary(name);
   const tool = installableTool(name);
 
   if (tool && summary && summary.installed) {
-    const workingDir = Deno.makeTempDirSync();
+    const workingDir = makeTempDirSync();
     const context = installContext(workingDir);
     try {
       context.info(
@@ -240,7 +256,10 @@ export async function updateTool(name: string) {
       );
 
       // Fetch the package
-      const pkgInfo = await tool.preparePackage(context);
+      const pkgInfo = await tool.preparePackage(
+        context,
+        summary.latestRelease,
+      );
 
       context.info(`Removing ${summary.installedVersion}`);
 
@@ -335,7 +354,7 @@ const installContext = (
         installMessaging.error(
           error.message,
         );
-        Deno.exit(1);
+        exit(1);
       }
     },
     workingDir,
@@ -381,10 +400,10 @@ export async function createToolSymlink(
     try {
       // Remove existing symlink if present
       if (existsSync(symlinkPath)) {
-        await Deno.remove(symlinkPath);
+        await remove(symlinkPath);
       }
       // Create new symlink
-      await Deno.symlink(binaryPath, symlinkPath);
+      await symlink(binaryPath, symlinkPath);
       return true;
     } catch {
       // Try next path
@@ -410,9 +429,9 @@ export async function removeToolSymlink(symlinkName: string): Promise<void> {
   for (const binPath of binPaths) {
     const symlinkPath = join(expandPath(binPath), symlinkName);
     try {
-      const stat = await Deno.lstat(symlinkPath);
+      const stat = await lstat(symlinkPath);
       if (stat.isSymlink) {
-        await Deno.remove(symlinkPath);
+        await remove(symlinkPath);
       }
     } catch {
       // Symlink doesn't exist, continue

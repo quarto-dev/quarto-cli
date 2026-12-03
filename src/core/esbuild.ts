@@ -4,12 +4,14 @@
  * Copyright (C) 2021-2022 Posit Software, PBC
  */
 
-import { assert } from "testing/asserts";
+import { assert } from "./lib/error.ts";
 import { execProcess } from "./process.ts";
 import { architectureToolsPath } from "./resources.ts";
 import { TempContext } from "./temp-types.ts";
 import { createTempContext } from "./temp.ts";
 import { nullDevice } from "./platform.ts";
+import { readTextFileSync } from "../deno_ral/fs.ts";
+import { env } from "../deno_ral/env.ts";
 
 type ESBuildAnalysisImport = {
   path: string;
@@ -53,7 +55,7 @@ export async function esbuildAnalyze(
       workingDir,
     );
     const result = JSON.parse(
-      Deno.readTextFileSync(tempName),
+      readTextFileSync(tempName),
     ) as ESBuildAnalysis;
     assert(Object.entries(result.outputs).length === 1);
     result.outputs = {
@@ -88,7 +90,7 @@ export async function esbuildCommand(
   input: string,
   workingDir: string,
 ) {
-  const cmd = Deno.env.get("QUARTO_ESBUILD") ||
+  const cmd = env.get("QUARTO_ESBUILD") ||
     architectureToolsPath("esbuild");
   const result = await execProcess(
     {

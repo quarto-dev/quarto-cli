@@ -3,7 +3,7 @@
  *
  * Copyright (C) 2021-2022 Posit Software, PBC
  */
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 import { Confirm, prompt, Select } from "cliffy/prompt/mod.ts";
 import { Table } from "cliffy/table/mod.ts";
 import { info, warning } from "../deno_ral/log.ts";
@@ -179,7 +179,7 @@ export async function updateOrInstallTool(
       return afterConfirm(
         `${tool} is not installed. Do you want to install it now?`,
         () => {
-          return installTool(tool, updatePath);
+          return installTool(tool, updatePath, summary?.latestRelease);
         },
         prompt,
       );
@@ -194,7 +194,7 @@ export async function updateOrInstallTool(
         return afterConfirm(
           `Do you want to update ${tool} from ${summary.installedVersion} to ${summary.latestRelease.version}?`,
           () => {
-            return updateTool(tool);
+            return updateTool(tool, summary);
           },
           prompt,
         );
@@ -208,13 +208,13 @@ export async function updateOrInstallTool(
         return afterConfirm(
           `${tool} is already installed. Do you want to update to ${summary.latestRelease.version}?`,
           () => {
-            return updateTool(tool);
+            return updateTool(tool, summary);
           },
           prompt,
         );
       }
     } else {
-      return installTool(tool, updatePath);
+      return installTool(tool, updatePath, summary?.latestRelease);
     }
   }
 }

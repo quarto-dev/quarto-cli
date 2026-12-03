@@ -720,6 +720,30 @@ test.describe('Axe — code line-number anchors have accessible names (#14655)',
   });
 });
 
+test.describe('Axe — TOC sidebar link lists meet target-size (#15401)', () => {
+  test('html — Other Formats, Other Links and Code Links are not reported for target-size', async ({ page }) => {
+    const messages = await collectConsoleLogs(page);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto('/html/axe-toc-sidebar-links.html', { waitUntil: 'networkidle' });
+    await waitForAxeCompletion(page);
+
+    // Each list must show two adjacent links: axe skips hidden elements, so a
+    // missing, hidden or single-link list can't pass the check.
+    for (const list of ['.quarto-alternate-formats', '.quarto-other-links', '.quarto-code-links']) {
+      const links = page.locator(`.sidebar ${list} ul li a`);
+      await expect(links).toHaveCount(2);
+      for (const link of await links.all()) {
+        await expect(link).toBeVisible();
+      }
+    }
+
+    const result = findAxeJsonResult(messages);
+    expect(result).toBeDefined();
+    const ids = result!.violations.map(v => v.id);
+    expect(ids, 'expected "target-size" not to be reported').not.toContain('target-size');
+  });
+});
+
 test.describe('Axe — standard and best-practice scoping (#14607)', () => {
   // The fixtures share the same body — an image-alt violation (WCAG 2.0 A),
   // a color-contrast violation (WCAG 2.0 AA), and a heading-order violation

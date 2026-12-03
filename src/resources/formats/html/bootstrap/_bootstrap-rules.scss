@@ -1388,6 +1388,9 @@ figure .quarto-notebook-link {
 .sidebar .quarto-alternate-notebooks ul li a,
 .sidebar .quarto-alternate-formats ul li a,
 .sidebar nav[role="doc-toc"] > ul li a {
+  // Block, like the TOC's .nav-link: vertical padding on an inline link does
+  // not push the next line down, so the click targets overlapped (#15401).
+  display: block;
   line-height: 1.1rem;
   padding-bottom: 0.2rem;
   padding-top: 0.2rem;

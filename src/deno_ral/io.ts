@@ -1,5 +1,5 @@
 /*
- * encoding.ts
+ * io.ts
  *
  * Copyright (C) 2020-2024 Posit Software, PBC
  */

@@ -6,7 +6,7 @@
  * Copyright (C) 2021-2022 Posit Software, PBC
  */
 
-import { existsSync } from "../../deno_ral/fs.ts";
+import { existsSync, readTextFileSync } from "../../deno_ral/fs.ts";
 import { asMappedString } from "../mapped-text.ts";
 import { Schema } from "../lib/yaml-schema/types.ts";
 import { relative } from "../../deno_ral/path.ts";
@@ -15,6 +15,7 @@ import {
   readAndValidateYamlFromMappedString,
   ValidationError,
 } from "../lib/yaml-schema/validated-yaml.ts";
+import { cwd } from "../../deno_ral/process.ts";
 
 export { ValidationError } from "../lib/yaml-schema/validated-yaml.ts";
 
@@ -30,10 +31,10 @@ export async function readAndValidateYamlFromFile(
 
   let shortFileName = file;
   if (shortFileName.startsWith("/")) {
-    shortFileName = relative(Deno.cwd(), shortFileName);
+    shortFileName = relative(cwd(), shortFileName);
   }
 
-  let fileContents = Deno.readTextFileSync(file).trimEnd();
+  let fileContents = readTextFileSync(file).trimEnd();
   if ((fileContents.trim().length === 0) && defaultContents) {
     fileContents = defaultContents;
   }

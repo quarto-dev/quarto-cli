@@ -49,6 +49,9 @@ code-tools-hide-all-code: "Slėpti visą kodą"
 code-tools-view-source: "Rodyti pirminį kodą"
 code-tools-source-code: "Pirminis kodas"
 
+tools-share: "Bendrinti"
+tools-download: "Atsisiųsti"
+
 code-line: "Eilutė"
 code-lines: "Eilutės"
 
@@ -60,6 +63,8 @@ repo-action-links-source: "Rodyti pirminį dokumentą/kodą"
 repo-action-links-issue: "Pranešti apie problemą"
 
 back-to-top: "Grįžti į viršų"
+
+skip-to-content: "Pereiti prie pagrindinio turinio"
 
 search-no-results-text: "Nėra rezultatų"
 search-matching-documents-text: "atitinkančių dokumentų"
@@ -94,6 +99,12 @@ navigation-breadcrumbs-label: "Kelias"         # gnome gtk lt; LibreOffice has '
 # for translators: keep the word that says the region scrolls.
 scrollable-code-label: "Slenkamas kodas"      # firefox devtools + code-summary — assembled, needs review
 scrollable-output-label: "Slenkama išvestis"  # firefox devtools + libreoffice dbaccess — assembled, needs review
+
+link-external-newwindow-label: "(atsidaro naujame skirtuke)"
+
+announcement-dismiss-label: "Uždaryti pranešimą"
+
+revealjs-menu-button-label: "Skaidrių meniu"
 
 crossref-fig-title: "Paveikslas"
 crossref-tbl-title: "Lentelė"

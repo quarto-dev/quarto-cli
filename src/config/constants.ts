@@ -4,6 +4,7 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 
+import { env } from "../deno_ral/env.ts";
 export const kMetadataFormat = "format";
 
 export const kDisplayName = "display-name";
@@ -91,7 +92,7 @@ export const kPdfStandardApplied = "pdf-standard-applied";
 
 /** Read QUARTO_PDF_STANDARD env var as a fallback for pdf-standard option. */
 export function pdfStandardEnv(): string[] | undefined {
-  const val = Deno.env.get("QUARTO_PDF_STANDARD");
+  const val = env.get("QUARTO_PDF_STANDARD");
   if (val) {
     return val.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
   }
@@ -108,6 +109,7 @@ export const kFigEnv = "fig-env";
 export const kFigPos = "fig-pos";
 export const kCodeFold = "code-fold";
 export const kCodeLineNumbers = "code-line-numbers";
+export const kCodeLineFragmentIndices = "code-line-fragment-indices";
 export const kCodeOverflow = "code-overflow";
 export const kCodeLink = "code-link";
 export const kCodeTools = "code-tools";
@@ -612,6 +614,7 @@ export const kKatex = "katex";
 export const kMathml = "mathml";
 export const kGladtex = "gladtex";
 export const kWebtex = "webtex";
+export const kMathMethod = "math-method";
 
 // metadata fields
 export const kQuartoInternal = "quarto-internal";

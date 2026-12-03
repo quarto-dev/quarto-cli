@@ -17,6 +17,8 @@ import { FAILSAFE_SCHEMA, loadAll, Type } from "yaml";
 
 import { execProcess } from "./process.ts";
 import { pandocBinaryPath } from "./resources.ts";
+import { readTextFileSync } from "../deno_ral/fs.ts";
+import { cwd } from "../deno_ral/process.ts";
 
 // Keeps every scalar as written and, like pandoc, accepts any tag (!!int,
 // !custom, ...) by keeping the untagged value
@@ -100,7 +102,7 @@ export async function renderToCSLJSON(
     const biblioPath = join(dir, biblio);
     const absBiblioPath = isAbsolute(biblioPath)
       ? biblioPath
-      : join(Deno.cwd(), biblioPath);
+      : join(cwd(), biblioPath);
     const ext = extname(biblioPath).toLowerCase();
     const cmd = [pandocBinaryPath()];
     let stdin: string | undefined;
@@ -111,8 +113,9 @@ export async function renderToCSLJSON(
       // Pandoc has no reader for a YAML bibliography: read as markdown, it
       // only works when wrapped in --- delimiters. Like --bibliography, use
       // the first YAML document, either a references: map or a bare array.
-      // json: true lets a duplicate key win last, as pandoc does.
-      const firstDoc = loadAll(Deno.readTextFileSync(absBiblioPath), null, {
+      // json: true lets a duplicate key win last instead of throwing here;
+      // pandoc itself rejects duplicate keys when it reads the bibliography.
+      const firstDoc = loadAll(readTextFileSync(absBiblioPath), null, {
         schema: kBibliographyYamlSchema,
         json: true,
       })?.[0];

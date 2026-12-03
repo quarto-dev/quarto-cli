@@ -7461,6 +7461,31 @@ try {
             }
           },
           {
+            name: "code-line-fragment-indices",
+            tags: {
+              formats: [
+                "revealjs"
+              ]
+            },
+            schema: {
+              anyOf: [
+                {
+                  string: {
+                    pattern: "^\\s*\\d+\\s*(,\\s*\\d+\\s*)*$"
+                  }
+                },
+                {
+                  maybeArrayOf: "number"
+                }
+              ],
+              errorDescription: "be a non-negative integer, a list of them, or a comma-separated string of them, such as `1,2`"
+            },
+            description: {
+              short: "Fragment index of each step of stepped code-line-numbers highlighting (Reveal.js only).",
+              long: 'Fragment index of each step of stepped `code-line-numbers` highlighting\n(Reveal.js only).\n\nGive one index for each step after the first, as a comma-separated list\nof non-negative integers, a YAML list, or a single number.\nThe indices must be strictly increasing.\nEach value places its highlight step among the other fragments of the\nslide, in the same way as `fragment-index` on any other fragment.\nA lower value shows earlier.\nFor example, `code-line-numbers: "|1|2"` with\n`code-line-fragment-indices: "1,2"` shows line 1 at fragment index 1 and\nline 2 at fragment index 2.\n\nThe first step is the code block itself and is not a fragment.\nStart `code-line-numbers` with `|` to give the first highlight its own\nindex.\n\nThe number of indices must equal the number of steps minus one.\nIf it does not, or if the indices are not strictly increasing,\nthe list is ignored, a warning is printed, and the steps use\nthe default order.\n'
+            }
+          },
+          {
             name: "lst-label",
             schema: "string",
             description: "Unique label for code listing (used in cross references)"
@@ -7976,6 +8001,17 @@ try {
         "schema/cell-pagelayout.yml": [
           {
             name: "column",
+            tags: {
+              contexts: [
+                "document-layout"
+              ],
+              formats: [
+                "$html-doc",
+                "latex",
+                "pdf",
+                "typst"
+              ]
+            },
             schema: {
               ref: "page-column"
             },
@@ -7986,6 +8022,18 @@ try {
           },
           {
             name: "fig-column",
+            tags: {
+              contexts: [
+                "document-layout",
+                "document-figures"
+              ],
+              formats: [
+                "$html-doc",
+                "latex",
+                "pdf",
+                "typst"
+              ]
+            },
             schema: {
               ref: "page-column"
             },
@@ -7996,6 +8044,18 @@ try {
           },
           {
             name: "tbl-column",
+            tags: {
+              contexts: [
+                "document-layout",
+                "document-tables"
+              ],
+              formats: [
+                "$html-doc",
+                "latex",
+                "pdf",
+                "typst"
+              ]
+            },
             schema: {
               ref: "page-column"
             },
@@ -8017,10 +8077,33 @@ try {
               ]
             },
             schema: {
-              enum: [
-                "top",
-                "bottom",
-                "margin"
+              anyOf: [
+                {
+                  enum: [
+                    "top",
+                    "bottom",
+                    "margin"
+                  ],
+                  completions: [
+                    "top",
+                    "bottom"
+                  ]
+                },
+                {
+                  enum: {
+                    values: [
+                      "margin"
+                    ],
+                    tags: {
+                      formats: [
+                        "$html-doc",
+                        "latex",
+                        "pdf",
+                        "typst"
+                      ]
+                    }
+                  }
+                }
               ]
             },
             default: "bottom",
@@ -8040,10 +8123,33 @@ try {
               ]
             },
             schema: {
-              enum: [
-                "top",
-                "bottom",
-                "margin"
+              anyOf: [
+                {
+                  enum: [
+                    "top",
+                    "bottom",
+                    "margin"
+                  ],
+                  completions: [
+                    "top",
+                    "bottom"
+                  ]
+                },
+                {
+                  enum: {
+                    values: [
+                      "margin"
+                    ],
+                    tags: {
+                      formats: [
+                        "$html-doc",
+                        "latex",
+                        "pdf",
+                        "typst"
+                      ]
+                    }
+                  }
+                }
               ]
             },
             default: "bottom",
@@ -8063,10 +8169,33 @@ try {
               ]
             },
             schema: {
-              enum: [
-                "top",
-                "bottom",
-                "margin"
+              anyOf: [
+                {
+                  enum: [
+                    "top",
+                    "bottom",
+                    "margin"
+                  ],
+                  completions: [
+                    "top",
+                    "bottom"
+                  ]
+                },
+                {
+                  enum: {
+                    values: [
+                      "margin"
+                    ],
+                    tags: {
+                      formats: [
+                        "$html-doc",
+                        "latex",
+                        "pdf",
+                        "typst"
+                      ]
+                    }
+                  }
+                }
               ]
             },
             default: "top",
@@ -10605,8 +10734,6 @@ try {
                 "listing-page-minutes-compact": "string",
                 "listing-page-category-all": "string",
                 "listing-page-no-matches": "string",
-                "listing-page-pagination": "string",
-                "listing-page-number": "string",
                 "listing-page-words": "string",
                 "listing-page-filter": "string",
                 draft: "string"
@@ -10789,35 +10916,6 @@ try {
                   description: {
                     short: "Display item categories from this listing in the margin of the page.",
                     long: "Display item categories from this listing in the margin of the page.\n\n  - `numbered`: Category list with number of items\n  - `unnumbered`: Category list\n  - `cloud`: Word cloud style categories\n"
-                  }
-                },
-                pagination: {
-                  object: {
-                    closed: true,
-                    properties: {
-                      "inner-window": {
-                        number: {
-                          description: "The number of page links to show on each side of the current page (whole number, 1 or more). Applies only when the listing has more items than `page-size`.",
-                          default: 2
-                        }
-                      },
-                      "outer-window": {
-                        number: {
-                          description: "The number of page links to show at the start and at the end of the pagination control (whole number, 0 or more). Applies only when the listing has more items than `page-size`.",
-                          default: 0
-                        }
-                      },
-                      "outer-window-left": {
-                        number: {
-                          description: "The number of page links to show at the start of the pagination control, overriding `outer-window` for that side (whole number, 0 or more). Applies only when the listing has more items than `page-size`."
-                        }
-                      },
-                      "outer-window-right": {
-                        number: {
-                          description: "The number of page links to show at the end of the pagination control, overriding `outer-window` for that side (whole number, 0 or more). Applies only when the listing has more items than `page-size`."
-                        }
-                      }
-                    }
                   }
                 },
                 feed: {
@@ -11034,6 +11132,16 @@ try {
                 exclude: {
                   maybeArrayOf: "object",
                   description: "Items with matching field values will be excluded from the listing."
+                },
+                rel: {
+                  string: {
+                    description: "Value for rel attribute. Multiple space-separated values are permitted.\nSee <https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel>\nfor details.\n"
+                  }
+                },
+                target: {
+                  string: {
+                    description: "Value for target attribute.\nSee <https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target>\nfor details.\n"
+                  }
                 }
               }
             }
@@ -11047,7 +11155,17 @@ try {
                 },
                 date: "string",
                 title: "string",
-                subtitle: "string"
+                subtitle: "string",
+                rel: {
+                  string: {
+                    description: "Value for rel attribute. Multiple space-separated values are permitted.\nSee <https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel>\nfor details.\n"
+                  }
+                },
+                target: {
+                  string: {
+                    description: "Value for target attribute.\nSee <https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target>\nfor details.\n"
+                  }
+                }
               }
             }
           },
@@ -22080,6 +22198,7 @@ try {
           "epub2",
           "epub3",
           "fb2",
+          "fodt",
           "gfm",
           "haddock",
           "html",
@@ -22118,6 +22237,7 @@ try {
           "s5",
           "slideous",
           "slidy",
+          "t2t",
           "tei",
           "texinfo",
           "textile",
@@ -22735,10 +22855,6 @@ try {
             short: "Display item categories from this listing in the margin of the\npage.",
             long: "Display item categories from this listing in the margin of the\npage."
           },
-          "The number of page links to show on each side of the current page\n(whole number, 1 or more). Applies only when the listing has more items\nthan <code>page-size</code>.",
-          "The number of page links to show at the start and at the end of the\npagination control (whole number, 0 or more). Applies only when the\nlisting has more items than <code>page-size</code>.",
-          "The number of page links to show at the start of the pagination\ncontrol, overriding <code>outer-window</code> for that side (whole\nnumber, 0 or more). Applies only when the listing has more items than\n<code>page-size</code>.",
-          "The number of page links to show at the end of the pagination\ncontrol, overriding <code>outer-window</code> for that side (whole\nnumber, 0 or more). Applies only when the listing has more items than\n<code>page-size</code>.",
           "Enables an RSS feed for the listing.",
           "The number of items to include in your feed. Defaults to 20.",
           {
@@ -22826,6 +22942,10 @@ try {
           },
           "Items with matching field values will be included in the listing.",
           "Items with matching field values will be excluded from the\nlisting.",
+          'Value for rel attribute. Multiple space-separated values are\npermitted. See <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel" class="uri">https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel</a>\nfor details.',
+          'Value for target attribute. See <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target" class="uri">https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target</a>\nfor details.',
+          'Value for rel attribute. Multiple space-separated values are\npermitted. See <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel" class="uri">https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel</a>\nfor details.',
+          'Value for target attribute. See <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target" class="uri">https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target</a>\nfor details.',
           "The year",
           "The month",
           "The day",
@@ -23566,6 +23686,10 @@ try {
           {
             short: "Include line numbers in code block output (<code>true</code> or\n<code>false</code>)",
             long: "Include line numbers in code block output (<code>true</code> or\n<code>false</code>).\nFor revealjs output only, you can also specify a string to highlight\nspecific lines (and/or animate between sets of highlighted lines)."
+          },
+          {
+            short: "Fragment index of each step of stepped code-line-numbers highlighting\n(Reveal.js only).",
+            long: 'Fragment index of each step of stepped <code>code-line-numbers</code>\nhighlighting (Reveal.js only).\nGive one index for each step after the first, as a comma-separated\nlist of non-negative integers, a YAML list, or a single number. The\nindices must be strictly increasing. Each value places its highlight\nstep among the other fragments of the slide, in the same way as\n<code>fragment-index</code> on any other fragment. A lower value shows\nearlier. For example, <code>code-line-numbers: "|1|2"</code> with\n<code>code-line-fragment-indices: "1,2"</code> shows line 1 at fragment\nindex 1 and line 2 at fragment index 2.\nThe first step is the code block itself and is not a fragment. Start\n<code>code-line-numbers</code> with <code>|</code> to give the first\nhighlight its own index.\nThe number of indices must equal the number of steps minus one. If it\ndoes not, or if the indices are not strictly increasing, the list is\nignored, a warning is printed, and the steps use the default order.'
           },
           "Unique label for code listing (used in cross references)",
           "Caption for code listing",
@@ -25860,12 +25984,12 @@ try {
           mermaid: "%%"
         },
         "handlers/mermaid/schema.yml": {
-          _internalId: 221314,
+          _internalId: 229192,
           type: "object",
           description: "be an object",
           properties: {
             "mermaid-format": {
-              _internalId: 221306,
+              _internalId: 229184,
               type: "enum",
               enum: [
                 "png",
@@ -25881,7 +26005,7 @@ try {
               exhaustiveCompletions: true
             },
             theme: {
-              _internalId: 221313,
+              _internalId: 229191,
               type: "anyOf",
               anyOf: [
                 {

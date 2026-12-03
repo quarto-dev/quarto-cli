@@ -1,0 +1,22 @@
+---
+title: "Title"
+title-block-style: none
+format:
+  html:
+    template-partials:
+      - unknown-partial.html
+_quarto:
+  tests:
+    html:
+      shouldError: default
+      printsMessage:
+        level: ERROR
+        regex: 'only supports the following partials'
+---
+
+Text.
+
+Characterization test: a `template-partials` list with no name the template can
+call must still be rejected. With `title-block-style: none` nothing is
+injected, so `unknown-partial.html` is the only entry and the validation
+rejects it, before and after the fix for #15430.

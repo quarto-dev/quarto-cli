@@ -28,6 +28,8 @@ const run = async (args: string[], quiet = true) => {
     return output;
   }
   console.error("Command failed");
+  // tsc reports type errors on stdout, so print both streams.
+  console.log(new TextDecoder().decode(output.stdout));
   console.log(new TextDecoder().decode(output.stderr));
   Deno.exit(output.code);
 };
@@ -61,6 +63,8 @@ if (!build) {
 
 console.log("Building quarto-preview.js");
 console.log("Installing...");
-await run(["install"], false);
+// `npm ci` reinstalls node_modules from the lockfile; `npm install` would
+// keep a partly extracted package from an interrupted install.
+await run(["ci"], false);
 console.log("Building...");
 await run(["run", "build"], false);

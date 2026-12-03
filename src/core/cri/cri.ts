@@ -6,7 +6,7 @@
  * Copyright (c) 2022 Posit Software, PBC.
  */
 
-import { decodeBase64 as decode } from "encoding/base64";
+import { decodeBase64 as decode } from "../../deno_ral/encoding.ts";
 import cdp from "./deno-cri/index.js";
 import { connectCdp, launchChrome } from "./launch.ts";
 import { Semaphore } from "../lib/semaphore.ts";

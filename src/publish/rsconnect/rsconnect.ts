@@ -4,7 +4,7 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 import { info } from "../../deno_ral/log.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import { Input } from "cliffy/prompt/input.ts";
 import { Secret } from "cliffy/prompt/secret.ts";
@@ -30,6 +30,8 @@ import { completeMessage, withSpinner } from "../../core/console.ts";
 import { randomHex } from "../../core/random.ts";
 import { RenderFlags } from "../../command/render/types.ts";
 import { createBundle } from "../common/bundle.ts";
+import { readFileSync } from "../../deno_ral/fs.ts";
+import { env } from "../../deno_ral/env.ts";
 
 export const kRSConnect = "connect";
 const kRSConnectDescription = "Posit Connect";
@@ -61,8 +63,8 @@ function accountTokens() {
   const accounts: AccountToken[] = [];
 
   // check for environment variable
-  const server = Deno.env.get(kRSConnectServerVar);
-  const apiKey = Deno.env.get(kRSConnectAuthTokenVar);
+  const server = env.get(kRSConnectServerVar);
+  const apiKey = env.get(kRSConnectAuthTokenVar);
   if (server && apiKey) {
     accounts.push({
       type: AccountTokenType.Environment,
@@ -265,7 +267,7 @@ async function publish(
         publishFiles,
         tempContext,
       );
-      const bundleBytes = Deno.readFileSync(bundlePath);
+      const bundleBytes = readFileSync(bundlePath);
       const bundleBlob = new Blob([bundleBytes.buffer]);
       const bundle = await client.uploadBundle(target!.id, bundleBlob);
       task = await client.deployBundle(bundle);

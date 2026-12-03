@@ -5,7 +5,7 @@
  */
 import { join } from "../../deno_ral/path.ts";
 
-import { Document, Element, NodeType } from "../../core/deno-dom.ts";
+import { Document, Element, Node, NodeType } from "../../core/deno-dom.ts";
 import {
   kBrandMode,
   kCodeLineNumbers,
@@ -82,6 +82,7 @@ import { titleSlidePartial } from "./format-reveal-title.ts";
 import { registerWriterFormatHandler } from "../format-handlers.ts";
 import { pandocNativeStr } from "../../core/pandoc/codegen.ts";
 import { resolveInputRelativeLogo } from "../../core/brand/brand.ts";
+import { writeTextFileSync } from "../../deno_ral/fs.ts";
 
 export function revealResolveFormat(format: Format) {
   format.metadata = revealMetadataFilter(format.metadata);
@@ -173,7 +174,7 @@ export function revealjsFormat() {
           formatResourcePath("revealjs", "styles.html"),
           { [kScrollable]: format.metadata[kScrollable] },
         );
-        Deno.writeTextFileSync(stylesFile, styles);
+        writeTextFileSync(stylesFile, styles);
 
         // specify controlsAuto if there is no boolean 'controls'
         const metadataOverride: Metadata = {};
@@ -1071,6 +1072,7 @@ function applyStretch(doc: Document, autoStretch: boolean) {
           // Figure environment ? Get caption, id and alignment
           const quartoFig = slideEl.querySelector("div.quarto-figure");
           const caption = doc.createElement("p");
+          let captionBefore = false;
           if (quartoFig) {
             // Get alignment
             const align = quartoFig.className.match(
@@ -1085,6 +1087,9 @@ function applyStretch(doc: Document, autoStretch: boolean) {
             if (figCaption) {
               caption.classList.add("caption");
               caption.innerHTML = figCaption.innerHTML;
+              captionBefore =
+                (figCaption.compareDocumentPosition(imageEl) &
+                  Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
             }
           }
 
@@ -1096,11 +1101,11 @@ function applyStretch(doc: Document, autoStretch: boolean) {
           // insert at target position
           slideEl.insertBefore(image, nextEl);
 
-          // If there was a caption processed add it after
+          // If there was a caption processed, keep it on its side of the image
           if (caption.classList.contains("caption")) {
             slideEl.insertBefore(
               caption,
-              imageEl.nextElementSibling,
+              captionBefore ? imageEl : imageEl.nextElementSibling,
             );
           }
           // Remove container if still there

@@ -1,4 +1,5 @@
 *_files/
 *.html
+*.docx
 /.quarto/
 **/*.quarto_ipynb

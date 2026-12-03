@@ -11,6 +11,7 @@ import { extensionFilesFromDirs } from "../../extension/extension.ts";
 import { projectFormatOutputDir } from "../project-shared.ts";
 import { kProjectType, ProjectContext } from "../types.ts";
 import { projectType } from "../types/project-types.ts";
+import { readTextFileSync, statSync } from "../../deno_ral/fs.ts";
 
 export class ServeRenderManager {
   public fileRequiresReRender(
@@ -37,9 +38,16 @@ export class ServeRenderManager {
 
   public submitRender(render: () => Promise<RenderResult>) {
     return HttpDevServerRenderMonitor.trackInFlight(
-      this.renderQueue_.enqueue(render),
+      this.renderQueue_.enqueue(render) as Promise<RenderResult>,
       (result) => !result.error,
     );
+  }
+
+  // Queue a non-render task (e.g. a project context refresh) on the render
+  // queue so it cannot overlap an in-flight render. Never call this from
+  // inside a queued task: PromiseQueue deadlocks on nested submission.
+  public submit<T>(task: () => Promise<T>): Promise<T> {
+    return this.renderQueue_.enqueue(task) as Promise<T>;
   }
 
   public isRendering() {
@@ -104,7 +112,7 @@ export class ServeRenderManager {
       ...(project.files.resources || []),
     ].reduce((hash, file) => {
       try {
-        return hash + Deno.statSync(file).mtime?.toUTCString();
+        return hash + statSync(file).mtime?.toUTCString();
       } catch {
         return hash;
       }
@@ -114,16 +122,16 @@ export class ServeRenderManager {
     // robust file modification time in that case. non-html
     // content also shouldn't be read with readTextFileSync
     if (isJupyterNotebook(inputFile) || !isHtmlContent(file)) {
-      return String(Deno.statSync(file).mtime) +
-        String(Deno.statSync(inputFile).mtime) +
+      return String(statSync(file).mtime) +
+        String(statSync(inputFile).mtime) +
         resourceHash;
     } else {
-      return md5HashSync(Deno.readTextFileSync(file)) +
-        md5HashSync(Deno.readTextFileSync(inputFile)) +
+      return md5HashSync(readTextFileSync(file)) +
+        md5HashSync(readTextFileSync(inputFile)) +
         resourceHash;
     }
   }
 
   private fileRenders_ = new Map<string, string>();
-  private renderQueue_ = new PromiseQueue<RenderResult>();
+  private renderQueue_ = new PromiseQueue<unknown>();
 }
