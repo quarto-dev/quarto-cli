@@ -64,7 +64,7 @@ All changes included in 1.12:
 - ([#7378](https://github.com/quarto-dev/quarto-cli/issues/7378)): Add `code-line-fragment-indices` to set the fragment index of each step of stepped `code-line-numbers` highlighting. (author: @mcanouil)
 - ([#8938](https://github.com/quarto-dev/quarto-cli/issues/8938)): Fix figure captions placed below the image when `fig-cap-location: top` is set and the image is auto-stretched to fill the slide.
 - ([#15451](https://github.com/quarto-dev/quarto-cli/issues/15451)): Fix document options not reaching a Reveal.js plugin whose `config` key is already in kebab case, such as `revealjs-myplugin`.
-- ([#XXXXX](https://github.com/quarto-dev/quarto-cli/pull/XXXXX)): Add support for `theme: {light: ..., dark: ...}` and `respect-user-color-scheme` in `revealjs`. The deck includes both themes, and readers switch between them with **Toggle dark mode** in the slide menu's tools. (author: @vocaro)
+- ([#XXXXX](https://github.com/quarto-dev/quarto-cli/pull/XXXXX)): Add support for `theme: {light: ..., dark: ...}` and `respect-user-color-scheme` in `revealjs`. The deck includes both themes, and readers choose between them in the slide menu's tools. (author: @vocaro)
 
 ### `typst`
 

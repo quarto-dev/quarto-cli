@@ -21,7 +21,7 @@ _quarto:
           - 'div.cell div.dark-content'
         - []
       ensureFileRegexMatches:
-        - ['matchMedia\("\(prefers-color-scheme: dark\)"\)', 'toggleColorScheme']
+        - ['matchMedia\("\(prefers-color-scheme: dark\)"\)', 'data-color-scheme=\\?"auto']
         # pandoc's inline highlighting styles would apply in both modes
         - ['code span\.kw \{ color']
 ---

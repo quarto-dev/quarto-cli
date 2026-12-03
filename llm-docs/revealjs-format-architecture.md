@@ -169,7 +169,7 @@ A deck with `theme: {light: ..., dark: ...}` ships both themes and switches betw
 
 - `revealTheme()` compiles each theme completely and passes the second file to `template.html` as `quarto-color-scheme`. `resolveSassBundles()` adds highlighting styles for both modes and turns off Pandoc's inline ones.
 - The links have the classes that `html` uses (`quarto-color-scheme`, `quarto-color-alternate`), but the modes are exclusive instead of layered: `media="not all"` turns a link off. Both files are always loaded.
-- `color-scheme.html` switches the links and the body class. It uses the storage key and values of `html` pages, and defines `window.quartoToggleColorScheme`, which the axe scanner looks for.
+- `color-scheme.html` switches the links and the body class. It uses the storage key and values of `html` pages (no value means auto), marks the current choice in the slide menu, and defines `window.quartoToggleColorScheme`, which the axe scanner looks for.
 - Filters get `brand-mode: both`, so cell renderings and logos of both modes are kept as `.light-content` and `.dark-content`.
 
 `format.metadata.theme` is replaced with the compiled file name once the format extras are merged, so call `revealDarkMode()` before that.

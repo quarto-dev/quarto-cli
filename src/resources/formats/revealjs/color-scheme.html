@@ -12,11 +12,11 @@
     const defaultAlternate = () => <%= darkModeDefault %>;
     <% } %>
 
-    // used when storage isn't available
+    // only used when storage isn't available
     let localChoice = null;
     const readChoice = () => {
       try {
-        return window.localStorage.getItem(storageKey) ?? localChoice;
+        return window.localStorage.getItem(storageKey);
       } catch {
         return localChoice;
       }
@@ -24,7 +24,11 @@
     const writeChoice = (value) => {
       localChoice = value;
       try {
-        window.localStorage.setItem(storageKey, value);
+        if (value === null) {
+          window.localStorage.removeItem(storageKey);
+        } else {
+          window.localStorage.setItem(storageKey, value);
+        }
       } catch {
         // the choice still holds while the deck is open
       }
@@ -50,14 +54,45 @@
       }
     };
 
+    // "auto" is only offered for decks that follow the preference of the browser
+    const setScheme = (scheme) => {
+      writeChoice(
+        scheme === "auto" ? null : scheme === "dark" ? "alternate" : "default"
+      );
+      update();
+    };
+    window.quartoSetColorScheme = setScheme;
+
+    // mark the current choice in the slide menu
+    const updateMenu = () => {
+      const current = <% if (respectUserColorScheme) { %>readChoice() === null ? "auto" : <% } %>isAlternate() ? "dark" : "light";
+      const items = window.document.querySelectorAll(".slide-menu [data-color-scheme]");
+      for (const item of items) {
+        const selected = item.getAttribute("data-color-scheme") === current;
+        item.setAttribute("aria-pressed", selected ? "true" : "false");
+      }
+    };
+    // (also runs when the menu is built later, with delay-init)
+    new MutationObserver((records, observer) => {
+      const menuAdded = records.some((record) =>
+        Array.from(record.addedNodes).some((node) =>
+          node.nodeType === 1 && node.querySelector("[data-color-scheme]")
+        )
+      );
+      if (menuAdded) {
+        observer.disconnect();
+        updateMenu();
+      }
+    }).observe(window.document.body, { childList: true, subtree: true });
+
     // The axe scanner looks for this definition (src/command/call/axe/discover.ts)
     window.quartoToggleColorScheme = () => {
-      writeChoice(isAlternate() ? "default" : "alternate");
-      update();
+      setScheme(isAlternate() ? "light" : "dark");
     };
 
     const update = () => {
       apply();
+      updateMenu();
       // fonts and sizes can differ between themes
       window.dispatchEvent(new Event("resize"));
     };
@@ -72,7 +107,6 @@
     // keep the speaker view and other open decks in step
     window.addEventListener("storage", (event) => {
       if (event.key === storageKey || event.key === null) {
-        localChoice = event.newValue;
         update();
       }
     });

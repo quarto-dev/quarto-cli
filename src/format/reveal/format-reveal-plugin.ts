@@ -14,9 +14,9 @@ import {
 import { basename, join } from "../../deno_ral/path.ts";
 import {
   kIncludeInHeader,
+  kRespectUserColorScheme,
   kRevealjsMenuButtonLabel,
   kSelfContained,
-  kToggleDarkMode,
 } from "../../config/constants.ts";
 
 import { error } from "../../deno_ral/log.ts";
@@ -461,13 +461,6 @@ function revealMenuTools(format: Format) {
       },
     );
   }
-  if (revealDarkMode(format) !== undefined) {
-    tools.push({
-      title: format.language[kToggleDarkMode] || "Toggle dark mode",
-      key: "",
-      handler: "toggleColorScheme",
-    });
-  }
   tools.push({
     title: "Keyboard Help",
     key: "?",
@@ -482,6 +475,22 @@ function revealMenuTools(format: Format) {
         .key || " "
     }</kbd> ${tool.title}</a></li>`;
   }));
+
+  // one item per color scheme for decks with a light and a dark theme
+  // (color-scheme.html marks the current one)
+  if (revealDarkMode(format) !== undefined) {
+    const schemes = [["light", "Light Theme"], ["dark", "Dark Theme"]];
+    if (format.metadata[kRespectUserColorScheme] === true) {
+      schemes.unshift(["auto", "Auto Theme"]);
+    }
+    lines.push(
+      ...schemes.map(([scheme, title], index) =>
+        `<li class="slide-tool-item" data-item="${
+          tools.length + index
+        }"><a href="#" role="button" aria-pressed="false" data-color-scheme="${scheme}" onclick="RevealMenuToolHandlers.setColorScheme(event)"><kbd class="slide-tool-check" aria-hidden="true">&nbsp;</kbd> ${title}</a></li>`
+      ),
+    );
+  }
 
   lines.push("</ul>");
   return lines.join("\n");
