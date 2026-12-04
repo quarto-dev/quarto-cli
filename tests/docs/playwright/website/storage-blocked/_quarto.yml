@@ -21,3 +21,4 @@ format:
       light: cosmo
       dark: darkly
     toc: true
+    respect-user-color-scheme: true

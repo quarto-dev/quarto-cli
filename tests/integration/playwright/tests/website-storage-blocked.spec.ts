@@ -51,6 +51,12 @@ test.describe("browser blocks site storage (#15296)", () => {
     await expect(page.locator("body")).toHaveClass(/quarto-light/);
   });
 
+  test("system colour scheme change applies without stored choice", async ({ page }) => {
+    await expect(page.locator("body")).toHaveClass(/quarto-light/);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("body")).toHaveClass(/quarto-dark/);
+  });
+
   test("grouped tabset switches tabs", async ({ page }) => {
     const r = page.getByRole("tab", { name: "R", exact: true });
     const python = page.getByRole("tab", { name: "Python", exact: true });
