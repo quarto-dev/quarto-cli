@@ -22,7 +22,7 @@ All changes included in 1.12:
 
 ## Accessibility
 
-- ([#15170](https://github.com/quarto-dev/quarto-cli/issues/15170)): Fix the lightbox link of an off-theme `.light-content` or `.dark-content` image staying in the tab order and opening the hidden image. The link is now hidden together with its image.
+- ([#15170](https://github.com/quarto-dev/quarto-cli/issues/15170)): Fix the lightbox link of an off-theme `.light-content` or `.dark-content` image staying in the tab order and opening the hidden image. The link is now hidden together with its image. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Announce every link that opens a new tab to screen readers, not only links opened by `link-external-newwindow`. (author: @mcanouil)
 - ([#15306](https://github.com/quarto-dev/quarto-cli/issues/15306)): Fix the notebook preview title taking the theme's heading color on the primary-colored header bar, which left it low-contrast or unreadable with themes such as `lux` or a custom `$headings-color`. The title now uses the same color as the header buttons. (author: @SabyaXSachi)
 - ([#15401](https://github.com/quarto-dev/quarto-cli/issues/15401)): Fix overlapping links in the TOC sidebar's "Other Formats", "Other Links" and "Code Links" lists and repository actions ("Edit this page", ...), which failed WCAG 2.5.8 (Target Size). (author: @chanellebingham)
