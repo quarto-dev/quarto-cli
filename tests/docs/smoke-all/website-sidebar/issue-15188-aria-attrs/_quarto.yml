@@ -20,6 +20,10 @@ website:
     contents:
       - index.qmd
       - page2.qmd
+      - section: "Section"
+        href: page3.qmd
+        contents:
+          - page4.qmd
 
 format:
   html: default
