@@ -1,0 +1,21 @@
+---
+title: "Storage blocked"
+---
+
+## First heading
+
+::: {.panel-tabset group="language"}
+
+## R
+
+R content
+
+## Python
+
+Python content
+
+:::
+
+## Second heading
+
+Some text.
