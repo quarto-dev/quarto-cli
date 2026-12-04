@@ -15,21 +15,17 @@ for (const mode of ["light", "dark"] as const) {
       await expect(page.locator(`a.lightbox:has(img.${hidden}-content)`)).toHaveCSS("display", "none");
     });
 
-    test(`Tab reaches the ${mode} content link and never focuses the ${hidden} content link`, async ({ page, browserName }) => {
+    test(`Tab focuses only the ${mode} content link and never the ${hidden} content link`, async ({ page, browserName }) => {
       await page.goto(url);
-      const shown = page.locator(`a.lightbox:has(img.${mode}-content)`);
-      const focusedLightboxLinks: string[] = [];
-      let reached = false;
-      for (let i = 0; i < 25 && !reached; i++) {
+      const focusedLightboxLinks = new Set<string>();
+      for (let i = 0; i < 25; i++) {
         await page.keyboard.press(tabKey(browserName));
         const href = await page.evaluate(
           () => (document.activeElement as HTMLAnchorElement | null)?.closest("a.lightbox")?.getAttribute("href") ?? null,
         );
-        if (href !== null) focusedLightboxLinks.push(href);
-        reached = await shown.evaluate((el) => el === document.activeElement);
+        if (href !== null) focusedLightboxLinks.add(href);
       }
-      expect(reached).toBe(true);
-      expect(focusedLightboxLinks).toEqual([`lightbox-light-dark/${mode}.svg`]);
+      expect([...focusedLightboxLinks]).toEqual([`lightbox-light-dark/${mode}.svg`]);
     });
   });
 }
