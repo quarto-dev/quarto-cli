@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { tabUntilFocused, useDarkLightMode } from "../src/utils";
+import { tabKey, useDarkLightMode } from "../src/utils";
 
 const url = "/html/lightbox-light-dark.html";
 
@@ -15,14 +15,21 @@ for (const mode of ["light", "dark"] as const) {
       await expect(page.locator(`a.lightbox:has(img.${hidden}-content)`)).toHaveCSS("display", "none");
     });
 
-    test(`Tab reaches the ${mode} content link and skips the ${hidden} content link`, async ({ page, browserName }) => {
+    test(`Tab reaches the ${mode} content link and never focuses the ${hidden} content link`, async ({ page, browserName }) => {
       await page.goto(url);
       const shown = page.locator(`a.lightbox:has(img.${mode}-content)`);
-      const skipped = page.locator(`a.lightbox:has(img.${hidden}-content)`);
-      expect(await tabUntilFocused(page, browserName, shown)).toBe(true);
-      // The hidden link must not take focus on the next Tab, and none can be focused by script.
-      await skipped.evaluate((el) => (el as HTMLElement).focus());
-      expect(await skipped.evaluate((el) => el === document.activeElement)).toBe(false);
+      const focusedLightboxLinks: string[] = [];
+      let reached = false;
+      for (let i = 0; i < 25 && !reached; i++) {
+        await page.keyboard.press(tabKey(browserName));
+        const href = await page.evaluate(
+          () => (document.activeElement as HTMLAnchorElement | null)?.closest("a.lightbox")?.getAttribute("href") ?? null,
+        );
+        if (href !== null) focusedLightboxLinks.push(href);
+        reached = await shown.evaluate((el) => el === document.activeElement);
+      }
+      expect(reached).toBe(true);
+      expect(focusedLightboxLinks).toEqual([`lightbox-light-dark/${mode}.svg`]);
     });
   });
 }
