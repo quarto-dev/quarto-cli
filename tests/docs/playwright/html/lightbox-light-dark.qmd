@@ -1,0 +1,14 @@
+---
+title: "Lightbox light and dark test"
+lightbox: auto
+format:
+  html:
+    theme:
+      light: default
+      dark: darkly
+    respect-user-color-scheme: true
+---
+
+![Light version](lightbox-light-dark/light.svg){.light-content}
+
+![Dark version](lightbox-light-dark/dark.svg){.dark-content}
