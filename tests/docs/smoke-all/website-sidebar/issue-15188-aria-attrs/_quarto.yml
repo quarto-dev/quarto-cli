@@ -1,0 +1,25 @@
+project:
+  type: website
+
+website:
+  title: "ARIA attributes"
+  navbar:
+    left:
+      - text: "Guides"
+        menu:
+          - text: "One"
+            href: index.qmd
+          - text: "Two"
+            href: page2.qmd
+    tools:
+      - icon: github
+        menu:
+          - text: "Source"
+            url: https://example.org
+  sidebar:
+    contents:
+      - index.qmd
+      - page2.qmd
+
+format:
+  html: default
