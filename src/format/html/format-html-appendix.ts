@@ -554,6 +554,7 @@ function extractCiteEl(html: string, doc: Document) {
   htmlDiv.innerHTML = html;
   const entry = htmlDiv.querySelector(".csl-entry");
   if (entry) {
+    entry.removeAttribute("role");
     const leftMarginEl = entry.querySelector(".csl-left-margin");
     if (leftMarginEl) {
       leftMarginEl.remove();

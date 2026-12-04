@@ -1830,7 +1830,9 @@ const referenceMarginProcessor: MarginNodeProcessor = {
         const figureCaptionEl = findCaptionEl(el);
         if (refContentsEl && figureCaptionEl) {
           if (figureCaptionEl.classList.contains("margin-caption")) {
-            figureCaptionEl.appendChild(refContentsEl.cloneNode(true));
+            const captionContentEl = refContentsEl.cloneNode(true) as Element;
+            removeOrphanListItemRole(captionContentEl);
+            figureCaptionEl.appendChild(captionContentEl);
           } else {
             addContentToMarginContainerForEl(
               figureCaptionEl,
@@ -1964,6 +1966,14 @@ const marginContainerForEl = (el: Element, doc: Document) => {
   return container;
 };
 
+// A bibliography entry leaves its role="list" parent behind when it moves
+// to the margin, so its role="listitem" would be orphaned.
+const removeOrphanListItemRole = (content: Element) => {
+  if (content.classList.contains("csl-entry")) {
+    content.removeAttribute("role");
+  }
+};
+
 const addContentToMarginContainerForEl = (
   el: Element,
   content: Element,
@@ -1971,6 +1981,7 @@ const addContentToMarginContainerForEl = (
 ) => {
   const container = marginContainerForEl(el, doc);
   if (container) {
+    removeOrphanListItemRole(content);
     container.appendChild(content);
   }
 };
