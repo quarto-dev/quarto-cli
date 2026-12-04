@@ -102,7 +102,7 @@ function _callout_main()
       local appearance = nameForCalloutStyle(appearanceRaw);
       local requested_appearance = appearance
       -- a callout rebuilt from a minimal one arrives as simple with no icon
-      if appearance == "simple" and icon == false and tbl.requested_appearance == "minimal" then
+      if tbl.appearance == "simple" and icon == false and tbl.requested_appearance == "minimal" then
         requested_appearance = "minimal"
       end
       if appearance == "minimal" then
