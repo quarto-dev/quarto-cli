@@ -43,7 +43,7 @@ This README is the execution index.
    Branching model (decided 2026-10-21): no stacked PRs, no group merges.
    Parallel work runs as concurrent worktrees inside one dependency tier (03–06 after 00b; 10–13 after 09), never as a stack: every parent merge would restack the children and re-run the full CI matrix per layer, and each plan's step 0 re-greps its `path:line` citations against merged `main`, which a long-lived stack would rot.
    Group merges are out because each plan's acceptance criteria and baseline steps assume it lands individually.
-   The Phase 0 critical path is 00a → 00b → 03–06 → 07b and never waits for a worktree slot; 07a can run after 00b. Other work can run alongside it once its prerequisites are met (see the sequence below). The 2026-11-17 decisions let 10–13 then 14, 39, 17, 19 Tasks 1–3, 20b Tasks 1–5 and HL run without waiting for 08.
+   The Phase 0 critical path is 00a → 00b → 03–06 → 07b and never waits for a worktree slot; 07a can run after 00b. Other work can run alongside it once its prerequisites are met (see the sequence below).
 8. Shared files are never merged by hand (organisation review of 2026-10-17, `/mnt/project-files/revue-organisation/`).
    After a rebase: `tools/runtime-boundary-baseline.json` is regenerated with `quarto run --dev tools/check-runtime-boundary.ts --update-baseline` (`--accept-increase` when the plan says so) and the plan's expected delta is re-read against the new `main`; `deno.lock` (committed since #15259) is regenerated after taking `main`'s copy using the merged update procedure (`QUARTO_UPDATE_DENO_LOCK=1`, see the PR 00b overlap row in `OPEN-DECISIONS.md`); `tools/node-bundle/deno-shim.mjs` and `known-failures.json` are re-checked with `node tools/node-bundle/build.mjs --check-shim` and `run-unit-on-node.mjs`; a table row added to `.claude/rules/typescript/deno-ral.md` or a changelog line is re-applied on top of `main`'s version.
    Suggested merge order where the graph allows parallel work: 03 → 04 → 05 → 06 (simplest first); 20 before 23 and 24 (PR 20 edits `package/src` and `tests/` files those codemods rewrite; a codemod PR opened after 20 merged picks up its edits); 34 before 35 and 36 (34 creates `dev-docs/runtime-migration/docs-updates.md`; 35 and 36 create it if it is absent); 28, 29 and 30 may run in parallel and each re-runs the two shim checks after rebasing on the others.
@@ -361,8 +361,7 @@ Edges that cross phases: 05 → 20 (timing baseline); 20b → 26, 27, 33 (shim m
 Additional prerequisites discovered after planning: 00a → 01; harness leak repair (row HL) → 15 and 23. The #15259 reconciliation for 00b is complete; 03–06 still need the full 00b bundle gate.
 The split-UTF-8 decoding fix that PR 08 waited for is merged (#15346).
 The sequence rows and open-decisions table govern these prerequisites alongside the original graph.
-Decided 2026-11-17: 09 unblocks 10–13, followed by 14, then 08 and 22. PR 39 needs only 02; PR 22 waits for 08; PR 17 can land before 14b; PR 19 Tasks 1–3 can run before 08; 07 splits into 07a (after 00b) and 07b (after 03–06); PR 20b Tasks 1–5 need only 02 and 09.
-The sequence rows govern.
+PR 39 needs only PR 02. PR 07 splits into 07a (after 00b) and 07b (after 03–06).
 Every remaining `Deno.*` or Deno CLI use after Phase 1 has an owner and a gate in PR 25's runtime residue table.
 
 ## Progress metric

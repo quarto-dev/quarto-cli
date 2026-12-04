@@ -91,8 +91,8 @@ Two notes for whoever continues: the B1 commit carries the maintainer's author i
 3. The section 9 decisions are taken (`REVIEW-2026-10-15.md` section 6); the test runner is decided by Spike V in `SPIKES.md` before PR 31.
 4. Apply the local corrections of `TRIAGE-2026-10-16.md` bucket C (one task per plan file, in parallel where the triage marks it), then the re-read of 02, 25, 26, 27, 29, 33, 35, 36 the triage's step 4 asks for (02, 25, 26, 27 and 29 done 2026-10-16, 33, 35 and 36 done 2026-10-17: step 4 is complete).
 5. PR 14b (coverage first) is merged; PR 17 (`deno_ral/watch.ts`) now has every dependency met, and PR 15 still waits for HL. PR 22 (std import seams) is merged; PRs 23 and 24 still wait for PR 19 (and PR 23 for HL). PR 20b Task 7 step 1 no longer waits for PR 08, and Task 6 (dotenv) no longer waits for PR 14.
-   On the Phase 0 path, #15259 landed the lockfile half of 00b. The remainder follows the PR 00b overlap row in `OPEN-DECISIONS.md` and gates 03–06, then 07.
-   The remainder has not started (checked 2026-12-04) and is the critical path of both phases: PR 25 waits for 04 and 07, which wait for it. Start it now, then PR 00c, the one PR tied to the `v1.12` branch cut.
+   Start the remaining PR 00b bundle-gate work. #15259 landed the lockfile work, but the rest had not started as of 2026-12-04. Follow the PR 00b overlap row in `OPEN-DECISIONS.md`. The gate blocks PRs 03–06 and 07, which in turn block PR 25.
+   Separately, prioritize PR 00c for the `v1.12` branch cut. It does not depend on PR 00b.
    See the README sequence for work that can proceed in parallel.
    For the per-worktree session ritual (window model, trust, fresh conversation, concurrency ceiling), check
    `local/multi-worktree-workflow.md` if it exists — it is a maintainer-local, untracked note.
