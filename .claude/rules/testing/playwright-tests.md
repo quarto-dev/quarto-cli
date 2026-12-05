@@ -106,24 +106,19 @@ test('Feature that is known broken', async ({ page }) => {
 ## Configuration
 
 - **Config file:** `playwright.config.ts`
-- **Base URL:** `http://127.0.0.1:8765` (port from `QUARTO_PLAYWRIGHT_PORT`, see `src/utils.ts`)
+- **Base URL:** `http://127.0.0.1:<port>`, where the port is derived from the checkout's path (20000–29999) unless `QUARTO_PLAYWRIGHT_PORT` sets it (see `src/utils.ts`)
 - **Test documents:** `tests/docs/playwright/<feature>/`
 - **Test specs:** `tests/integration/playwright/tests/*.spec.ts`
 
 ## Web Server
 
-Playwright starts a Python HTTP server automatically when running tests:
+Playwright runs `src/fixture-server.py` through `uv run` to serve `tests/docs/playwright/` on the fixture port, and stops it after the run.
+The server binds the port exclusively and Playwright waits for the line it prints once bound (`wait.stdout`), not for the URL to answer, so a server already on the port is never used: the bind fails and the run stops with `Process from config.webServer was not able to start. Exit code: 1`.
 
-```bash
-uv run python -m http.server 8765
-# Serves from tests/docs/playwright/
-```
+**Several checkouts at once:** each checkout derives its own port, so worktrees can run Playwright at the same time with no setup. Another app on the port, or two checkouts whose derived ports collide, fail with the error above; set `QUARTO_PLAYWRIGHT_PORT` to a free port for that run. Don't start a second run from the same checkout: it fails on the same port, and even on another port both runs share `test-results/` (cleared when a run starts) and the HTML report. Use another checkout. To stop a run by hand, stop that run's process tree by its PID, never every `node` or `python` process, since other checkouts' runs and servers share those names.
 
-The fixture server is never reused (`reuseExistingServer: false`): if another process answers on the port, the run stops with `http://127.0.0.1:<port> is already used`.
-Each concurrent run (another worktree, a second terminal) needs its own free `QUARTO_PLAYWRIGHT_PORT`; the default 8765 suits only one run at a time.
-A process answering 404 on the port is not detected as busy; the run then times out after 120 s (`Timed out waiting 120000ms from config.webServer`), so pick another port.
-
-The revealjs multiplex server has a fixed port, 1948 (set in `tests/docs/playwright/revealjs/multiplex.qmd`), and is reused locally: concurrent runs share the first run's instance, which serves no test fixtures.
+Each run starts its own revealjs multiplex relay on its fixture port + 10000 (30000–39999 by default), bound to `127.0.0.1`, and stops it at the end. If the relay cannot bind `127.0.0.1` on its port, the run fails like it does for a busy fixture port. The multiplex spec swaps in a fresh socket id per test, so parallel projects and checkouts don't drive each other's slides.
+A `QUARTO_PLAYWRIGHT_PORT` override P takes ports P and P+10000, which must not overlap another run's pair, and P must be at most 55535.
 
 ## Best Practices
 
@@ -156,4 +151,4 @@ From `src/utils.ts`:
 | ------------------------------------------ | ---------------------------------- |
 | `QUARTO_PLAYWRIGHT_TESTS_SKIP_RENDER`      | Skip rendering (use existing HTML) |
 | `QUARTO_PLAYWRIGHT_TESTS_SKIP_CLEANOUTPUT` | Keep rendered files after test     |
-| `QUARTO_PLAYWRIGHT_PORT`                   | Fixture server port (default 8765) |
+| `QUARTO_PLAYWRIGHT_PORT`                   | Fixture server port and multiplex relay port (+10000); default derived per checkout, override at most 55535 |

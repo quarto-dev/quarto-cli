@@ -4,7 +4,7 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 
 import { execProcess } from "./process.ts";
 import { rBinaryPath, resourcePath } from "./resources.ts";

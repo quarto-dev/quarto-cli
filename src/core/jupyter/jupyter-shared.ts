@@ -4,9 +4,10 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 import { join } from "../../deno_ral/path.ts";
-import { existsSync } from "../../deno_ral/fs.ts";
+import { existsSync, readDirSync } from "../../deno_ral/fs.ts";
+import { isNotFound } from "../../deno_ral/errors.ts";
 
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import { pathWithForwardSlashes } from "../path.ts";
 
@@ -19,6 +20,7 @@ import {
 } from "./types.ts";
 import { isEnvDir } from "./capabilities.ts";
 import { lines } from "../lib/text.ts";
+import { cwd } from "../../deno_ral/process.ts";
 
 export const jupyterCellSrcAsStr = (cell: JupyterCell) => {
   return typeof cell.source === "string" ? cell.source : cell.source.join("");
@@ -83,9 +85,9 @@ export function jupyterUnactivatedEnvMessage(
   caps: JupyterCapabilities,
   indent = "",
 ) {
-  for (const path of Deno.readDirSync(Deno.cwd())) {
+  for (const path of readDirSync(cwd())) {
     if (path.isDirectory) {
-      const targetPath = join(Deno.cwd(), path.name);
+      const targetPath = join(cwd(), path.name);
       // We may encounter a directory for which we
       // don't have permissions. If that happens, just ignore it
       try {
@@ -104,7 +106,7 @@ export function jupyterUnactivatedEnvMessage(
           }
         }
       } catch (err) {
-        if (!(err instanceof Deno.errors.NotFound)) {
+        if (!isNotFound(err)) {
           throw err;
         }
       }
@@ -115,7 +117,7 @@ export function jupyterUnactivatedEnvMessage(
   const kRequirementsTxt = "requirements.txt";
   const kEnvironmentYaml = "environment.yml";
   for (const envFile of [kRequirementsTxt, kEnvironmentYaml]) {
-    if (existsSync(join(Deno.cwd(), envFile))) {
+    if (existsSync(join(cwd(), envFile))) {
       return indent + "There is a " + colors.bold(envFile) +
         " file in this directory. " +
         "Is this for a " +

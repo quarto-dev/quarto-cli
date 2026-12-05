@@ -3,7 +3,7 @@
  *
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
-import { existsSync } from "../../deno_ral/fs.ts";
+import { existsSync, readTextFileSync } from "../../deno_ral/fs.ts";
 
 import { readYaml, readYamlFromString } from "../../core/yaml.ts";
 
@@ -14,6 +14,7 @@ import {
   kDate,
   kEmbedResources,
   kListings,
+  kMathMethod,
   kNumberOffset,
   kNumberSections,
   kReferenceLocation,
@@ -204,6 +205,18 @@ export async function parseRenderFlags(args: string[]) {
         arg = argsStack.shift();
         break;
 
+      case `--${kMathMethod}`: {
+        // METHOD[:URL]; the URL itself contains ':', so split on the first one
+        arg = argsStack.shift();
+        if (arg) {
+          const colon = arg.indexOf(":");
+          flags[kMathMethod] = colon === -1
+            ? { method: arg }
+            : { method: arg.slice(0, colon), url: arg.slice(colon + 1) };
+        }
+        break;
+      }
+
       case "--execute":
         flags.execute = true;
         arg = argsStack.shift();
@@ -327,7 +340,7 @@ export async function parseRenderFlags(args: string[]) {
         if (arg) {
           if (existsSync(arg)) {
             const metadata =
-              (await readYamlFromString(Deno.readTextFileSync(arg))) as Record<
+              (await readYamlFromString(readTextFileSync(arg))) as Record<
                 string,
                 unknown
               >;

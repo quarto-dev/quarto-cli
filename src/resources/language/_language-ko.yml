@@ -32,6 +32,7 @@ title-block-author-plural: "저자"
 title-block-affiliation-single: "소속"
 title-block-affiliation-plural: "소속"
 title-block-published: "공개"
+title-block-modified: "수정"
 title-block-keywords: "키워드"
 
 callout-tip-title: "힌트"
@@ -98,6 +99,12 @@ navigation-breadcrumbs-label: "사이트 이동 경로"  # wikidata Q846205
 # for translators: keep the word that says the region scrolls.
 scrollable-code-label: "스크롤 가능한 코드"    # firefox devtools + code-summary — assembled, needs review
 scrollable-output-label: "스크롤 가능한 출력"  # firefox devtools + libreoffice dbaccess — assembled, needs review
+
+link-external-newwindow-label: "(새 탭에서 열립니다)"
+
+announcement-dismiss-label: "공지 닫기"
+
+revealjs-menu-button-label: "슬라이드 메뉴"
 
 crossref-fig-title: "그림"
 crossref-tbl-title: "표"

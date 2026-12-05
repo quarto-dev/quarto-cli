@@ -1,4 +1,4 @@
-import { encodeBase64 as base64Encode } from "encoding/base64";
+import { encodeBase64 as base64Encode } from "../deno_ral/encoding.ts";
 
 export function asDataUrl(
   content: string | ArrayBuffer,

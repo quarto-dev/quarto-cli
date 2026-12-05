@@ -144,7 +144,8 @@ export interface TestContext {
 
   // Maximum time (ms) the quarto command may run before the test fails.
   // Defaults to 600000 (10 minutes). Lower it to assert a performance budget
-  // (e.g. a render that must not regress into a hang).
+  // (e.g. a render that must not regress into a hang). For unitTest, the
+  // time the test body may run; defaults to 120000 (2 minutes).
   timeout?: number;
 
   // Ignore this test in binary mode because it requires in-process internals.
@@ -293,15 +294,18 @@ export function unitTest(
       {
         name: `${name}`,
         verify: async (_outputs: ExecuteOutput[]) => {
+          const limit = context?.timeout ?? 120000;
           const timeout = new Promise((_resolve, reject) => {
             setTimeout(
               () =>
                 reject(
                   new AssertionError(
-                    `timed out after 2 minutes. Something may be wrong with verify function in the test '${name}'.`,
+                    `timed out after ${
+                      limit / 1000
+                    } s. Something may be wrong with verify function in the test '${name}'.`,
                   ),
                 ),
-              120000,
+              limit,
             );
           });
           await Promise.race([ver(), timeout]);

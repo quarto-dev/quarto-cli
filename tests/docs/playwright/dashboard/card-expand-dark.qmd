@@ -1,0 +1,14 @@
+---
+title: Card expand button in dark mode
+format:
+  dashboard:
+    theme:
+      light: default
+      dark: darkly
+---
+
+## Row
+
+::: {.card title="Card"}
+Hover the card, then the expand button.
+:::

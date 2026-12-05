@@ -100,6 +100,12 @@ navigation-breadcrumbs-label: "Länkstig"  # wikidata Q846205
 scrollable-code-label: "Rullbar kod"        # firefox devtools + code-summary — assembled, needs review
 scrollable-output-label: "Rullbara utdata"  # firefox devtools + libreoffice sw — assembled, needs review
 
+link-external-newwindow-label: "(öppnas i en ny flik)"
+
+announcement-dismiss-label: "Stäng meddelandet"
+
+revealjs-menu-button-label: "Bildmeny"
+
 crossref-fig-title: "Figur"
 crossref-tbl-title: "Tabell"
 crossref-lst-title: "Lista"

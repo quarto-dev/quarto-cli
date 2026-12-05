@@ -13,19 +13,30 @@ import {
 } from "../../deno_ral/path.ts";
 
 import { error, info, warning } from "../../deno_ral/log.ts";
+import { isNotFound } from "../../deno_ral/errors.ts";
 
-import { ensureDir, existsSync, expandGlobSync } from "../../deno_ral/fs.ts";
+import {
+  copyFileSync,
+  ensureDir,
+  existsSync,
+  expandGlobSync,
+  lstat,
+  mkdirSync,
+  readTextFileSync,
+  writeFile,
+  writeTextFileSync,
+} from "../../deno_ral/fs.ts";
 
 import { parse as parseYml, stringify } from "../../core/yaml.ts";
 import { copyTo } from "../../core/copy.ts";
-import { decodeBase64, encodeBase64 } from "encoding/base64";
+import { decodeBase64, encodeBase64 } from "../../deno_ral/encoding.ts";
 
 import * as ld from "../../core/lodash.ts";
 
 import { Document } from "../../core/deno-dom.ts";
 
 import { execProcess } from "../../core/process.ts";
-import { ErrorEx } from "../../core/lib/error.ts";
+import { assert, ErrorEx } from "../../core/lib/error.ts";
 import { dirAndStem, normalizePath } from "../../core/path.ts";
 import { mergeConfigs } from "../../core/config.ts";
 import { isExternalPath } from "../../core/url.ts";
@@ -223,8 +234,8 @@ import { appendToCombinedLuaProfile } from "../../core/performance/perfetto-util
 import { makeTimedFunctionAsync } from "../../core/performance/function-times.ts";
 import { walkJson } from "../../core/json.ts";
 import { safeCloneDeep } from "../../core/safe-clone-deep.ts";
-import { assert } from "testing/asserts";
-import { call } from "../../deno_ral/process.ts";
+import { call, type SpawnOptions } from "../../deno_ral/process.ts";
+import { env } from "../../deno_ral/env.ts";
 
 // in case we are running multiple pandoc processes
 // we need to make sure we capture all of the trace files
@@ -239,7 +250,7 @@ const handleCombinedLuaProfiles = (
   const afterPandocHooks: (() => unknown)[] = [];
   const tmp = temp.createFile();
 
-  const combinedProfile = Deno.env.get("QUARTO_COMBINED_LUA_PROFILE");
+  const combinedProfile = env.get("QUARTO_COMBINED_LUA_PROFILE");
   if (combinedProfile) {
     beforePandocHooks.push(() => {
       paramsJson["lua-profiler-output"] = tmp;
@@ -259,11 +270,11 @@ const handleCombinedLuaProfiles = (
 };
 
 function captureRenderCommand(
-  args: Deno.CommandOptions,
+  args: SpawnOptions,
   temp: TempContext,
   outputDir: string,
 ) {
-  Deno.mkdirSync(outputDir, { recursive: true });
+  mkdirSync(outputDir, { recursive: true });
   const newArgs: typeof args.args = (args.args ?? []).map((_arg) => {
     const arg = _arg as string; // we know it's a string, TypeScript doesn't somehow
     if (!arg.startsWith(temp.baseDir)) {
@@ -272,7 +283,7 @@ function captureRenderCommand(
     const newArg = join(outputDir, basename(arg));
     if (arg.match(/^.*quarto\-defaults.*.yml$/)) {
       // we need to correct the defaults YML because it contains a reference to a template in a temp directory
-      const ymlDefaults = Deno.readTextFileSync(arg);
+      const ymlDefaults = readTextFileSync(arg);
       const defaults = parseYml(ymlDefaults);
       const templateDirectory = dirname(defaults.template);
       const newTemplateDirectory = join(
@@ -285,10 +296,10 @@ function captureRenderCommand(
         basename(defaults.template),
       );
       const defaultsOutputFile = join(outputDir, basename(arg));
-      Deno.writeTextFileSync(defaultsOutputFile, stringify(defaults));
+      writeTextFileSync(defaultsOutputFile, stringify(defaults));
       return defaultsOutputFile;
     }
-    Deno.copyFileSync(arg, newArg);
+    copyFileSync(arg, newArg);
     return newArg;
   });
 
@@ -302,12 +313,12 @@ function captureRenderCommand(
     (_v: unknown) => {
       const v = _v as string;
       const newV = join(outputDir, basename(v));
-      Deno.copyFileSync(v, newV);
+      copyFileSync(v, newV);
       return newV;
     },
   );
 
-  Deno.writeTextFileSync(
+  writeTextFileSync(
     join(outputDir, "render-command.json"),
     JSON.stringify(
       {
@@ -347,7 +358,7 @@ export async function runPandoc(
     const traceFilters =
       // deno-lint-ignore no-explicit-any
       (pandocMetadata as any)?.["_quarto"]?.["trace-filters"] ||
-      Deno.env.get("QUARTO_TRACE_FILTERS");
+      env.get("QUARTO_TRACE_FILTERS");
 
     if (traceFilters) {
       // in case we are running multiple pandoc processes
@@ -369,7 +380,7 @@ export async function runPandoc(
     // do not use the default LUA_CPATH, as it will cause pandoc to
     // load the system lua libraries, which may not be compatible with
     // the lua version we are using
-    if (Deno.env.get("QUARTO_LUA_CPATH") !== undefined) {
+    if (env.get("QUARTO_LUA_CPATH") !== undefined) {
       pandocEnv["LUA_CPATH"] = getenv("QUARTO_LUA_CPATH");
     } else {
       pandocEnv["LUA_CPATH"] = "";
@@ -810,11 +821,12 @@ export async function runPandoc(
 
       // Validate any user partials
       if (!userTemplate && userPartials.length > 0) {
-        const templateNames = templateContext.partials?.map((temp) =>
-          basename(temp)
-        );
+        const templateNames = [
+          ...(templateContext.partials || []).map((temp) => basename(temp)),
+          ...(templateContext.acceptedPartials || []),
+        ];
 
-        if (templateNames) {
+        if (templateNames.length > 0) {
           const userPartialNames = userPartials.map((userPartial) =>
             basename(userPartial)
           );
@@ -1314,7 +1326,7 @@ export async function runPandoc(
     prefix: "quarto-input",
     suffix: ".md",
   });
-  Deno.writeTextFileSync(inputTemp, input);
+  writeTextFileSync(inputTemp, input);
   cmd.push(inputTemp);
 
   // Pass metadata to Pandoc. This metadata reflects all of our merged project and format
@@ -1366,7 +1378,7 @@ export async function runPandoc(
     pandocPassedMetadata.book = escapeAtInMetadata(pandocPassedMetadata.book);
   }
 
-  Deno.writeTextFileSync(
+  writeTextFileSync(
     metadataTemp,
     stringify(pandocPassedMetadata, {
       indent: 2,
@@ -1402,9 +1414,9 @@ export async function runPandoc(
     args: cmd.slice(1),
     cwd,
     env: pandocEnv,
-    ourEnv: Deno.env.toObject(),
+    ourEnv: env.toObject(),
   };
-  const captureCommand = Deno.env.get("QUARTO_CAPTURE_RENDER_COMMAND");
+  const captureCommand = env.get("QUARTO_CAPTURE_RENDER_COMMAND");
   if (captureCommand) {
     captureRenderCommand(params, options.services.temp, captureCommand);
   }
@@ -1428,7 +1440,7 @@ export async function runPandoc(
   // read any resourceFiles generated by filters
   let inputTraits = {};
   if (existsSync(filterResultsFile)) {
-    const filterResultsJSON = Deno.readTextFileSync(filterResultsFile);
+    const filterResultsJSON = readTextFileSync(filterResultsFile);
     if (filterResultsJSON.trim().length > 0) {
       const filterResults = JSON.parse(filterResultsJSON);
 
@@ -1642,10 +1654,10 @@ async function resolveExtras(
       const cached = async (url: string) => {
         const path = url_to_path(url);
         try {
-          await Deno.lstat(join(font_cache, path));
+          await lstat(join(font_cache, path));
           return true;
         } catch (err) {
-          if (!(err instanceof Deno.errors.NotFound)) {
+          if (!isNotFound(err)) {
             throw err;
           }
           return false;
@@ -1661,7 +1673,7 @@ async function resolveExtras(
         const blob = await response.blob();
         const buffer = await blob.arrayBuffer();
         const bytes = new Uint8Array(buffer);
-        await Deno.writeFile(join(font_cache, path), bytes);
+        await writeFile(join(font_cache, path), bytes);
       };
       const woff2ttf = async (url: string) => {
         const path = url_to_path(url);
@@ -1755,7 +1767,7 @@ function resolveBodyEnvelope(
     ) => {
       if (content) {
         const file = temp.createFile({ suffix: ".html" });
-        Deno.writeTextFileSync(file, content);
+        writeTextFileSync(file, content);
         if (!prepend) {
           pandoc[type] = (pandoc[type] || []).concat(file);
         } else {

@@ -6,7 +6,7 @@
 
 import { ensureDirSync } from "../deno_ral/fs.ts";
 import { dirname } from "../deno_ral/path.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../deno_ral/colors.ts";
 import * as log from "../deno_ral/log.ts";
 import { LogRecord } from "log/logger";
 import { BaseHandler } from "log/base-handler";
@@ -14,7 +14,7 @@ import { FileHandler } from "log/file-handler";
 import { Command } from "cliffy/command/mod.ts";
 
 import { getenv } from "./env.ts";
-import { Args } from "flags";
+import { Args } from "../deno_ral/flags.ts";
 import { lines } from "./text.ts";
 import { debug, error, getLogger, setup, warning } from "../deno_ral/log.ts";
 import { asErrorEx, InternalError } from "./lib/error.ts";
@@ -23,6 +23,8 @@ import { execProcess } from "./process.ts";
 import { pandocBinaryPath } from "./resources.ts";
 import { Block, pandoc } from "./pandoc/json.ts";
 import { isGitHubActions, isVerboseMode } from "../tools/github.ts";
+import { env } from "../deno_ral/env.ts";
+import { writeStderrSync } from "../deno_ral/process.ts";
 
 export type LogLevel = "DEBUG" | "INFO" | "WARN" | "ERROR" | "CRITICAL";
 export type LogFormat = "plain" | "json-stream";
@@ -100,13 +102,13 @@ export function appendLogOptions(cmd: Command<any>): Command<any> {
 
 export function logOptions(args: Args) {
   const logOptions: LogOptions = {};
-  logOptions.log = args.l || args.log || Deno.env.get("QUARTO_LOG");
+  logOptions.log = args.l || args.log || env.get("QUARTO_LOG");
   if (logOptions.log) {
     ensureDirSync(dirname(logOptions.log));
   }
 
   // Determine log level with priority: explicit args > QUARTO_LOG_LEVEL > GitHub Actions debug mode
-  let level = args.ll || args["log-level"] || Deno.env.get("QUARTO_LOG_LEVEL");
+  let level = args.ll || args["log-level"] || env.get("QUARTO_LOG_LEVEL");
 
   // Enable DEBUG logging when GitHub Actions debug mode is on (RUNNER_DEBUG=1)
   // Can be overridden by explicit --log-level or QUARTO_LOG_LEVEL
@@ -117,7 +119,7 @@ export function logOptions(args: Args) {
   logOptions.level = level;
   logOptions.quiet = args.q || args.quiet;
   logOptions.format = parseFormat(
-    args.lf || args["log-format"] || Deno.env.get("QUARTO_LOG_FORMAT"),
+    args.lf || args["log-format"] || env.get("QUARTO_LOG_FORMAT"),
   );
   return logOptions;
 }
@@ -175,23 +177,7 @@ export class StdErrOutputHandler extends BaseHandler {
     return msg;
   }
   override log(msg: string): void {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(msg);
-
-    let bytesWritten = 0;
-    while (bytesWritten < data.length) {
-      // Write the remaining portion of the buffer
-      const remaining = data.subarray(bytesWritten);
-      const written = Deno.stderr.writeSync(remaining);
-
-      // If we wrote 0 bytes, something is wrong - avoid infinite loop
-      if (written === 0) {
-        // Could add fallback handling here if needed
-        break;
-      }
-
-      bytesWritten += written;
-    }
+    writeStderrSync(new TextEncoder().encode(msg));
   }
 }
 

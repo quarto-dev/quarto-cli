@@ -6,7 +6,7 @@
 
 import { dirname, isAbsolute, join, relative } from "../../../deno_ral/path.ts";
 
-import { encodeBase64 } from "encoding/base64";
+import { encodeBase64 } from "../../../deno_ral/encoding.ts";
 
 import * as ld from "../../../core/lodash.ts";
 

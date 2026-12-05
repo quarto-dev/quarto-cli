@@ -4,10 +4,11 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 
-import { existsSync } from "../../deno_ral/fs.ts";
+import { cwd } from "../../deno_ral/process.ts";
+import { existsSync, statSync } from "../../deno_ral/fs.ts";
 import { dirname, extname, join, relative } from "../../deno_ral/path.ts";
 
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import { Command } from "cliffy/command/mod.ts";
 
@@ -55,6 +56,7 @@ import { notebookContext } from "../../render/notebook/notebook-context.ts";
 import { singleFileProjectContext } from "../../project/types/single-file/single-file.ts";
 import { exitWithCleanup } from "../../core/cleanup.ts";
 import { withInputWalkErrorFraming } from "../command-utils.ts";
+import { makeTempDirSync } from "../../deno_ral/temp.ts";
 
 export const previewCommand = new Command()
   .name("preview")
@@ -147,7 +149,7 @@ export const previewCommand = new Command()
     // if input is missing but there exists an args parameter which is a .qmd or .ipynb file,
     // issue a warning.
     if (!file || file === kCliffyImplicitCwd) {
-      file = Deno.cwd();
+      file = cwd();
       const firstArg = args.find((arg) =>
         arg.endsWith(".qmd") || arg.endsWith(".ipynb")
       );
@@ -162,7 +164,7 @@ export const previewCommand = new Command()
       }
     }
 
-    file = file || Deno.cwd();
+    file = file || cwd();
     if (!existsSync(file)) {
       throw new Error(`${file} not found`);
     }
@@ -276,7 +278,7 @@ export const previewCommand = new Command()
     let touchPath: string | undefined;
     let projectTarget: string | ProjectContext = file;
     let project: ProjectContext | undefined;
-    if (Deno.statSync(file).isFile) {
+    if (statSync(file).isFile) {
       // get project and preview format
       const nbContext = notebookContext();
       project = (await projectContext(dirname(file), nbContext)) ||
@@ -312,7 +314,7 @@ export const previewCommand = new Command()
               host: options.host,
               browser: options.browser,
               projectDir: project?.dir,
-              tempDir: Deno.makeTempDirSync(),
+              tempDir: makeTempDirSync(),
               format,
               pandocArgs: args,
               watchInputs: options.watchInputs!,
@@ -331,7 +333,7 @@ export const previewCommand = new Command()
               format: format,
               browser: options.browser,
               projectDir: project?.dir,
-              tempDir: Deno.makeTempDirSync(),
+              tempDir: makeTempDirSync(),
             });
             exitWithCleanup(result.code);
             throw new Error(); // unreachable
@@ -395,7 +397,7 @@ export const previewCommand = new Command()
     }
 
     // see if we are serving a project or a file
-    if (Deno.statSync(file).isDirectory) {
+    if (statSync(file).isDirectory) {
       // project preview
       const renderOptions = {
         services: renderServices(notebookContext()),
@@ -424,7 +426,7 @@ export const previewCommand = new Command()
         args.push("--to", options.render);
       }
 
-      await preview(relative(Deno.cwd(), file), flags, args, {
+      await preview(relative(cwd(), file), flags, args, {
         port: options.port,
         host: options.host,
         browser: (options.browser === false || options.browse === false)

@@ -5,7 +5,15 @@
  */
 
 import { info, warning } from "../../deno_ral/log.ts";
-import { existsSync, safeRemoveSync } from "../../deno_ral/fs.ts";
+import {
+  existsSync,
+  readFile,
+  readFileSync,
+  readTextFileSync,
+  safeRemoveSync,
+  writeTextFileSync,
+} from "../../deno_ral/fs.ts";
+import { cwd, killProcess, pid as processPid } from "../../deno_ral/process.ts";
 import {
   basename,
   dirname,
@@ -13,7 +21,7 @@ import {
   join,
   relative,
 } from "../../deno_ral/path.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import * as ld from "../../core/lodash.ts";
 
@@ -126,6 +134,7 @@ import {
 } from "../../preview/preview-server.ts";
 import { notebookContext } from "../../render/notebook/notebook-context.ts";
 import { isWindows } from "../../deno_ral/platform.ts";
+import { env } from "../../deno_ral/env.ts";
 
 export const kRenderNone = "none";
 export const kRenderDefault = "default";
@@ -142,7 +151,7 @@ export async function serveProject(
   const nbContext = renderOptions.services.notebook;
   if (typeof target === "string") {
     if (target === ".") {
-      target = Deno.cwd();
+      target = cwd();
     }
     project = await projectContext(
       target,
@@ -214,7 +223,7 @@ export async function serveProject(
   clearProjectIndex(project.dir);
 
   // set QUARTO_PROJECT_DIR
-  Deno.env.set("QUARTO_PROJECT_DIR", project.dir);
+  env.set("QUARTO_PROJECT_DIR", project.dir);
 
   // resolve options
   options = {
@@ -356,8 +365,10 @@ export async function serveProject(
       pandocArgs,
     );
 
-  // set stopServer hook
+  // set stopServer hook and register it as a cleanup handler before start,
+  // which for an external server waits for its ready pattern
   stopServer = previewServer.stop;
+  onCleanup(stopServer);
 
   // start server (launch browser if a path is returned)
   const path = await previewServer.start();
@@ -373,9 +384,6 @@ export async function serveProject(
       await openUrl(previewURL(options.host!, options.port!, path));
     }
   }
-
-  // register the stopServer function as a cleanup handler
-  onCleanup(stopServer);
 
   // if there is a touchPath then touch
   if (options.touchPath) {
@@ -654,7 +662,7 @@ async function internalPreviewServer(
         // read the output file
         const fileContents = renderError
           ? renderErrorPage(renderError)
-          : Deno.readFileSync(file);
+          : readFileSync(file);
 
         // inject watcher client for html
         if (isHtmlContent(file) && inputFile) {
@@ -689,7 +697,7 @@ async function internalPreviewServer(
       let body = new TextEncoder().encode("Not Found");
       const custom404 = join(outputDir, kProject404File);
       if (existsSync(custom404)) {
-        let content404 = Deno.readTextFileSync(custom404);
+        let content404 = readTextFileSync(custom404);
         // replace site-path references with / so they work in dev server mode
         const sitePath = websitePath(project?.config);
         if (sitePath !== "/" || isRStudioServer()) {
@@ -729,7 +737,7 @@ async function internalPreviewServer(
       async (file: string, req: Request) => {
         // inject watcher client for html
         if (isHtmlContent(file)) {
-          const fileContents = await Deno.readFile(file);
+          const fileContents = await readFile(file);
           return watcher.injectClient(req, fileContents);
         } else {
           return undefined;
@@ -897,14 +905,14 @@ function acquirePreviewLock(project: ProjectContext) {
 
   // if there is a lockfile send a kill signal to the pid therin
   if (existsSync(lockfile)) {
-    const pid = parseInt(Deno.readTextFileSync(lockfile)) || undefined;
+    const pid = parseInt(readTextFileSync(lockfile)) || undefined;
     if (pid) {
       info(
         colors.bold(colors.blue("Terminating existing preview server....")),
         { newline: false },
       );
       try {
-        Deno.kill(pid, "SIGTERM");
+        killProcess(pid, "SIGTERM");
         sleepSync(3000);
       } catch {
         //
@@ -915,7 +923,7 @@ function acquirePreviewLock(project: ProjectContext) {
   }
 
   // write our pid to the lockfile
-  Deno.writeTextFileSync(lockfile, String(Deno.pid));
+  writeTextFileSync(lockfile, String(processPid()));
 
   // remove the lockfile when we exit
   onCleanup(() => releasePreviewLock(project));
@@ -978,7 +986,7 @@ async function serveFiles(
         // resource files referenced in html
         const outputResources: string[] = [];
         if (isHtmlContent(outputFile)) {
-          const htmlInput = Deno.readTextFileSync(outputFile);
+          const htmlInput = readTextFileSync(outputFile);
           const doc = new DOMParser().parseFromString(htmlInput, "text/html")!;
           const resolver = htmlResourceResolverPostprocessor(
             inputFile,

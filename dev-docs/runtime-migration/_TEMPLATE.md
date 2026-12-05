@@ -53,6 +53,7 @@ Checkable statements (counts, commands that must pass, behaviours).
 - [ ] **Step 3: Implement** (full code)
 - [ ] **Step 4: Run the tests** (`exact command`, expected output)
 - [ ] **Step 5: Commit** (`git add ...; git commit -m "..."`)
+
 (repeat per task; 2–5 minute steps)
 
 ## Verification
@@ -73,7 +74,7 @@ What can break, how it shows up, how to revert.
 
 ## Decisions needed
 Only if a choice cannot be made in the plan: options, trade-offs, recommendation.
-Keep the decisions still open apart from the notes that answer a review ("Not changed because ..."), so a worker sees at a glance what is open; a decision that needs a named person is also a row of README "Open decisions with an owner".
+Keep the decisions still open apart from the notes that answer a review ("Not changed because ..."), so a worker sees at a glance what is open; a decision that needs a named person is also a row of `OPEN-DECISIONS.md`.
 ```
 
 Rules (from the writing-plans skill): no placeholders ("TBD", "handle edge cases", "similar to task N"); exact paths; code blocks for every code step; exact commands with expected output; DRY, YAGNI, TDD, frequent commits.
@@ -87,7 +88,7 @@ Repository conventions that plans must respect (`.claude/CLAUDE.md` and `.claude
 - Unit tests live in `tests/unit/` (runtime-layer tests under the existing `tests/unit/ral/`), use `unitTest` from `tests/test.ts` and assertions from `tests/asserts.ts` (added by PR 02), and run with `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/<file>.test.ts`.
   The ratchet (PR 02) has a `tests` scope: tests written by PRs 09 and later use `deno_ral` `fs`/`temp`/`process`, never raw `Deno.*`.
 - Landing order inside Phase 1: 02 → 02b → 08 → 22 → 10–13 → 14, with 09 before 10; 22 depends on PR 04 (Phase 0). 02c lands before any other count-changing PR.
-- A PR that adds an equivalent `deno_ral` replacement for a `Deno.*` API adds its exact keys (e.g. `readTextFileSync`) to `kRalDenoReplacements` in `tools/check-runtime-boundary.ts` in the same change, which turns later increases of that API into errors; a PR that adds a std seam may add a `kStdSuggestions` entry (a suggestion never makes a finding an error). Any increase that is not an error still fails the PR run while the count exceeds the PR's own baseline (`--update-baseline --accept-increase`), so a plan that raises a count runs that step in the PR. Under `kBrowserSharedPaths` (`src/core/lib/`, which the browser-side YAML intelligence imports and which therefore cannot import `deno_ral`) a covered API is only a warning.
+- A PR that adds an equivalent `deno_ral` replacement for a `Deno.*` API adds its exact keys (e.g. `readTextFileSync`) to `kRalDenoReplacements` in `tools/check-runtime-boundary.ts` in the same change, which turns later increases of that API into errors; a PR that adds a std seam may add a `kStdSuggestions` entry (a suggestion never makes a finding an error). Any increase that is not an error still fails the PR run while the count exceeds the PR's own baseline (`--update-baseline --accept-increase`), so a plan that raises a count runs that step in the PR. Under `kNoRalImportPaths` (`src/core/lib/`, which the browser-side YAML intelligence imports, and `src/resources/tools/`, standalone scripts run without the import map or in the browser; neither can import `deno_ral`) a covered API is only a warning.
   A conflict in a codemod PR is resolved by resetting the file to `main` and re-running the codemod, never by hand (the codemod is idempotent, PR 09); a conflict on a shared file (`tools/runtime-boundary-baseline.json`, `deno.lock`, the shim, the `deno-ral.md` table, a changelog) follows README ground rule 8.
 - Commands in the plans write the Linux path `package/dist/bin/tools/x86_64/deno`; on Apple Silicon it is `tools/aarch64/deno`, on Windows `tools\x86_64\deno.exe`.
 - Size is by file count (S < 10, M 10–40, L > 40 files); a plan that is large by volume but small by files says so next to the letter.
@@ -212,7 +213,7 @@ export type StdioOption = "piped" | "inherit" | "null";
 export type Signal = "SIGTERM" | "SIGKILL" | "SIGINT"; // PR 08 addition
 export interface SpawnOptions { args?: string[]; cwd?: string; env?: Record<string, string>; clearEnv?: boolean; stdin?: StdioOption; stdout?: StdioOption; stderr?: StdioOption; signal?: AbortSignal; detached?: boolean; }
 // `env` is merged over the inherited environment unless `clearEnv` is true (contract test pins it).
-// `detached: true` makes the child a process-group leader (POSIX: `setsid`/`detached`; Windows: CREATE_NEW_PROCESS_GROUP) so `killProcess(-pid)` reaches its children.
+// `detached: true` makes the child a group leader on POSIX, so `killProcess(-pid)` reaches its descendants. On Windows it detaches the child from the console; tree kill does not require it.
 export interface ExitStatus { success: boolean; code: number; signal: string | null; }
 export interface ExecOutput extends ExitStatus { stdout: Uint8Array; stderr: Uint8Array; }
 export interface ChildProcess {
@@ -220,21 +221,21 @@ export interface ChildProcess {
   readonly stdin: WritableStream<Uint8Array> | null;
   readonly stdout: ReadableStream<Uint8Array> | null;
   readonly stderr: ReadableStream<Uint8Array> | null;
-  readonly status: Promise<ExitStatus>;
+  readonly status: Promise<ExitStatus>; // direct-child termination, independent of stdout/stderr EOF
   kill(signal?: Signal): void; // default "SIGTERM"
 }
 export function spawn(cmd: string, options?: SpawnOptions): ChildProcess;          // defaults: stdin inherit, stdout/stderr inherit
 export function exec(cmd: string, options?: SpawnOptions): Promise<ExecOutput>;    // defaults: stdin null, stdout/stderr piped
 export function execSync(cmd: string, options?: SpawnOptions): ExecOutput;
-export function exit(code?: number): never; // nothing written before exit() is lost. Deno: writes are synchronous, so this is Deno.exit. Node (PR 28): the layer makes the stdout/stderr handles blocking when it loads (`_handle.setBlocking(true)`), so every write has completed before the next statement; exit() sets process.exitCode and calls process.exit at once (a `never` function cannot wait for a drain). Broken pipe (EPIPE on stdout/stderr, the reader went away): the process ends quietly with `process.exitCode ?? 0`, so a pipeline cut short by `head -c 1` reports 0 even when exit(7) would have followed. Contract tests: PR 28 `process-exit-pipe.test.ts` (2 MiB through `wc -c` keeps every byte and the code; `head -c 1` gives 0 and no EPIPE text) and PR 14b `inspect-pipe.test.ts`
+export function exit(code?: number): never; // drain writes to an open reader. Deno writes synchronously; PR 28 makes Node stdio blocking before exit. Broken pipes do not call exit() or change the command status (see PR 28).
 export function cwd(): string;
 export function chdir(dir: string): void;
 export function args(): string[];
 export function execPath(): string; // the executable running this process: Node, or the Deno tool under PR 33's QUARTO_RUNTIME=deno. Never the Node to spawn a child on: `src/` uses architectureToolsPath("node") for Node children and requireDenoToolBinary() for Deno children (PR 33, "Dual-runtime combinations until PR 37"); `package/src` (quarto-bld, always Node) and `tests/` self-spawn helpers that branch on runtime().name may use execPath()
 export function pid(): number;
 export function onSignal(signal: "SIGINT" | "SIGTERM", handler: () => void): void;
-export function writeStdoutSync(data: Uint8Array): number; // writes all of `data`; a 0-byte write is not an error
-export function writeStderrSync(data: Uint8Array): number;
+export function writeStdoutSync(data: Uint8Array): number; // number of bytes written; return a short count on a closed pipe or 0-byte write
+export function writeStderrSync(data: Uint8Array): number; // same short-count contract as stdout
 export function isTerminal(stream: "stdin" | "stdout" | "stderr"): boolean;
 // PR 08 additions (PR 28 reimplements them on node:child_process / process.stdin with the same signatures):
 export function killProcess(pid: number, signal?: Signal): void; // Deno.kill(pid, signal); default "SIGTERM"; a negative pid addresses a process group on POSIX and the process tree rooted at -pid on Windows (`taskkill /PID <-pid> /T /F`, ESRCH when gone; PR 08, kept by PR 28)

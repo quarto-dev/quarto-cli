@@ -6,10 +6,20 @@
 
 import { debug, info } from "../deno_ral/log.ts";
 import { join } from "../deno_ral/path.ts";
-import { ensureDirSync, existsSync } from "../deno_ral/fs.ts";
+import {
+  ensureDirSync,
+  existsSync,
+  writeTextFileSync,
+} from "../deno_ral/fs.ts";
 import { normalizePath, removeIfExists, safeRemoveIfExists } from "./path.ts";
 import { TempContext } from "./temp-types.ts";
 import { isWindows } from "../deno_ral/platform.ts";
+import {
+  makeTempDirSync,
+  makeTempFileSync,
+  type TempOptions,
+} from "../deno_ral/temp.ts";
+import { env } from "../deno_ral/env.ts";
 
 export type { TempContext } from "./temp-types.ts";
 
@@ -20,7 +30,7 @@ let tempContext: TempContext | undefined;
 export function initSessionTempDir() {
   // if TMPDIR exists and has been removed (sometimes occurs for stale TMPDIR values
   // in resurrected RStudio terminal sessions) then try to re-create it
-  const tmpEnv = Deno.env.get("TMPDIR");
+  const tmpEnv = env.get("TMPDIR");
   if (tmpEnv) {
     try {
       if (!existsSync(tmpEnv)) {
@@ -34,7 +44,7 @@ export function initSessionTempDir() {
     }
   }
 
-  tempDir = Deno.makeTempDirSync({ prefix: "quarto-session" });
+  tempDir = makeTempDirSync({ prefix: "quarto-session" });
 }
 
 export function cleanupSessionTempDir() {
@@ -55,11 +65,11 @@ export function globalTempContext() {
   return tempContext;
 }
 
-export function createTempContext(options?: Deno.MakeTempOptions): TempContext {
+export function createTempContext(options?: TempOptions): TempContext {
   if (options?.dir) {
     ensureDirSync(options?.dir);
   }
-  let dir: string | undefined = Deno.makeTempDirSync({
+  let dir: string | undefined = makeTempDirSync({
     dir: tempDir,
     ...options,
   });
@@ -68,16 +78,16 @@ export function createTempContext(options?: Deno.MakeTempOptions): TempContext {
 
   const result: TempContext = {
     baseDir: dir,
-    createFileFromString: (content: string, options?: Deno.MakeTempOptions) => {
+    createFileFromString: (content: string, options?: TempOptions) => {
       const file = result.createFile(options);
-      Deno.writeTextFileSync(file, content);
+      writeTextFileSync(file, content);
       return file;
     },
-    createFile: (options?: Deno.MakeTempOptions) => {
-      return Deno.makeTempFileSync({ ...options, dir });
+    createFile: (options?: TempOptions) => {
+      return makeTempFileSync({ ...options, dir });
     },
-    createDir: (options?: Deno.MakeTempOptions) => {
-      return Deno.makeTempDirSync({ ...options, dir });
+    createDir: (options?: TempOptions) => {
+      return makeTempDirSync({ ...options, dir });
     },
     cleanup: () => {
       if (dir) {
@@ -109,8 +119,8 @@ export function systemTempDir(name: string) {
 
 function rootTempDir() {
   const tempDir = isWindows
-    ? Deno.env.get("TMP") || Deno.env.get("TEMP") ||
-      Deno.env.get("USERPROFILE") || ""
-    : Deno.env.get("TMPDIR") || "/tmp";
+    ? env.get("TMP") || env.get("TEMP") ||
+      env.get("USERPROFILE") || ""
+    : env.get("TMPDIR") || "/tmp";
   return normalizePath(tempDir);
 }

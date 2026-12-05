@@ -1,0 +1,31 @@
+---
+title: "Extension resource paths use forward slashes"
+format:
+  html:
+    include-in-header:
+      text: |
+        <style>
+        @font-face { font-family: "TestFont"; src: url("_extensions/acme/fonts/test.woff"); }
+        </style>
+_quarto:
+  tests:
+    html:
+      ensureFileRegexMatches:
+        -
+          - 'url\("site_libs/quarto-contrib/quarto-project/acme/fonts/test\.woff"\)'
+          - '<img src="site_libs/quarto-contrib/quarto-project/acme/img/logo\.png"'
+        -
+          # no Windows separator in any rewritten extension path
+          - 'site_libs\\quarto-contrib'
+---
+
+In a website project, references to files under `_extensions/` are copied to
+`site_libs/quarto-contrib/quarto-project/` and rewritten to point there. The
+rewritten path must use forward slashes on every platform: inside a CSS string
+a backslash starts an escape (`\a`, `\f`), so a backslash-separated `url()`
+requests a mangled URL and the font fails to load (#15446).
+
+This page covers a `url()` in an `include-in-header` `<style>` block and an
+image reference, at the project root. `sub/page.qmd` covers a page in a subfolder.
+
+![](_extensions/acme/img/logo.png)

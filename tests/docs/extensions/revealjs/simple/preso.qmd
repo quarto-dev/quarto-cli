@@ -5,6 +5,9 @@ revealjs-plugins:
   - pointer
 pointer:
   pointerSize: 20
+pointer-options:
+  enabled: false
+pointer-defaults:
 ---
 
 ## Wu-Tang Clan Forever
