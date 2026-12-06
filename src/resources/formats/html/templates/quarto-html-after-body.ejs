@@ -292,6 +292,14 @@
           describeNewWindow(link);
         }
       }
+      // Describe new-window links skipped by the icon selector,
+// such as navbar links, without adding the external icon.
+var allLinks = (root || window.document).querySelectorAll('a[href]');
+for (var j = 0; j < allLinks.length; j++) {
+  if (opensNewContext(allLinks[j])) {
+    describeNewWindow(allLinks[j]);
+  }
+}
       };
       window.quartoDecorateExternalLinks(window.document);
   
