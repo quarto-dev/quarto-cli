@@ -59,7 +59,7 @@ Checkable statements (counts, commands that must pass, behaviours).
 (a push, `gh pr create`, `gh workflow run` or branch-protection change is always its own `Step N (maintainer):` step, never part of a commit step; `AGENTS.md` says where execution resumes)
 
 ## Verification
-Commands the wrap-up session runs before the PR leaves draft (`AGENTS.md`), with expected results:
+Commands the wrap-up session runs (`AGENTS.md`), with expected results:
 - unit tests added by this plan
 - the existing tests that cover the touched code
 - the ratchet: `quarto run --dev tools/check-runtime-boundary.ts` (after PR 02)
