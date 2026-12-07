@@ -8,7 +8,7 @@ Tick its checkboxes, fold its execution-log updates into the task commit (a task
 Keep any file a later task reads (a baseline, captured output) somewhere that survives the session, not `/tmp`, and record its path in the execution log.
 Later tasks read it from that logged path, even if their commands name another one.
 A fresh session resumes with the continuation prompt in README "How to execute a plan".
-A maintainer-only step (a push, `gh workflow run`, `gh pr create`) is a handoff, written as its own `Step N (maintainer):` step (`_TEMPLATE.md`): the executor stops before it, the maintainer runs it, and the next session checks that it ran (the push, PR or workflow run exists), ticks it and resumes at the first unticked step.
+A maintainer-only step (a push, `gh workflow run`, `gh pr create`) is a handoff, written as its own `Step N (maintainer):` step (`_TEMPLATE.md`): the executor stops before it, the maintainer runs it, and the next session checks that it ran (the push, PR or workflow run exists; for `gh pr ready`, the PR is no longer a draft), ticks it and resumes at the first unticked step.
 That tick goes into the next commit the executor makes.
 After the last executor step, the coordinator's wrap-up session runs the plan's Verification, its review checklist and the whole-branch checks of "How to execute a plan", lists the checks that need an open PR as pending in the PR description (or in the description it drafts for the maintainer when no PR exists yet), then hands the branch to the maintainer.
 A PR may be opened as a draft before the wrap-up, and stays a draft until the wrap-up has run; otherwise it is opened after the wrap-up.
