@@ -57,7 +57,7 @@
       container.appendChild(toggle);
       // Early in the body, so the focus and reading order match where it is
       // drawn. The skip link stays the first stop, and a fixed header (the
-      // announcement bar) comes before the toggle, which is drawn below it.
+      // announcement bar) comes before the toggle, as it sits above it.
       const header = window.document.querySelector("body > #quarto-header");
       const skipLink = window.document.querySelector("body > #quarto-skip-link");
       if (header) {
