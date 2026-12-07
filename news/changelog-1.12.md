@@ -22,6 +22,9 @@ All changes included in 1.12:
 
 ## Accessibility
 
+- ([#15166](https://github.com/quarto-dev/quarto-cli/issues/15166)): Fix the author email link in the HTML title block having no accessible name. (author: @mcanouil)
+- ([#15188](https://github.com/quarto-dev/quarto-cli/issues/15188)): Fix navbar menu toggles being announced as links by screen readers. (author: @mcanouil)
+- ([#15190](https://github.com/quarto-dev/quarto-cli/issues/15190)): Fix the sidebar link to the current page not being exposed to screen readers. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Announce every link that opens a new tab to screen readers, not only links opened by `link-external-newwindow`. (author: @mcanouil)
 - ([#15306](https://github.com/quarto-dev/quarto-cli/issues/15306)): Fix the notebook preview title taking the theme's heading color on the primary-colored header bar, which left it low-contrast or unreadable with themes such as `lux` or a custom `$headings-color`. The title now uses the same color as the header buttons. (author: @SabyaXSachi)
 - ([#15401](https://github.com/quarto-dev/quarto-cli/issues/15401)): Fix overlapping links in the TOC sidebar's "Other Formats", "Other Links" and "Code Links" lists and repository actions ("Edit this page", ...), which failed WCAG 2.5.8 (Target Size). (author: @chanellebingham)

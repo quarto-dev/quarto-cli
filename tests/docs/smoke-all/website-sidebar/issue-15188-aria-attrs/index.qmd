@@ -1,0 +1,20 @@
+---
+title: "Home"
+author:
+  - name: Jane Doe
+    email: jane@example.org
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        -
+          - 'a.nav-link.dropdown-toggle[role="button"]'
+          - 'a.quarto-navigation-tool.dropdown-toggle[role="button"]'
+          - '#quarto-sidebar a.sidebar-link.active[aria-current="page"]'
+          - '#quarto-sidebar a.sidebar-link[href$="page2.html"]:not([aria-current])'
+          - 'a.quarto-title-author-email[aria-label="Email Jane Doe"]'
+        -
+          - '[role="link"][data-bs-toggle="dropdown"]'
+---
+
+Content.
