@@ -27,8 +27,8 @@ test("colour scheme toggle icon matches the sidebar tool icons", async ({
 
   const toggle = await beforeSize(toggleIcon);
   const link = await beforeSize(linkIcon);
-  expectCloseTo(toggle.width, link.width);
-  expectCloseTo(toggle.height, link.height);
+  expectCloseTo(toggle.width, link.width, 0.5);
+  expectCloseTo(toggle.height, link.height, 0.5);
 });
 
 test("colour scheme toggle icon is 1em of its container in the navbar", async ({
