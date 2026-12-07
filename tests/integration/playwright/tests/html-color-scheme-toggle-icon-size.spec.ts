@@ -1,14 +1,14 @@
 import { expect, Locator, test } from "@playwright/test";
-import { getUrl } from "../src/utils";
-
-// Regression tests for #15179. The colour scheme toggle icon was sized in rem,
-// so in the docked sidebar tools row (smaller font size) it was drawn larger
-// than the other tool icons. It must follow the font size of its container.
+import { expectCloseTo, getUrl } from "../src/utils";
 
 const beforeSize = (locator: Locator) =>
   locator.evaluate((el) => {
     const style = getComputedStyle(el, "::before");
-    return { width: style.width, height: style.height };
+    return {
+      width: parseFloat(style.width),
+      height: parseFloat(style.height),
+      fontSize: parseFloat(getComputedStyle(el).fontSize),
+    };
   });
 
 test("colour scheme toggle icon matches the sidebar tool icons", async ({
@@ -17,6 +17,7 @@ test("colour scheme toggle icon matches the sidebar tool icons", async ({
   await page.goto(getUrl("website/toggle-icon-size-15179/_site/index.html"), {
     waitUntil: "load",
   });
+  await page.evaluate(() => document.fonts.ready);
 
   const tools = page.locator(".sidebar-tools-main");
   const toggleIcon = tools.locator(".quarto-color-scheme-toggle .bi");
@@ -26,7 +27,8 @@ test("colour scheme toggle icon matches the sidebar tool icons", async ({
 
   const toggle = await beforeSize(toggleIcon);
   const link = await beforeSize(linkIcon);
-  expect(toggle).toEqual(link);
+  expectCloseTo(toggle.width, link.width);
+  expectCloseTo(toggle.height, link.height);
 });
 
 test("colour scheme toggle icon is 1em of its container in the navbar", async ({
@@ -36,17 +38,18 @@ test("colour scheme toggle icon is 1em of its container in the navbar", async ({
     getUrl("website/toggle-icon-size-15179-navbar/_site/index.html"),
     { waitUntil: "load" },
   );
+  await page.evaluate(() => document.fonts.ready);
 
-  const toggleIcon = page.locator(
-    ".navbar .quarto-color-scheme-toggle .bi",
-  );
+  const toggleIcon = page.locator(".navbar .quarto-color-scheme-toggle .bi");
   await expect(toggleIcon).toHaveCount(1);
-  const { fontSize, size } = await toggleIcon.evaluate((el) => {
-    const style = getComputedStyle(el, "::before");
-    return {
-      fontSize: getComputedStyle(el).fontSize,
-      size: { width: style.width, height: style.height },
-    };
+
+  // The navbar font size equals the root font size, so 1em and 1rem match
+  // there. A different font size tells the two units apart.
+  await page.addStyleTag({
+    content: ".navbar .quarto-color-scheme-toggle { font-size: 24px; }",
   });
-  expect(size).toEqual({ width: fontSize, height: fontSize });
+  const size = await beforeSize(toggleIcon);
+  expectCloseTo(size.fontSize, 24);
+  expectCloseTo(size.width, 24);
+  expectCloseTo(size.height, 24);
 });
