@@ -166,7 +166,7 @@ Change it in its owner.
 
 Step 0, before the plan is executed (coordinator): the plans were written against `main` at `b86f98d` and cite line numbers.
 Re-grep every `path:line` the plan cites, check each "assumes PR xx landed with ..."
-against `main`, check the plan's `**Depends on:**` PRs are merged (as corrected by the `OPEN-DECISIONS.md` rows that name it), print the rows of `OPEN-DECISIONS.md` that name this PR (the commands are at its top), and set the plan's row in "The sequence" to `in progress` in a commit on the PR branch; a plan's own status step, if it has one, is replaced by this.
+against `main`, check the plan's `**Depends on:**` PRs are merged (as corrected by the `OPEN-DECISIONS.md` rows that name it), print the rows of `OPEN-DECISIONS.md` that name this PR (the commands are at its top), and set the plan's row in "The sequence" to `in progress` in a commit on the PR branch; a plan's own status edit, if it has one, is skipped (the rest of that step, such as other files it commits, still runs).
 The coordinator sets it to `merged` during [post-merge closeout](#after-a-pr-merges).
 
 Step 0 changes no instruction in the plan file (`AGENTS.md`): a correction lives in an `OPEN-DECISIONS.md` row or, for a hit of the audit below, in the plan's execution log.

@@ -53,7 +53,8 @@ Checkable statements (counts, commands that must pass, behaviours).
 - [ ] **Step 3: Implement** (full code)
 - [ ] **Step 4: Run the tests** (`exact command`, expected output)
 - [ ] **Step 5: Commit** (`git add ...; git commit -m "..."`)
-- [ ] **Step 6 (maintainer): Push and dispatch** (`git push upstream <branch>`, `gh workflow run ...`; only when the task needs it)
+- [ ] **Step 6 (maintainer): Push** (`git push upstream <branch>`; only when the task needs it)
+- [ ] **Step 7 (maintainer): Dispatch** (`gh workflow run ...`; only when the task needs it)
 
 (repeat per task; 2–5 minute steps)
 (a push, `gh pr create`, `gh workflow run` or branch-protection change is always its own `Step N (maintainer):` step, never part of a commit step; `AGENTS.md` says where execution resumes)
