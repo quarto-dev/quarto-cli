@@ -219,7 +219,7 @@ function make_typst_figure(tbl)
     -- apparently typst doesn't allow separate prefix and name
     pandoc.RawInline("typst", "]), "),
     pandoc.RawInline("typst", "kind: " .. _quarto.modules.typst.as_typst_string(kind) .. ", "),
-    pandoc.RawInline("typst", supplement and ("supplement: " .. _quarto.modules.typst.as_typst_string(supplement) .. ", ") or ""),
+    pandoc.RawInline("typst", supplement and ("supplement: " .. _quarto.modules.typst.as_typst_string(tostring(supplement)) .. ", ") or ""),
     -- For callouts, use callout-numbering variable defined in template
     -- (simple "1" for articles, chapter-based "1.1" with appendix support for books)
     pandoc.RawInline("typst", (kind and kind:find("^quarto%-callout%-")) and
