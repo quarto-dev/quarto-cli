@@ -59,6 +59,13 @@ test("fallback color-scheme toggle uses a named region when the page already has
   const viewport = page.viewportSize();
   expect(box.y).toBeLessThan(60);
   expect(viewport.width - (box.x + box.width)).toBeLessThan(60);
+
+  // The banner is positioned and comes later in the page than the toggle, so
+  // the toggle needs its own stacking order to receive the click.
+  await page.locator("button.quarto-color-scheme-toggle").click({
+    timeout: 3000,
+  });
+  await expect(page.locator("body")).toHaveClass(/quarto-dark/);
 });
 
 test("fallback color-scheme toggle sees a banner that is not a child of body", async ({
