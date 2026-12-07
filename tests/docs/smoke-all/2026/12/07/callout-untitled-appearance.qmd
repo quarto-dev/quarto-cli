@@ -1,0 +1,59 @@
+---
+title: Default callout titles follow the appearance in Typst
+format:
+  typst:
+    keep-typ: true
+_quarto:
+  tests:
+    typst:
+      noErrors: default
+      ensureTypstFileRegexMatches:
+        -
+          - 'Plain callout\.\s*\]\s*,\s*title:\s*none\s*,'
+          - 'Margin callout\.\s*\]\s*,\s*title:\s*none\s*,'
+          - 'Simple note\.\s*\]\s*,\s*title:\s*none\s*,'
+          - 'Minimal tip\.\s*\]\s*,\s*title:\s*none\s*,'
+          - 'Default note\.\s*\]\s*,\s*title:\s*\[\s*Note\s*\]'
+          - 'Default plain callout\.\s*\]\s*,\s*title:\s*\[\s*None\s*\]'
+        - []
+---
+
+Like HTML, LaTeX and docx, Typst adds the callout type's name as a title to an untitled callout only when its appearance is `default`.
+A plain `.callout` has the `simple` appearance by default, so it gets no title (it used to get "None"), and neither do untitled `simple` or `minimal` callouts of a built-in type.
+A callout left without a title gets no title bar: Quarto passes `title: none` to `callout()`.
+
+::: {.callout}
+Plain callout.
+:::
+
+::: {.column-margin}
+A margin note, which turns on the Typst margin layout that margin callouts need.
+:::
+
+::: {.callout .column-margin}
+Margin callout.
+:::
+
+::: {.callout-note appearance="simple"}
+Simple note.
+:::
+
+::: {.callout-tip appearance="minimal"}
+Minimal tip.
+:::
+
+::: {.callout-note}
+Default note.
+:::
+
+::: {.callout appearance="default"}
+Default plain callout.
+:::
+
+A cross-referenced callout keeps its title block, which the figure show rule turns into "Note 1":
+
+::: {#nte-untitled .callout-note appearance="simple"}
+Cross-referenced note.
+:::
+
+See @nte-untitled.

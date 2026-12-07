@@ -305,12 +305,17 @@ function _callout_main()
     end
 
     if category == nil then
+      -- like the other formats, only the default appearance gets the type's name as a default title
+      local title = pandoc.RawInline("typst", "none")
+      if not quarto.utils.is_empty_node(callout.title) then
+        title = _quarto.format.typst.as_typst_content(callout.title)
+      elseif callout.appearance == _quarto.modules.constants.kCalloutAppearanceDefault then
+        title = _quarto.format.typst.as_typst_content(
+          pandoc.Plain(_quarto.modules.callouts.displayName(callout.type)))
+      end
       local typst_callout_basic = _quarto.format.typst.function_call("callout", {
         { "body", _quarto.format.typst.as_typst_content(callout.content) },
-        { "title", _quarto.format.typst.as_typst_content(
-          (not quarto.utils.is_empty_node(callout.title) and callout.title) or
-          pandoc.Plain(_quarto.modules.callouts.displayName(callout.type))
-        )},
+        { "title", title },
         { "background_color", pandoc.RawInline("typst", background_color) },
         { "icon_color", pandoc.RawInline("typst", icon_color) },
         { "icon", pandoc.RawInline("typst", callout.icon == false and "none" or ("" .. icon .. "()"))},
