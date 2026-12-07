@@ -38,7 +38,7 @@ This README is the execution index.
    Every Phase 3 PR is green and revertible on its own.
    If Spike #2 passes, one prerelease cycle ships both runtimes behind `QUARTO_RUNTIME=node|deno`.
 7. Plans are executed as [`AGENTS.md`](AGENTS.md) says: one agent session per plan task, in a worktree, one PR per branch, reviewed on their own.
-   The tool that starts those sessions is the maintainer's choice (PRs 10–12 ran one sub-agent per task under a lead session); the `superpowers` sub-skill each plan header names is one way to do it, not a requirement.
+   The tool that starts those sessions is the maintainer's choice (PRs 10–12 ran one sub-agent per task under a lead session); `AGENTS.md` makes the `superpowers` line of the plan headers optional.
    Codemod PRs are generated from fresh `main` and merged the same day; a conflict is resolved by resetting the file and re-running the codemod, never by hand.
    Branching model (decided 2026-10-21): no stacked PRs, no group merges.
    Parallel work runs as concurrent worktrees inside one dependency tier (03–06 after 00b; 10–13 after 09), never as a stack: every parent merge would restack the children and re-run the full CI matrix per layer, and each plan's step 0 re-greps its `path:line` citations against merged `main`, which a long-lived stack would rot.
@@ -107,11 +107,11 @@ The plans refer here rather than to named people.
 | Role | Who | What the plans expect |
 |---|---|---|
 | PR reviewer | Chris | reviews every `rt/*` PR on its own (rule 7); available the same day for the codemod PRs 10–13, 23, 24 and the baseline re-generation they need |
-| Maintainer (push, Actions and admin rights on `quarto-dev/quarto-cli`) | Chris | runs every `gh pr create`, `git push` on `quarto-dev/quarto-cli`, `gh workflow run`, `gh label create` (PR 26 Task 7), branch-protection change (PRs 02b, 25, 32, 37, 39), and the nightly CI cost validation of PR 32. An executor without those rights stops at the step, says so in the PR description, and hands the branch over |
+| Maintainer (push, Actions and admin rights on `quarto-dev/quarto-cli`) | Chris | runs every `gh pr create`, `git push` on `quarto-dev/quarto-cli`, `gh workflow run`, `gh label create` (PR 26 Task 7), branch-protection change (PRs 02b, 25, 32, 37, 39), and the nightly CI cost validation of PR 32. Each is a maintainer step of the plan; the handoff rule is in `AGENTS.md` |
 | Release manager | Chris | confirms the `v1.12` and `v1.13` cut dates below, declares the 1.13 soak over and the promotion to stable, decides a revert for a P1 in the layer, writes the return-to-Deno release-notes line (target 1.12; PR 33 "Rollout and rollback after the flip"), owns the 1.14 target of PR 37 |
 | Spike decider | Chris | ends each spike at its time box, takes the go/no-go from the Results section, reviews the spike-closing PR before it edits plans 27–33 (`SPIKES.md`) |
 | Plan coordinator | a fresh LLM session per plan | removes the conditional lines PR 39 names from plans not yet executed (PR 39 "When to land"), keeps this README's status column current, refreshes a plan before it is executed (step 0 of "How to execute a plan": re-grep every cited `path:line`, check dependencies, check the open-decisions table) |
-| Plan executor | an LLM agent, one session per plan task (`AGENTS.md`) | works the task's checkboxes top to bottom, commits at its commit step, runs the tests the plan names, updates the execution log and stops at the task boundary; the wrap-up session prepares the PR (the `gh pr create` itself is run by Chris). Any agent tool that follows `AGENTS.md` will do; the plan headers' `superpowers` line is optional |
+| Plan executor | an LLM agent, one session per plan task (`AGENTS.md`) | works the task's checkboxes top to bottom, commits at its commit step, runs the tests the plan names, updates the execution log and stops at the task boundary; the coordinator's wrap-up session then prepares the PR (`AGENTS.md`; the `gh pr create` itself is run by Chris). Any agent tool that follows `AGENTS.md` will do |
 | quarto-web author | Chris | creates `docs/projects/scripts-deno-to-node.qmd` before the 1.12 notice ships (PR 00c prints its URL), opens the one quarto-web PR after PRs 33–36 (PR 34 Task 7) |
 | External contacts | Chris | the Posit Connect question of PR 04 Decision 1 (answer consumed by PR 04 or a follow-up), the conda-forge feedstock issue of PR 34, the `c4spar/deno-cliffy` issue if Spike #2 (e) fails, the link to the Rust `tinitex` repository for PR 39; PumasAI is A9 |
 | Manual verification on a machine the executor lacks | Chris per OS | Windows (PRs 00b, 05, 06, 08, 14b, 28), macOS 12 and Apple Silicon (PR 34), a Posit Connect server (PR 04), a browser (PR 16), Shiny with a second host (PR 15), a corporate CA (PR 34). The result is pasted in the PR description; CI on that OS is the evidence when nobody can run it by hand |
@@ -166,7 +166,7 @@ Change it in its owner.
 
 Step 0, before the plan is executed (coordinator): the plans were written against `main` at `b86f98d` and cite line numbers.
 Re-grep every `path:line` the plan cites, check each "assumes PR xx landed with ..."
-against `main`, check the plan's `**Depends on:**` PRs are merged (as corrected by the `OPEN-DECISIONS.md` rows that name it), print the rows of `OPEN-DECISIONS.md` that name this PR (the commands are at its top), and set the plan's row in "The sequence" to `in progress`.
+against `main`, check the plan's `**Depends on:**` PRs are merged (as corrected by the `OPEN-DECISIONS.md` rows that name it), print the rows of `OPEN-DECISIONS.md` that name this PR (the commands are at its top), and set the plan's row in "The sequence" to `in progress` in a commit on the PR branch; a plan's own status step, if it has one, is replaced by this.
 The coordinator sets it to `merged` during [post-merge closeout](#after-a-pr-merges).
 
 Step 0 also audits the plan's code blocks, because the executor transcribes them verbatim and a defect in them lands in the PR (all three findings of PR 09's review came from its plan).
@@ -183,7 +183,7 @@ Fix each hit in the plan, and record it in the execution log, before Task 1:
   When a tool covers it (the `process` rule of `tools/codemod-deno-ral.ts` for PR 08), compare the tool's dry run with the plan's file list: a match keeps the plan's steps and adds the dry run as a final check; a mismatch is a design gap for the Opus plan pass.
 
 After each task's commit, the reviewer runs a reuse and simplification pass over the task's diff, on top of the plan's own review checklist: the plan checks behaviour, this pass checks the points above on the code as committed.
-On the whole branch before the PR opens:
+On the whole branch, in the wrap-up before the PR leaves draft (`AGENTS.md`):
 
 ```bash
 git diff main...HEAD -- src tests ':!src/deno_ral' | rg -nP '^\+.*(\bglobalThis\b|\bDeno\b(?!\??\.))'   # the layer itself is exempt; typeof Deno and prose hits are fine
@@ -198,14 +198,15 @@ git worktree add ../<branch-named-in-the-plan> -b <branch-named-in-the-plan> ups
 cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent <test files named in the plan>
 ```
 
+PR branches are pushed to `upstream` (`quarto-dev/quarto-cli`), never to a fork, and the PR is opened from there; both are maintainer steps.
+
 Each plan names the tests it adds and the existing tests it must keep green.
 When a plan says "Decision needed", the options and a recommendation are in the plan; pick one in the PR description unless a row of `OPEN-DECISIONS.md` names a decider.
 A plan that says "decided by Spike #2" or "decided by Spike V" waits for the outcome recorded in `SPIKES.md`.
 
-Actions reserved to the maintainer (see "Roles"): a step that runs `gh pr
-create` or `git push` on `quarto-dev/quarto-cli`, `gh workflow run`, `gh label
-create`, or changes branch protection is done by the maintainer (Chris, see "Roles"); an executor without those rights stops at the step, says so in the PR description, and hands the branch over.
-A PR whose completion needs such an action (PRs 02b, 25, 32, 37, 39) is `merged` only once the action is done.
+Actions reserved to the maintainer (see "Roles"): `gh pr create`, `git push` to `quarto-dev/quarto-cli`, `gh workflow run`, `gh label create` and branch-protection changes.
+A plan writes each as a `Step N (maintainer):` step (`_TEMPLATE.md`); `AGENTS.md` has the handoff rule and says where execution resumes.
+A PR whose completion needs such an action is `merged` only once the action is done ([post-merge closeout](#after-a-pr-merges), step 1).
 
 A test that fails on an OS the executor cannot run: CI on that OS is the evidence; the reviewer triages the failure (`dev-docs/debugging-flaky-tests.md`); a test is never disabled, skipped or quarantined to get green; a manual Windows or macOS step the executor cannot do is done by Chris (see "Roles") or, when the plan names a CI job that covers it, trusted to that job with a line in the PR description saying so.
 

@@ -18,6 +18,9 @@ excluded from git via `.git/info/exclude`.
 
 ## Reproduce
 
+Historical: the commands of the 2026-10-14 spike, kept as the record.
+`.spike-node/`, `vendor/`, `deno-baseline/` and `../spike-node-tests/` were local to the planning container and are not in the repository (HANDOFF "What was local to the planning container"); PR 26 turns the committed scripts into `tools/node-bundle/`.
+
 ```bash
 cd .spike-node
 npm install                 # npm + JSR (see .npmrc)

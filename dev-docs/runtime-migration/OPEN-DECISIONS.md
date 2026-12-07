@@ -1,9 +1,12 @@
 # Runtime migration: open decisions with an owner
 
 Besides A9–A11 in README "Decisions and conventions".
-Each plan's "Decisions needed" section already carries a recommendation that the plan applies.
-The rows below are the ones that still need a named person or an external answer; "pick one in the PR description" does not apply to them.
-A row also carries a correction to a plan that has not run yet; that plan's step 0 applies it.
+Each plan's "Decisions needed" section already carries a recommendation that the plan applies; "pick one in the PR description" does not apply to the rows below.
+A row is one of three kinds:
+
+- Open choice: the decider column names who answers (a person, an external contact, a spike) and the trigger says when; the row stays open until that answer.
+- Settled decision: the text starts with **Decided YYYY-MM-DD:**, and the plan applies it as written.
+- Step-0 correction: a fix to a plan that has not run yet, usually with the decider `executor` or `coordinator` and the trigger "step 0 of PR NN"; that plan's step 0 applies it and the plan file stays unchanged (`AGENTS.md`).
 
 To print the rows for one plan, set `NN` to its row id in README "The sequence" (`08`, `14b`, `27b`) and run from the repository root:
 
