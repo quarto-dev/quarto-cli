@@ -89,7 +89,7 @@ Two notes for whoever continues: the B1 commit carries the maintainer's author i
 1. Work from an up-to-date `main`: the plans are there.
 2. Read `README.md`, then `00-assessment.md` sections 10 and 11, then `_TEMPLATE.md`.
 3. The section 9 decisions are taken (`REVIEW-2026-10-15.md` section 6); the test runner is decided by Spike V in `SPIKES.md` before PR 31.
-4. Apply the local corrections of `TRIAGE-2026-10-16.md` bucket C (one task per plan file, in parallel where the triage marks it), then the re-read of 02, 25, 26, 27, 29, 33, 35, 36 the triage's step 4 asks for (02, 25, 26, 27 and 29 done 2026-10-16, 33, 35 and 36 done 2026-10-17: step 4 is complete).
+4. Done, nothing to apply: the local corrections of `TRIAGE-2026-10-16.md` bucket C are applied to every plan file, and the re-read of 02, 25, 26, 27, 29, 33, 35, 36 the triage's step 4 asks for is complete (02, 25, 26, 27 and 29 on 2026-10-16, 33, 35 and 36 on 2026-10-17).
 5. PR 14b (coverage first) is merged; PR 17 (`deno_ral/watch.ts`) now has every dependency met, and PR 15 still waits for HL. PR 22 (std import seams) is merged; PRs 23 and 24 still wait for PR 19 (and PR 23 for HL). PR 20b Task 7 step 1 no longer waits for PR 08, and Task 6 (dotenv) no longer waits for PR 14.
    Start the remaining PR 00b bundle-gate work. #15259 landed the lockfile work, but the rest had not started as of 2026-12-04. Follow the PR 00b overlap row in `OPEN-DECISIONS.md`. The gate blocks PRs 03–06 and 07, which in turn block PR 25.
    Separately, prioritize PR 00c for the `v1.12` branch cut. It does not depend on PR 00b.
@@ -131,4 +131,4 @@ The "Roles" table has since been filled in for a solo maintainer (Chris) plus LL
 
 The maintainer's private beads tree tracks the PRs, spikes, milestone and additional prerequisites. It is not committed to the repository.
 `README.md` holds the shared sequence, dependencies and status; each plan holds its design and checkbox steps. Keep the private tracker and README aligned, including blockers discovered after planning.
-Corrections to an unexecuted plan go in `OPEN-DECISIONS.md`; the executor applies them at step 0 rather than treating the old plan as current.
+Corrections to an unexecuted plan go in `OPEN-DECISIONS.md`; the coordinator prints them at step 0, and the executor transcribes the corrected instruction rather than treating the old plan text as current.

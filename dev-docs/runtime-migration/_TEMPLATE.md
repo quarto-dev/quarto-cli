@@ -8,7 +8,7 @@ The shared vocabulary at the end is normative: plans that define or use a `deno_
 ```markdown
 # PR NN: <title>
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task.
+> **For agentic workers:** execute this plan task by task as `AGENTS.md` says; any agent tool will do (superpowers:subagent-driven-development and superpowers:executing-plans are two options, neither is required).
 > Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** one sentence.
@@ -53,11 +53,14 @@ Checkable statements (counts, commands that must pass, behaviours).
 - [ ] **Step 3: Implement** (full code)
 - [ ] **Step 4: Run the tests** (`exact command`, expected output)
 - [ ] **Step 5: Commit** (`git add ...; git commit -m "..."`)
+- [ ] **Step 6 (maintainer): Push** (`git push upstream <branch>`; only when the task needs it)
+- [ ] **Step 7 (maintainer): Dispatch** (`gh workflow run ...`; only when the task needs it)
 
 (repeat per task; 2–5 minute steps)
+(a push, `gh pr create`, `gh workflow run` or branch-protection change is always its own `Step N (maintainer):` step, never part of a commit step; `AGENTS.md` says where execution resumes)
 
 ## Verification
-Commands to run before opening the PR, with expected results:
+Commands the wrap-up session runs (`AGENTS.md`), with expected results:
 - unit tests added by this plan
 - the existing tests that cover the touched code
 - the ratchet: `quarto run --dev tools/check-runtime-boundary.ts` (after PR 02)
