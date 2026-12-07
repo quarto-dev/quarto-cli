@@ -1821,11 +1821,11 @@ button.quarto-color-scheme-toggle {
 .quarto-reader-toggle .bi::before,
 .quarto-color-scheme-toggle .bi::before {
   display: inline-block;
-  height: 1rem;
-  width: 1rem;
+  height: 1em;
+  width: 1em;
   content: "";
   background-repeat: no-repeat;
-  background-size: 1rem 1rem;
+  background-size: 1em 1em;
 }
 
 .sidebar-navigation {
