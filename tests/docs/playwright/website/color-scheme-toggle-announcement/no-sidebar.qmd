@@ -1,0 +1,6 @@
+---
+title: Page without a sidebar
+sidebar: false
+---
+
+This page turns the sidebar off, so the color-scheme toggle floats.

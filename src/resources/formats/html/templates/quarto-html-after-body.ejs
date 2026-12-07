@@ -55,7 +55,18 @@
       }
       container.classList.add('quarto-color-scheme-toggle-container');
       container.appendChild(toggle);
-      window.document.body.appendChild(container);
+      // Early in the body, so the focus and reading order match where it is
+      // drawn. The skip link stays the first stop, and a fixed header (the
+      // announcement bar) comes before the toggle, which is drawn below it.
+      const header = window.document.querySelector("body > #quarto-header");
+      const skipLink = window.document.querySelector("body > #quarto-skip-link");
+      if (header) {
+        header.after(container);
+      } else if (skipLink) {
+        skipLink.after(container);
+      } else {
+        window.document.body.prepend(container);
+      }
     }
     setColorSchemeToggle(hasAlternateSentinel())
 

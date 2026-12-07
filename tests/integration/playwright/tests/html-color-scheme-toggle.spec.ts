@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { getUrl } from "../src/utils";
+import { getUrl, tabKey } from "../src/utils";
 
 // Regression tests for #13463. On a plain document (no navbar to hold it) the
 // dark/light mode toggle is created by the after-body script at
@@ -78,4 +78,73 @@ test("fallback color-scheme toggle sees a banner that is not a child of body", a
     page.locator('body > div.quarto-color-scheme-toggle-container[role="region"]'),
   ).toHaveCount(1);
   await expect(page.getByRole("banner")).toHaveCount(1);
+});
+
+// Regression tests for #14838. The toggle is drawn at the top right of the
+// page, so it is the first control a sighted user sees. Reading and focus
+// order follow DOM order, so its container has to come early in body, right
+// after the skip link, which stays the first stop.
+
+test("fallback color-scheme toggle comes right after the skip link in the Tab order", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto(getUrl("html/color-scheme-toggle-focus-order.html"), {
+    waitUntil: "load",
+  });
+
+  // The page has links before the toggle in the visual flow: author,
+  // affiliation and a body link.
+  await expect(page.locator("#title-block-header a")).not.toHaveCount(0);
+
+  await page.keyboard.press(tabKey(browserName));
+  await expect(page.locator("#quarto-skip-link")).toBeFocused();
+  await page.keyboard.press(tabKey(browserName));
+  await expect(
+    page.locator("button.quarto-color-scheme-toggle"),
+  ).toBeFocused();
+
+  // The next stops are the links, in visual order.
+  await page.keyboard.press(tabKey(browserName));
+  await expect(page.getByRole("link", { name: "A Person" })).toBeFocused();
+});
+
+test("fallback color-scheme toggle container follows the skip link in body", async ({
+  page,
+}) => {
+  for (const name of ["plain", "banner", "custom-layout"]) {
+    await page.goto(getUrl(`html/color-scheme-toggle-${name}.html`), {
+      waitUntil: "load",
+    });
+    await expect(
+      page.locator(
+        "body > #quarto-skip-link + .quarto-color-scheme-toggle-container",
+      ),
+      name,
+    ).toHaveCount(1);
+  }
+});
+
+test("fallback color-scheme toggle follows the announcement bar in the Tab order", async ({
+  page,
+  browserName,
+}) => {
+  // A website without navbar or sidebar on this page: the toggle floats, and
+  // the fixed header holds the announcement bar, which is drawn above it.
+  await page.goto(
+    getUrl("website/color-scheme-toggle-announcement/_site/no-sidebar.html"),
+    { waitUntil: "load" },
+  );
+  await expect(page.locator("#quarto-announcement")).toBeVisible();
+
+  await page.keyboard.press(tabKey(browserName));
+  await expect(page.locator("#quarto-skip-link")).toBeFocused();
+  await page.keyboard.press(tabKey(browserName));
+  await expect(
+    page.locator("#quarto-announcement button.quarto-announcement-action"),
+  ).toBeFocused();
+  await page.keyboard.press(tabKey(browserName));
+  await expect(
+    page.locator("button.quarto-color-scheme-toggle"),
+  ).toBeFocused();
 });
