@@ -720,15 +720,23 @@ h3 {
   font-weight: $h1h2h3-font-weight;
 }
 
+$headings-color-inherited: type-of($headings-color) != color;
+$headings-color-dimmed: if($headings-color-inherited, $body-color, $headings-color);
+$headings-color-fade: if(
+  $headings-color-inherited,
+  unquote("color-mix(in srgb, currentColor 90%, #{$body-bg})"),
+  mix($headings-color-dimmed, $body-bg, 90%)
+);
+
 h3,
 h4 {
-  opacity: 0.9;
+  color: $headings-color-fade;
   margin-top: 1.5rem;
 }
 
 h5,
 h6 {
-  opacity: 0.9;
+  color: $headings-color-fade;
 }
 
 .header-section-number {
@@ -1964,7 +1972,7 @@ nav[role="doc-toc"].slow > * {
     margin-top: 0;
     line-height: 1.4em;
     font-weight: 600;
-    opacity: 0.9;
+    color: mix($headings-color-dimmed, $body-bg, 90%);
     border-bottom: none;
     margin-bottom: 0;
   }
@@ -2014,7 +2022,7 @@ nav[role="doc-toc"].slow > * {
     padding-bottom: 1.5em;
     *[role="doc-endnotes"],
     > *:not(a) {
-      opacity: 0.9;
+      color: mix($body-color, $body-bg, 90%);
       word-wrap: break-word;
     }
   }
