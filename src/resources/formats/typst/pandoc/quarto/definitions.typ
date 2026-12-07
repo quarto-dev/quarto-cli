@@ -190,7 +190,14 @@ $endif$
         block(
           inset: 1pt, 
           width: 100%, 
-          block(fill: body_background_color, width: 100%, inset: 8pt, body))
+          block(fill: body_background_color, width: 100%, inset: 8pt,
+            // without a title bar, the icon goes next to the content
+            if title == none and icon != none {
+              grid(columns: (auto, 1fr), column-gutter: 0.5em,
+                text(icon_color, weight: 900)[#icon], body)
+            } else {
+              body
+            }))
       }
     )
 }

@@ -11,16 +11,27 @@ _quarto:
         -
           - 'Plain callout\.\s*\]\s*,\s*title:\s*none\s*,'
           - 'Margin callout\.\s*\]\s*,\s*title:\s*none\s*,'
-          - 'Simple note\.\s*\]\s*,\s*title:\s*none\s*,'
+          - 'Simple warning\.\s*\]\s*,\s*title:\s*none\s*,'
           - 'Minimal tip\.\s*\]\s*,\s*title:\s*none\s*,'
           - 'Default note\.\s*\]\s*,\s*title:\s*\[\s*Note\s*\]'
           - 'Default plain callout\.\s*\]\s*,\s*title:\s*\[\s*None\s*\]'
         - []
+      ensurePdfTextPositions:
+        -
+          # the warning icon (Font Awesome U+F071) sits next to the body, not in a bar above it
+          - subject: ""
+            relation: leftOf
+            object: "Simple warning."
+        -
+          - subject: ""
+            relation: above
+            object: "Simple warning."
 ---
 
 Like HTML, LaTeX and docx, Typst adds the callout type's name as a title to an untitled callout only when its appearance is `default`.
 A plain `.callout` has the `simple` appearance by default, so it gets no title (it used to get "None"), and neither do untitled `simple` or `minimal` callouts of a built-in type.
 A callout left without a title gets no title bar: Quarto passes `title: none` to `callout()`.
+As in HTML and LaTeX, the icon of an untitled callout is drawn next to its content.
 
 ::: {.callout}
 Plain callout.
@@ -34,8 +45,8 @@ A margin note, which turns on the Typst margin layout that margin callouts need.
 Margin callout.
 :::
 
-::: {.callout-note appearance="simple"}
-Simple note.
+::: {.callout-warning appearance="simple"}
+Simple warning.
 :::
 
 ::: {.callout-tip appearance="minimal"}
