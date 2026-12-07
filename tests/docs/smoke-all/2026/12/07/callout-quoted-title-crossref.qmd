@@ -1,0 +1,21 @@
+---
+title: Cross-referenced callout whose localized title has a quote
+format:
+  typst:
+    keep-typ: true
+language:
+  callout-note-title: 'Say "hi"'
+_quarto:
+  tests:
+    typst:
+      noErrors: default
+      ensureTypstFileRegexMatches:
+        - ['kind:\s*"quarto-callout-Say \\"hi\\""']
+        - []
+---
+
+::: {#nte-quoted .callout-note}
+Body.
+:::
+
+See @nte-quoted.

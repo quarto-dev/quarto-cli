@@ -80,7 +80,7 @@ function _callout_main()
     constructor = function(tbl)
       quarto_global_state.hasCallouts = true
   
-      local t = tbl.type
+      local t = tbl.type or "none"
       local iconDefault = true
       local appearanceDefault = nil
       if t == "none" then
