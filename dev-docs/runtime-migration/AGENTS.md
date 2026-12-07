@@ -8,8 +8,9 @@ Tick its checkboxes, fold its execution-log updates into the task commit (a task
 Keep any file a later task reads (a baseline, captured output) somewhere that survives the session, not `/tmp`, and record its path in the execution log.
 Later tasks read it from that logged path, even if their commands name another one.
 A fresh session resumes with the continuation prompt in README "How to execute a plan".
-A maintainer-only step (a push, `gh workflow run`, `gh pr create`) is a handoff, written as its own `Step N (maintainer):` step (`_TEMPLATE.md`): the executor stops before it, the maintainer runs it, and the next session checks that it ran (the push, PR or workflow run exists; for `gh pr ready`, the PR is no longer a draft), ticks it and resumes at the first unticked step.
-That tick goes into the next commit the executor makes.
+Write each maintainer-only action as its own `Step N (maintainer):` step (`_TEMPLATE.md`). The executor stops before it and hands it to the maintainer.
+When resuming at a maintainer step, verify that the maintainer completed it: for example, check that the commit was pushed, the PR or workflow run exists, or the PR is no longer a draft after `gh pr ready`.
+If the step is still pending, stop without ticking it. Otherwise, tick it and resume at the first unticked step. Include the tick in the next executor commit.
 After the last executor step, the coordinator's wrap-up session runs the plan's Verification, its review checklist and the whole-branch checks of "How to execute a plan", lists the checks that need an open PR as pending in the PR description (or in the description it drafts for the maintainer when no PR exists yet), then hands the branch to the maintainer.
 A PR may be opened as a draft before the wrap-up, and stays a draft until the wrap-up has run; otherwise it is opened after the wrap-up.
 Opening the PR (`gh pr create`) and marking it ready (`gh pr ready`) are maintainer steps.
@@ -18,5 +19,4 @@ At step 0 (coordinator, on the PR branch), set the PR's row in README "The seque
 When the PR merges, the coordinator follows [post-merge closeout](README.md#after-a-pr-merges) on a fresh docs branch.
 
 Record a finding that changes another plan (a new blocker, a command that no longer works, a defect in its steps) in `OPEN-DECISIONS.md` and name the affected plan.
-Its step 0 picks up the finding; leave the plan itself unchanged.
-The executor reads the plan's rows next to the plan and transcribes the corrected instruction (README "How to execute a plan", step 0).
+The affected plan's coordinator reads its rows at step 0 (README "How to execute a plan"). The executor follows the corrections where they override the plan. Leave the original instructions unchanged.

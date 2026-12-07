@@ -131,4 +131,4 @@ The "Roles" table has since been filled in for a solo maintainer (Chris) plus LL
 
 The maintainer's private beads tree tracks the PRs, spikes, milestone and additional prerequisites. It is not committed to the repository.
 `README.md` holds the shared sequence, dependencies and status; each plan holds its design and checkbox steps. Keep the private tracker and README aligned, including blockers discovered after planning.
-Corrections to an unexecuted plan go in `OPEN-DECISIONS.md`; the coordinator prints them at step 0, and the executor transcribes the corrected instruction rather than treating the old plan text as current.
+Record corrections to an unexecuted plan in `OPEN-DECISIONS.md`. The coordinator prints the relevant rows at step 0. The executor follows the corrections wherever they override the plan, leaving the original instructions unchanged.

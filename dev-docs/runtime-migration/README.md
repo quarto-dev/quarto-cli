@@ -169,11 +169,9 @@ Re-grep every `path:line` the plan cites, check each "assumes PR xx landed with 
 against `main`, check the plan's `**Depends on:**` PRs are merged (as corrected by the `OPEN-DECISIONS.md` rows that name it), print the rows of `OPEN-DECISIONS.md` that name this PR (the commands are at its top), and set the plan's row in "The sequence" to `in progress` in a commit on the PR branch; a plan's own status edit, if it has one, is skipped (the rest of that step, such as other files it commits, still runs).
 The coordinator sets it to `merged` during [post-merge closeout](#after-a-pr-merges).
 
-Step 0 changes no instruction in the plan file (`AGENTS.md`): a correction lives in an `OPEN-DECISIONS.md` row or, for a hit of the audit below, in the plan's execution log.
-The executor reads both next to the plan and transcribes the corrected instruction instead of the plan's text.
+The executor follows the corrections in `OPEN-DECISIONS.md` and the execution log wherever they override the plan. Leave the original instructions unchanged (`AGENTS.md`).
 
-Step 0 also audits the plan's code blocks, because the executor transcribes them verbatim and a defect in them lands in the PR (all three findings of PR 09's review came from its plan).
-Record each hit in the execution log, with the corrected text, before Task 1:
+At step 0, also audit the plan's code blocks. For each issue you find, record the corrected instructions in the execution log before Task 1:
 
 - Every function the plan's code defines (`rg -n 'function \w+' <plan>`) is searched for in `tests/utils.ts`, `tests/verify.ts`, `tests/unit/**/utils.ts` and `src/`; an existing helper is reused, and a helper two new test files need lives in one shared file.
 - No code outside `src/deno_ral/` reaches `Deno` indirectly to stay out of the ratchet count: through `globalThis`, `self` or `window`, by destructuring, or through an alias (`const d = Deno`) (`rg -nP '\bglobalThis\b|\bDeno\b(?!\??\.)' <plan>`; `typeof Deno` and prose hits are fine).
@@ -222,7 +220,7 @@ Progress tracking while executing (decided 2026-10-28, from PR 09's run):
   The executor ticks the plan's checkboxes as steps complete; the execution-log and checkbox updates fold into each task's own commit.
 - Status in a tracker, if the maintainer keeps one, stays in that tracker (HANDOFF "Tracking"); nothing about it is committed.
 - A plan may be executed over several sessions: hand off at a task boundary (a commit point) or before a maintainer step (`AGENTS.md`), never elsewhere mid-task.
-  The ticked checkboxes, the execution log and the git log make the plan file self-sufficient; a fresh session resumes with "Continue executing PR NN in worktree `<path>`; the plan is `dev-docs/runtime-migration/NN-*.md`, corrected by its `OPEN-DECISIONS.md` rows — if the first unticked step is a maintainer step, check that it ran (the push, PR or workflow run exists; for `gh pr ready`, the PR is no longer a draft) and tick it, then resume at the first unticked step per the checkboxes and execution log."
+  To start a fresh session, use: "Continue executing PR NN in worktree `<path>`. Read `dev-docs/runtime-migration/NN-*.md`, its `OPEN-DECISIONS.md` rows and its execution log. Resume at the first unticked step, following the handoff rule in `AGENTS.md`."
   This is how every executor works, with or without sub-agent tooling: the artifacts above replace an orchestrator's memory.
 
 ### After a PR merges
@@ -232,7 +230,8 @@ record their progress in the plan file and commit it with the task.
 
 1. Fetch `upstream/main`. Verify the GitHub PR is merged, its merge commit is on
    `upstream/main`, and any maintainer actions required for completion are done.
-   If one is still pending, the closeout leaves the row `in progress`, and the coordinator runs it again once the action is done.
+   If any required action is pending, stop here. Leave the row `in progress` and
+   rerun closeout once all required actions are complete.
 2. Close the completed work in the private tracker, if used, with the GitHub PR
    number and merge commit. Check which dependents are ready and which still have
    blockers, and compare with the sequence below.

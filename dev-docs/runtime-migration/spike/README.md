@@ -1,8 +1,7 @@
 # Node runtime spike for quarto-cli
 
-Spike (2026-10-14) answering: can the unmodified `src/quarto.ts` run on Node.js?
-Nothing under `src/` was changed. Everything here is throwaway tooling and is
-excluded from git via `.git/info/exclude`.
+This spike (2026-10-14) tested whether the unmodified `src/quarto.ts` could run on Node.js. Nothing under `src/` changed.
+The spike scripts and sample documents are checked in; the local inputs and outputs used in the planning container are not.
 
 ## What is here
 
@@ -16,9 +15,9 @@ excluded from git via `.git/info/exclude`.
 | `deno-baseline/` | Import map that lets the unmodified source run on the pinned Deno 2.7.14 with the same local clones, used to diff outputs between runtimes. |
 | `../spike-node-tests/` | Test documents and projects, plus the Deno-baseline outputs under `deno-out/`. |
 
-## Reproduce
+## Original spike commands
 
-Historical: the commands of the 2026-10-14 spike, kept as the record.
+These commands are a historical record, not instructions to run from this checkout.
 `.spike-node/`, `vendor/`, `deno-baseline/` and `../spike-node-tests/` were local to the planning container and are not in the repository (HANDOFF "What was local to the planning container"); PR 26 turns the committed scripts into `tools/node-bundle/`.
 
 ```bash
