@@ -488,13 +488,14 @@ table.quarto-listing-table {
     }
   }
 
-  a {
+  a[class*="listing-"] {
     text-decoration: none;
     word-break: keep-all;
   }
 
   th a {
     color: inherit;
+    text-decoration: none;
   }
 
   th a.asc:after {
