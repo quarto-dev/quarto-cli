@@ -148,3 +148,34 @@ test("fallback color-scheme toggle follows the announcement bar in the Tab order
     page.locator("button.quarto-color-scheme-toggle"),
   ).toBeFocused();
 });
+
+test("fallback color-scheme toggle follows the notebook preview header in the Tab order", async ({
+  page,
+  browserName,
+}) => {
+  // The notebook preview page has its own fixed header, which is not the
+  // site header, and no navbar or sidebar to hold the toggle.
+  await page.goto(
+    getUrl("html/notebook-preview-color-scheme-toggle/notebook-preview.html"),
+    { waitUntil: "load" },
+  );
+  await expect(
+    page.locator(
+      "body > #quarto-embed-header + .quarto-color-scheme-toggle-container",
+    ),
+  ).toHaveCount(1);
+
+  await page.keyboard.press(tabKey(browserName));
+  await expect(page.locator("#quarto-skip-link")).toBeFocused();
+  await page.keyboard.press(tabKey(browserName));
+  await expect(page.locator("#quarto-embed-header a").first()).toBeFocused();
+  // Past the links of the preview header, the toggle comes next.
+  const links = await page.locator("#quarto-embed-header a").count();
+  for (let i = 1; i < links; i++) {
+    await page.keyboard.press(tabKey(browserName));
+  }
+  await page.keyboard.press(tabKey(browserName));
+  await expect(
+    page.locator("button.quarto-color-scheme-toggle"),
+  ).toBeFocused();
+});
