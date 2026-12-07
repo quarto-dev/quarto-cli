@@ -40,7 +40,7 @@ All changes included in 1.12:
 ### `html`
 
 - ([#9606](https://github.com/quarto-dev/quarto-cli/issues/9606)): Fix `format-links` entries written as `{format, text}` adding a second, default link for the same format instead of renaming its link.
-- ([#15179](https://github.com/quarto-dev/quarto-cli/issues/15179)): Make the colour scheme toggle icon follow the size of the surrounding tools, such as the docked sidebar tools row. (author: @mcanouil)
+- ([#15179](https://github.com/quarto-dev/quarto-cli/issues/15179)): Make the colour scheme and reader mode toggle icons follow the size of the surrounding tools, such as the docked sidebar tools row. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix `link-external-newwindow` overriding a `target` set explicitly on a link. (author: @mcanouil)
 - ([#15297](https://github.com/quarto-dev/quarto-cli/issues/15297)): Fix the table of contents highlight not following the scroll position when a heading id contains a `%` or a `:`. (author: @chenyangsu)
 - ([#15320](https://github.com/quarto-dev/quarto-cli/pull/15320)): Update `theme: pandoc` to Pandoc 3.13's styles:
