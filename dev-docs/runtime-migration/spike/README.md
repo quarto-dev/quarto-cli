@@ -13,7 +13,8 @@ The spike scripts and sample documents are checked in; the local inputs and outp
 | `vendor/` | Shallow clones at the pinned tags: cliffy v1.0.0-rc.3, deno_dom v0.1.41, xmlp, another_cookiejar, semver, media_types (deno.land is blocked by this sandbox's proxy; GitHub is not). |
 | `stubs/` | Stubs for puppeteer, xml (MECA), cache, events (→ `node:events`). |
 | `deno-baseline/` | Import map that lets the unmodified source run on the pinned Deno 2.7.14 with the same local clones, used to diff outputs between runtimes. |
-| `../spike-node-tests/` | Test documents and projects, plus the Deno-baseline outputs under `deno-out/`. |
+| `tests/` | The checked-in sample documents: `simple.qmd`, `jupyter.qmd`, a `website/` project and a WebSocket client. |
+| `../spike-node-tests/` | Local only (see below): the full test documents and projects used by the commands, plus the Deno-baseline outputs under `deno-out/`. |
 
 ## Original spike commands
 

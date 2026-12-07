@@ -9,7 +9,7 @@ Keep any file a later task reads (a baseline, captured output) somewhere that su
 Later tasks read it from that logged path, even if their commands name another one.
 A fresh session resumes with the continuation prompt in README "How to execute a plan".
 Write each maintainer-only action as its own `Step N (maintainer):` step (`_TEMPLATE.md`). The executor stops before it and hands it to the maintainer.
-When resuming at a maintainer step, verify that the maintainer completed it: for example, check that the commit was pushed, the PR or workflow run exists, or the PR is no longer a draft after `gh pr ready`.
+When resuming at a maintainer step, verify that the maintainer completed it: for example, check that the commit was pushed, the PR exists, a workflow run exists whose head SHA is the commit handed over (a plan may dispatch the same workflow on the same branch more than once), or the PR is no longer a draft after `gh pr ready`.
 If the step is still pending, stop without ticking it. Otherwise, tick it and resume at the first unticked step. Include the tick in the next executor commit.
 After the last executor step, the coordinator's wrap-up session runs the plan's Verification, its review checklist and the whole-branch checks of "How to execute a plan", lists the checks that need an open PR as pending in the PR description (or in the description it drafts for the maintainer when no PR exists yet), then hands the branch to the maintainer.
 A PR may be opened as a draft before the wrap-up, and stays a draft until the wrap-up has run; otherwise it is opened after the wrap-up.
