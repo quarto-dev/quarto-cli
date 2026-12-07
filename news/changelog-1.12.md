@@ -74,7 +74,7 @@ All changes included in 1.12:
   - In a tight definition list, a one-paragraph definition now sits on the same line as its term.
   - Bibliographies apply the hanging indent and entry spacing of the CSL style, which were dropped before.
 - ([#15414](https://github.com/quarto-dev/quarto-cli/issues/15414)): Add the callout `kind` and `appearance` as named arguments to the Typst `callout()` function. Templates and extensions that redefine `callout()` must accept them, for example with `..args`. (author: @mcanouil)
-- ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix Typst compilation failing for cross-referenced callouts whose title contains a double quote.
+- ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix Typst compilation failing for cross-referenced callouts when a callout title or prefix set under `language:` contains a double quote.
 
 ## Projects
 
