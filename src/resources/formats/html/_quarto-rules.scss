@@ -6,6 +6,12 @@
   right: 1em;
 }
 
+// The toggle container comes early in the page, so positioned content that
+// follows it (the title banner, the dashboard header) would paint over it.
+.quarto-color-scheme-toggle.top-right {
+  z-index: 1;
+}
+
 // hidden
 
 // https://github.com/quarto-dev/quarto-cli/issues/5403#issuecomment-1533791947

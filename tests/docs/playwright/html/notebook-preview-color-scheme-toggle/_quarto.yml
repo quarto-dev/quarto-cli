@@ -1,0 +1,8 @@
+project:
+  type: default
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly

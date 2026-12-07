@@ -1,0 +1,18 @@
+---
+title: "Fallback color-scheme toggle focus order (#14838)"
+author:
+  - name: A Person
+    url: https://example.org/person
+    affiliation:
+      - name: Example Org
+        url: https://example.org
+format:
+  html:
+    theme:
+      light: flatly
+      dark: darkly
+---
+
+The floating color-scheme toggle is drawn at the top right, so it has to be
+the first stop of the Tab order, ahead of the links of the title block and of
+the [body](https://example.org/body).
