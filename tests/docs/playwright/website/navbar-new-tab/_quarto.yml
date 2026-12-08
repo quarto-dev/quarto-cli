@@ -15,6 +15,11 @@ website:
           - href: https://example.com/navbar-menu
             text: Menu link
             target: _blank
+      - text: Toggle menu
+        target: _blank
+        menu:
+          - href: index.qmd
+            text: Home
     right:
       - icon: github
         href: https://example.com/navbar-icon

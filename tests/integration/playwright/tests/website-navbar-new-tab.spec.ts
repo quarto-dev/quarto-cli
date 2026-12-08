@@ -21,4 +21,13 @@ test.describe("Navigation links that open a new tab", () => {
       await expect(link).not.toHaveClass(/\bexternal\b/);
     });
   }
+
+  test("Menu toggle with a target is not announced", async ({ page: browserPage }) => {
+    await browserPage.goto(page);
+
+    // Bootstrap opens the dropdown instead of following the toggle's href.
+    const toggle = browserPage.locator("a.dropdown-toggle", { hasText: "Toggle menu" });
+    await expect(toggle).toHaveAttribute("target", "_blank");
+    await expect(toggle).not.toHaveAttribute("aria-describedby", /.*/);
+  });
 });
