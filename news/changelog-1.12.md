@@ -22,6 +22,7 @@ All changes included in 1.12:
 
 ## Accessibility
 
+- ([#15067](https://github.com/quarto-dev/quarto-cli/issues/15067)): Make listing categories usable with a keyboard. The category filter, its heading and the category tags on listing items are now buttons and links that Tab reaches, and screen readers hear the selected category and the number of matching items. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Announce every link that opens a new tab to screen readers, not only links opened by `link-external-newwindow`. (author: @mcanouil)
 - ([#15306](https://github.com/quarto-dev/quarto-cli/issues/15306)): Fix the notebook preview title taking the theme's heading color on the primary-colored header bar, which left it low-contrast or unreadable with themes such as `lux` or a custom `$headings-color`. The title now uses the same color as the header buttons. (author: @SabyaXSachi)
 - ([#15401](https://github.com/quarto-dev/quarto-cli/issues/15401)): Fix overlapping links in the TOC sidebar's "Other Formats", "Other Links" and "Code Links" lists and repository actions ("Edit this page", ...), which failed WCAG 2.5.8 (Target Size). (author: @chanellebingham)
@@ -81,6 +82,7 @@ All changes included in 1.12:
 
 ### `website`
 
+- ([#12667](https://github.com/quarto-dev/quarto-cli/issues/12667)): Add the `category-selection: multiple` listing option, so that readers can select several categories and see the items in any of them. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix listing `image-alt` values containing quotes or `&` rendering broken or double-escaped alt text. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Add `target` and `rel` options to listings and listing items, with the listing value as the default for its items. (author: @mcanouil)
 - ([#15366](https://github.com/quarto-dev/quarto-cli/pull/15366)): Fix name particles such as `de` or `van` missing from author names in listings and their RSS feeds, and `undefined` shown for a structured author name without a given name.
