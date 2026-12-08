@@ -1,0 +1,24 @@
+project:
+  type: website
+
+website:
+  title: "storage-blocked"
+  reader-mode: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+  announcement:
+    content: "This announcement must show when the browser blocks site storage."
+    dismissable: true
+  sidebar:
+    contents:
+      - index.qmd
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    toc: true
+    respect-user-color-scheme: true

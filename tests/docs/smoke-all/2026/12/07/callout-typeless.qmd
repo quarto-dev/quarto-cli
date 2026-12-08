@@ -1,0 +1,27 @@
+---
+title: Callout without a type or a title
+format:
+  html: default
+  latex: default
+  docx: default
+  typst:
+    keep-typ: true
+filters:
+  - callout-typeless.lua
+_quarto:
+  tests:
+    html:
+      noErrors: default
+    latex:
+      noErrors: default
+    docx:
+      noErrors: default
+    typst:
+      noErrors: default
+      ensureTypstFileRegexMatches:
+        - ['kind:\s*(\r\n?|\n)"none"', 'Body\.\s*\]\s*,\s*title:\s*none\s*,']
+        - []
+---
+
+A callout built with `quarto.Callout()` needs neither a type nor a title.
+Without a type it renders like a plain `.callout`: no title, where Typst used to show "None".

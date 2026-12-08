@@ -169,26 +169,35 @@ $endif$
 }
 
 // 2023-10-09: #fa-icon("fa-info") is not working, so we'll eval "#fa-info()" instead
-#let callout(body: [], title: "Callout", background_color: rgb("#dddddd"), icon: none, icon_color: black, body_background_color: white) = {
+#let callout(body: [], title: "Callout", background_color: rgb("#dddddd"), icon: none, icon_color: black, body_background_color: white, kind: "none", appearance: "default") = {
   block(
     breakable: false, 
     fill: background_color, 
     stroke: (paint: icon_color, thickness: 0.5pt, cap: "round"), 
     width: 100%, 
     radius: 2pt,
-    block(
-      inset: 1pt,
-      width: 100%, 
-      below: 0pt, 
+    if title != none {
       block(
-        fill: background_color,
+        inset: 1pt,
         width: 100%,
-        inset: 8pt)[#if icon != none [#text(icon_color, weight: 900)[#icon] ]#title]) +
+        below: 0pt,
+        block(
+          fill: background_color,
+          width: 100%,
+          inset: 8pt)[#if icon != none [#text(icon_color, weight: 900)[#icon] ]#title])
+    } +
       if(body != []){
         block(
           inset: 1pt, 
           width: 100%, 
-          block(fill: body_background_color, width: 100%, inset: 8pt, body))
+          block(fill: body_background_color, width: 100%, inset: 8pt,
+            // without a title bar, the icon goes next to the content
+            if title == none and icon != none {
+              grid(columns: (auto, 1fr), column-gutter: 0.5em,
+                text(icon_color, weight: 900)[#icon], body)
+            } else {
+              body
+            }))
       }
     )
 }

@@ -23,6 +23,7 @@ All changes included in 1.12:
 ## Accessibility
 
 - ([#14755](https://github.com/quarto-dev/quarto-cli/issues/14755)): Remove the orphan `listitem` role from citations placed in the margin. (author: @mcanouil)
+- ([#15173](https://github.com/quarto-dev/quarto-cli/issues/15173)): Fix inline links in the cells of table listings having no underline, so they are no longer marked by color alone. Links that fill a whole cell stay plain. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Announce every link that opens a new tab to screen readers, not only links opened by `link-external-newwindow`. (author: @mcanouil)
 - ([#15306](https://github.com/quarto-dev/quarto-cli/issues/15306)): Fix the notebook preview title taking the theme's heading color on the primary-colored header bar, which left it low-contrast or unreadable with themes such as `lux` or a custom `$headings-color`. The title now uses the same color as the header buttons. (author: @SabyaXSachi)
 - ([#15401](https://github.com/quarto-dev/quarto-cli/issues/15401)): Fix overlapping links in the TOC sidebar's "Other Formats", "Other Links" and "Code Links" lists and repository actions ("Edit this page", ...), which failed WCAG 2.5.8 (Target Size). (author: @chanellebingham)
@@ -42,6 +43,7 @@ All changes included in 1.12:
 
 - ([#9606](https://github.com/quarto-dev/quarto-cli/issues/9606)): Fix `format-links` entries written as `{format, text}` adding a second, default link for the same format instead of renaming its link.
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix `link-external-newwindow` overriding a `target` set explicitly on a link. (author: @mcanouil)
+- ([#15296](https://github.com/quarto-dev/quarto-cli/issues/15296)): Fix pages failing to work when the browser blocks site storage: the announcement now shows, and colour scheme, tabset and reader mode choices last for the page view. (author: @mcanouil)
 - ([#15297](https://github.com/quarto-dev/quarto-cli/issues/15297)): Fix the table of contents highlight not following the scroll position when a heading id contains a `%` or a `:`. (author: @chenyangsu)
 - ([#15320](https://github.com/quarto-dev/quarto-cli/pull/15320)): Update `theme: pandoc` to Pandoc 3.13's styles:
   - Links inherit the text color unless `linkcolor` is set, and horizontal rules and table borders follow the text color.
@@ -74,6 +76,9 @@ All changes included in 1.12:
   - Horizontal rules are full-width, using Typst 0.15's native `divider`. A Typst binary set with `QUARTO_TYPST` must be 0.15 or later.
   - In a tight definition list, a one-paragraph definition now sits on the same line as its term.
   - Bibliographies apply the hanging indent and entry spacing of the CSL style, which were dropped before.
+- ([#15414](https://github.com/quarto-dev/quarto-cli/issues/15414)): Add the callout `kind` and `appearance` as named arguments to the Typst `callout()` function. Templates and extensions that redefine `callout()` must accept them, for example with `..args`. (author: @mcanouil)
+- ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix Typst compilation failing for cross-referenced callouts when a callout title or prefix set under `language:` contains a double quote.
+- ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix untitled callouts without a cross-reference showing their type's name as a title when their appearance is not `default`, such as "None" for a plain `.callout`. As in other formats, they now have no title bar. Templates and extensions that redefine `callout()` receive `title: none` for these callouts.
 
 ## Projects
 
@@ -84,6 +89,10 @@ All changes included in 1.12:
 - ([#15366](https://github.com/quarto-dev/quarto-cli/pull/15366)): Fix name particles such as `de` or `van` missing from author names in listings and their RSS feeds, and `undefined` shown for a structured author name without a given name.
 - ([#15421](https://github.com/quarto-dev/quarto-cli/issues/15421)): Fix misaligned headings in grid columns on narrow screens in websites.
 - ([#15446](https://github.com/quarto-dev/quarto-cli/issues/15446)): Fix fonts and other files under `_extensions/` failing to load on Windows when a `url()` in an `include-in-header` style block references them, because the rewritten path used backslashes.
+
+## Lua API
+
+- ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix render failure when a Lua filter creates a callout with `quarto.Callout()` without a `type`. Such a callout now renders like a markdown `.callout`.
 
 ## Commands
 
