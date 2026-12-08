@@ -107,6 +107,7 @@ local function _main()
 
   return {
     function_call = typst_function_call,
+    as_typst_string = as_typst_string,
     sortedPairs = sortedPairs,
     as_typst_content = as_typst_content,
     as_typst_dictionary = as_typst_dictionary,
