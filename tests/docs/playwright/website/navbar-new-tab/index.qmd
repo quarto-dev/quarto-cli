@@ -1,0 +1,5 @@
+---
+title: Home
+---
+
+Links in the navbar and sidebar that open a new tab are described as such (#15440).
