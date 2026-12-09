@@ -569,3 +569,11 @@ Corrected instructions (the plan text above stays unchanged; follow these where 
 - Maintainer decision: `.vscode/launch.json` "Run Quarto test" sets `QUARTO_RUN_DENO_NOTICE=0`, as the runners do, since it launches `deno test` directly.
 - `--agent smoke/run/run-deno-notice.test.ts unit/run/deno-notice.test.ts` with the dev bin first on `PATH`: `ok | 6 passed | 0 failed (30s)`. `--agent smoke/run/run-deno-notice.test.ts` with `PATH` resolving `quarto.cmd` to another checkout's build: `ok | 3 passed | 0 failed (37s)`. `deno fmt --check` on the test: `Checked 1 file`.
 - Deviations: the two decisions above; `.vscode/launch.json` is not in the plan's file list.
+
+### Review follow-up: Quarto's own scripts
+
+- Finding: Typst output runs the bundled `src/resources/scripts/juice.ts` through `quarto run` (without `--dev`) once per raw HTML table (`src/resources/filters/normalize/astpipeline.lua:67-69`), so a document with no user scripts printed the notice once per table. The Spec's caller list missed this Lua caller.
+- Maintainer decision: no notice for scripts under `resourcePath()`. `src/core/run/deno.ts` checks `isSubdir(resourcePath(), script)` (`src/deno_ral/fs.ts`) next to the `--dev` check. New smoke test "Quarto's own scripts do not print it" renders `tests/docs/run/deno-notice-internal/raw-html-table.qmd` (Typst, one raw HTML table) with the notice enabled.
+- RED: `--agent smoke/run/run-deno-notice.test.ts` gave `FAILED | 3 passed | 1 failed (43s)`: the new test failed on `assertEquals(count, 0)`, with `WARN: Script '...\src\resources\scripts\juice.ts' runs on Deno. ...` in its output.
+- GREEN: `--agent smoke/run/run-deno-notice.test.ts unit/run/deno-notice.test.ts` gave `ok | 7 passed | 0 failed (51s)`. `deno fmt --check` on both changed files: `Checked 2 files`. Boundary: `src 87 (baseline 85)`, `tests 776 (baseline 775)`, unchanged since Task 2.
+- Deviations: the `--dev`-only guard of Task 2 Step 4 also skips Quarto's own scripts; a fixture and a fourth smoke test beyond the plan.

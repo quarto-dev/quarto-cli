@@ -1,0 +1,11 @@
+---
+title: "deno-notice-internal"
+format: typst
+---
+
+A raw HTML table in Typst output is converted by Quarto's bundled `juice.ts`
+script, run through `quarto run`.
+
+```{=html}
+<table><tr><td>a</td><td>b</td></tr></table>
+```

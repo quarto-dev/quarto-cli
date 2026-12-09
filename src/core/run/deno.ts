@@ -7,6 +7,7 @@
 import {
   existsSync,
   expandGlobSync,
+  isSubdir,
   readTextFileSync,
 } from "../../deno_ral/fs.ts";
 import { extname, join, normalize } from "../../deno_ral/path.ts";
@@ -30,8 +31,9 @@ export const denoRunHandler: RunHandler = {
     stdin?: string,
     options?: RunHandlerOptions,
   ) => {
-    // user scripts (not repository tooling run with --dev) move to Node in 1.13
-    if (!options?.dev) {
+    // user scripts move to Node in 1.13; repository tooling run with --dev and
+    // Quarto's own scripts (e.g. juice.ts) are not the user's to migrate
+    if (!options?.dev && !isSubdir(resourcePath(), script)) {
       showDenoRunNotice(script);
     }
 

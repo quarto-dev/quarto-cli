@@ -78,3 +78,26 @@ unitTest("run-deno-notice - quarto run prints it", async () => {
   assert(success, output);
   assertEquals(count, 1, output);
 });
+
+const internalDir = docs("run/deno-notice-internal");
+
+unitTest(
+  "run-deno-notice - Quarto's own scripts do not print it",
+  async () => {
+    // a raw HTML table in Typst output runs the bundled juice.ts script
+    const { success, output, count } = await quarto(
+      ["render", join(internalDir, "raw-html-table.qmd")],
+      "1",
+    );
+    assert(success, output);
+    assertEquals(count, 0, output);
+  },
+  {
+    teardown: () => {
+      for (const path of ["raw-html-table.pdf", ".quarto"]) {
+        removeIfExists(join(internalDir, path));
+      }
+      return Promise.resolve();
+    },
+  },
+);
