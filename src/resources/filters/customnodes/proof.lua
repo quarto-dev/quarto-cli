@@ -130,6 +130,8 @@ end, function(proof_tbl)
     local has_ref = is_numbered_proof(proof_tbl.identifier)
     if has_ref then
       env = "ref" .. env
+    elseif proof_tbl.identifier and proof_tbl.identifier ~= "" then
+      el.identifier = proof_tbl.identifier
     end
 
     preamble:insert(pandoc.RawInline("latex", "\\begin{" .. env .. "}"))

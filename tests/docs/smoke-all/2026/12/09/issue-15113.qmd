@@ -7,15 +7,15 @@ _quarto:
     html:
       ensureFileRegexMatches:
         - ['id="my-proof"', 'id="myremark"', 'id="my-sol"', 'Remark 1']
-        - []
+        - ['Proof 1', 'Solution 1', 'Remark 2']
     typst:
       ensureTypstFileRegexMatches:
         - ['<my-proof>', '<myremark>', '<my-sol>', 'number: ""']
         - []
     pdf:
       ensureLatexFileRegexMatches:
-        - ['\\begin\{proof\}', '\\begin\{refremark\}']
-        - ['refproof', '\\label\{my-proof\}']
+        - ['\\phantomsection\\label\{my-proof\}(\r\n?|\n)\\begin\{proof\}', '\\phantomsection\\label\{myremark\}(\r\n?|\n)\\begin\{remark\}', '\\begin\{refremark\}']
+        - ['refproof']
 ---
 
 ::: {#my-proof .proof}
