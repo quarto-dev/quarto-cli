@@ -38,23 +38,39 @@ class Candidate:
     state: str
 
 
-def _local_path_pattern(local: str) -> re.Pattern[str]:
-    parts = [re.escape(part) for part in re.split(r"[\\/]+", local.rstrip("\\/"))]
-    return re.compile(r"[\\/]+".join(parts) + r"((?:[\\/][^\s'\"`)]*)?)", re.IGNORECASE)
+def _local_path_pattern(local: str) -> re.Pattern[str] | None:
+    """Match the absolute folder `local` and the rest of the path after it.
+
+    None for a filesystem root, which identifies no one."""
+    parts = [part for part in re.split(r"[\\/]+", local) if part]
+    if not parts or (len(parts) == 1 and re.fullmatch(r"[A-Za-z]:", parts[0])):
+        return None
+    leading = r"[\\/]" if local[:1] in {"/", "\\"} else ""
+    return re.compile(
+        r"(?<![\w.~-])"
+        + leading
+        + r"[\\/]+".join(re.escape(part) for part in parts)
+        + r"(?![\w.~-])((?:[\\/][^\s'\"`)]*)?)",
+        re.IGNORECASE,
+    )
+
+
+def hide_local_paths(text: str, folders: list[tuple[str, str]]) -> str:
+    """Replace each (folder, placeholder) in text, longest folder first, so a
+    home inside temp, or temp inside home, gets its own placeholder."""
+    for local, placeholder in sorted(folders, key=lambda item: -len(item[0])):
+        pattern = _local_path_pattern(local)
+        if pattern is not None:
+            text = pattern.sub(
+                lambda match: placeholder + match.group(1).replace("\\", "/"), text
+            )
+    return text
 
 
 def _hide_local_paths(text: str) -> str:
-    """Replace the temp and home folders with placeholders in public text.
-
-    Temp comes first because on Windows it sits inside home."""
-    for local, placeholder in (
-        (tempfile.gettempdir(), "<tmp>"),
-        (str(Path.home()), "<home>"),
-    ):
-        text = _local_path_pattern(local).sub(
-            lambda match: placeholder + match.group(1).replace("\\", "/"), text
-        )
-    return text
+    return hide_local_paths(
+        text, [(tempfile.gettempdir(), "[tmp]"), (str(Path.home()), "[home]")]
+    )
 
 
 def _issue_body(row: Row) -> str:

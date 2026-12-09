@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from record import plan_writes, require_steps
+from record import hide_local_paths, plan_writes, require_steps
 from report import Area, Row
 
 
@@ -106,9 +106,25 @@ class PlanWritesTests(unittest.TestCase):
         body = issue.body or ""
         for local in {home, home.replace(os.sep, "/"), temp}:
             self.assertNotIn(local, body)
-        self.assertIn("q2 render <tmp>/q2-impact-pr-1/doc.qmd failed", body)
-        self.assertIn("repro in <home>/scratch/doc.qmd", body)
-        self.assertIn("agent: compared <home>/out.html", body)
+        self.assertIn("q2 render [tmp]/q2-impact-pr-1/doc.qmd failed", body)
+        self.assertIn("repro in [home]/scratch/doc.qmd", body)
+        self.assertIn("agent: compared [home]/out.html", body)
+
+    def test_hide_local_paths_respects_path_boundaries(self) -> None:
+        folders = [("/tmp", "[tmp]"), ("/tmp/jane-doe", "[home]")]
+        text = (
+            "ran ./tmp/repro.qmd and /tmp-old/a.qmd; "
+            "wrote /tmp/x/out.html from /tmp/jane-doe/repro.qmd"
+        )
+        self.assertEqual(
+            hide_local_paths(text, folders),
+            "ran ./tmp/repro.qmd and /tmp-old/a.qmd; "
+            "wrote [tmp]/x/out.html from [home]/repro.qmd",
+        )
+
+    def test_hide_local_paths_skips_filesystem_roots(self) -> None:
+        text = "quarto-dev/quarto-cli#1 <!-- quarto-cli-pr: 1 -->"
+        self.assertEqual(hide_local_paths(text, [("/", "[home]"), ("C:\\", "[tmp]")]), text)
 
     def test_existing_gap_issue_is_linked_not_recreated(self) -> None:
         row = make_row("gap", existing=["quarto-dev/q2#1485"])
