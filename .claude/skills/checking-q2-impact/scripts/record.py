@@ -337,8 +337,14 @@ def _set_verdict(args: Any) -> int:
     report = read_report(args.report)
     try:
         row = report.rows[str(args.pr)]
-        resolve_areas(row, args.status, args.area, args.evidence)
+        resolve_areas(
+            row, args.status, args.area, args.evidence, args.prerequisite
+        )
         row.verdict, row.reasons = combine(row)
+        if args.prerequisite is not None:
+            reason = f"blocked by missing q2 prerequisite: {args.prerequisite}"
+            if reason not in row.reasons:
+                row.reasons.append(reason)
     except (KeyError, ValueError) as error:
         if isinstance(error, KeyError):
             error = ValueError(f"PR {args.pr} is not in the report")

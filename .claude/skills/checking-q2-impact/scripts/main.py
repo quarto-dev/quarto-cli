@@ -40,6 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     verdict.add_argument("--area", action="append")
     verdict.add_argument("--evidence", action="append", required=True)
+    verdict.add_argument("--prerequisite")
 
     record = subcommands.add_parser("record", help="plan or apply GitHub writes")
     record.add_argument("--report", required=True)

@@ -33,14 +33,22 @@ def make_row(areas: list[Area], **changes: object) -> Row:
     return Row(**values)  # type: ignore[arg-type]
 
 
-def area(name: str, status: str, *, q2: str = "rust") -> Area:
+def area(
+    name: str,
+    status: str,
+    *,
+    q2: str = "rust",
+    area_id: str | None = None,
+    paths: list[str] | None = None,
+) -> Area:
     return Area(
         area=name,
-        paths=[f"src/{name}.ts"],
+        paths=paths if paths is not None else [f"src/{name}.ts"],
         q2=q2,
         formats="all",
         status=status,
         reason="test area",
+        id=area_id or name,
     )
 
 
@@ -154,6 +162,88 @@ class ResolveAreasTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_areas(row, "handled", None, ["Only one was checked"])
 
+    def test_bare_name_with_multiple_matches_is_an_error(self) -> None:
+        row = make_row(
+            [
+                area(
+                    "unmapped",
+                    "needs-check",
+                    area_id="unmapped-1",
+                    paths=["foo/bar.txt"],
+                ),
+                area(
+                    "unmapped",
+                    "needs-check",
+                    area_id="unmapped-2",
+                    paths=["foo/baz.txt"],
+                ),
+            ]
+        )
+        with self.assertRaises(ValueError) as caught:
+            resolve_areas(row, "handled", ["unmapped"], ["Checked one path"])
+        message = str(caught.exception)
+        self.assertIn("unmapped-1: foo/bar.txt", message)
+        self.assertIn("unmapped-2: foo/baz.txt", message)
+        self.assertEqual(
+            [item.status for item in row.areas], ["needs-check", "needs-check"]
+        )
+        self.assertEqual(row.evidence, [])
+
+    def test_area_id_selects_only_that_unmapped_area(self) -> None:
+        row = make_row(
+            [
+                area(
+                    "unmapped",
+                    "needs-check",
+                    area_id="unmapped-1",
+                    paths=["foo/bar.txt"],
+                ),
+                area(
+                    "unmapped",
+                    "needs-check",
+                    area_id="unmapped-2",
+                    paths=["foo/baz.txt"],
+                ),
+            ]
+        )
+        resolve_areas(row, "handled", ["unmapped-2"], ["Checked foo/baz.txt"])
+        self.assertEqual(
+            [item.status for item in row.areas], ["needs-check", "handled"]
+        )
+        self.assertEqual(row.areas[0].reason, "test area")
+        self.assertEqual(row.areas[1].reason, "agent: Checked foo/baz.txt")
+
+    def test_prerequisite_requires_unclear_status(self) -> None:
+        row = make_row([area("render", "needs-check")])
+        with self.assertRaisesRegex(
+            ValueError, "--prerequisite requires --status unclear"
+        ):
+            resolve_areas(
+                row,
+                "handled",
+                None,
+                ["Native rendering matches"],
+                prerequisite="citation elements",
+            )
+        self.assertIsNone(row.prerequisite)
+        self.assertEqual(row.areas[0].status, "needs-check")
+
+    def test_prerequisite_sets_field_and_reason(self) -> None:
+        row = make_row([area("render", "needs-check")])
+        resolve_areas(
+            row,
+            "unclear",
+            None,
+            ["Cannot test role attributes until citations render"],
+            prerequisite="citation elements",
+        )
+        self.assertEqual(row.prerequisite, "citation elements")
+        self.assertEqual(
+            row.areas[0].reason,
+            "blocked by missing q2 prerequisite: citation elements",
+        )
+        self.assertEqual(row.areas[0].status, "unclear")
+
     def test_empty_evidence_is_a_value_error(self) -> None:
         row = make_row([area("render", "needs-check")])
         with self.assertRaisesRegex(ValueError, "non-empty evidence line"):
@@ -164,6 +254,24 @@ class ParserTests(unittest.TestCase):
     def test_select_rejects_pr_number_with_backlog(self) -> None:
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             build_parser().parse_args(["select", "15481", "--backlog", "--report", "r.json"])
+
+    def test_set_verdict_accepts_prerequisite(self) -> None:
+        args = build_parser().parse_args(
+            [
+                "set-verdict",
+                "--report",
+                "r.json",
+                "--pr",
+                "15481",
+                "--status",
+                "unclear",
+                "--evidence",
+                "Citations do not render",
+                "--prerequisite",
+                "citation elements",
+            ]
+        )
+        self.assertEqual(args.prerequisite, "citation elements")
 
 
 if __name__ == "__main__":

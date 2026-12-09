@@ -28,11 +28,17 @@ def combine(row: Row) -> tuple[str, list[str]]:
 
 
 def resolve_areas(
-    row: Row, status: str, areas: list[str] | None, evidence: list[str]
+    row: Row,
+    status: str,
+    areas: list[str] | None,
+    evidence: list[str],
+    prerequisite: str | None = None,
 ) -> Row:
     """Resolve only the named needs-check areas with agent evidence."""
     if status not in {"gap", "handled", "unclear"}:
         raise ValueError("agent status must be gap, handled, or unclear")
+    if prerequisite is not None and status != "unclear":
+        raise ValueError("--prerequisite requires --status unclear")
     first_line = evidence[0].strip().partition("\n")[0].strip() if evidence else ""
     if not first_line:
         raise ValueError("at least one non-empty evidence line is required")
@@ -45,16 +51,35 @@ def resolve_areas(
             )
         selected = needs_check
     else:
-        requested = set(areas)
-        selected = [area for area in needs_check if area.area in requested]
-        missing = requested - {area.area for area in selected}
+        selected = []
+        missing = []
+        for requested in areas:
+            matches = [area for area in needs_check if area.id == requested]
+            if not matches:
+                matches = [area for area in needs_check if area.area == requested]
+            if len(matches) > 1:
+                details = "; ".join(
+                    f"{area.id}: {', '.join(area.paths)}" for area in matches
+                )
+                raise ValueError(
+                    f"--area {requested} is ambiguous; matching area ids and paths: "
+                    f"{details}"
+                )
+            if not matches:
+                missing.append(requested)
+            elif matches[0] not in selected:
+                selected.append(matches[0])
         if missing:
             raise ValueError(
-                "no needs-check area named " + ", ".join(sorted(missing))
+                "no needs-check area named " + ", ".join(sorted(set(missing)))
             )
 
+    reason = f"agent: {first_line}"
+    if prerequisite is not None:
+        row.prerequisite = prerequisite
+        reason = f"blocked by missing q2 prerequisite: {prerequisite}"
     for area in selected:
         area.status = status
-        area.reason = f"agent: {first_line}"
+        area.reason = reason
     row.evidence.extend(evidence)
     return row
