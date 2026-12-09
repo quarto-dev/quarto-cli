@@ -13,6 +13,8 @@ from gh import gh_json, gh_text
 from report import Report, Row, write_report
 
 REPO = "quarto-dev/quarto-cli"
+PREREQUISITE_TITLE = "Prerequisite for Quarto 1 port:"
+PREREQUISITE_MARKER = re.compile(r"<!-- quarto-cli-pr: (\d+) -->")
 SMOKE_ALL_WORKFLOW = "Parallel Smokes Tests"
 PR_FIELDS = (
     "number,title,state,mergedAt,mergedBy,mergeCommit,headRefOid,labels,"
@@ -102,6 +104,21 @@ def is_final_labelled(labels: list[str]) -> bool:
     )
 
 
+def _marked_prs(issue: dict) -> set[int]:
+    if issue.get("state") != "OPEN":
+        return set()
+    if not issue.get("title", "").startswith(PREREQUISITE_TITLE):
+        return set()
+    return {
+        int(match.group(1))
+        for match in PREREQUISITE_MARKER.finditer(issue.get("body") or "")
+    }
+
+
+def blocked_prs(issues: list[dict]) -> set[int]:
+    return {number for issue in issues for number in _marked_prs(issue)}
+
+
 def _candidate_labels(candidate: dict) -> list[str]:
     return [
         label if isinstance(label, str) else label["name"]
@@ -147,6 +164,25 @@ def fetch_files(number: int) -> list[dict]:
         ["api", f"repos/{REPO}/pulls/{number}/files", "--paginate"]
     )
     return parse_file_pages(output)
+
+
+def fetch_prerequisites() -> list[dict]:
+    return gh_json(
+        [
+            "issue",
+            "list",
+            "--repo",
+            "quarto-dev/q2",
+            "--state",
+            "open",
+            "--search",
+            f'in:title "{PREREQUISITE_TITLE}"',
+            "--limit",
+            "1000",
+            "--json",
+            "number,title,state,body",
+        ]
+    )
 
 
 def resolve_since(value: str) -> str:
@@ -231,14 +267,19 @@ def _new_report(args: Any) -> Report:
 def cli(args: Any) -> int:
     try:
         report = _new_report(args)
+        prerequisites = fetch_prerequisites()
+        blocked = blocked_prs(prerequisites)
         if args.backlog:
             since = resolve_since(args.since or "v1.11.6")
             candidates = backlog_candidates(since)
             eligible = [
                 candidate
                 for candidate in candidates
-                if args.recheck
-                or not is_final_labelled(_candidate_labels(candidate))
+                if candidate["number"] not in blocked
+                and (
+                    args.recheck
+                    or not is_final_labelled(_candidate_labels(candidate))
+                )
             ]
             selected = order_backlog(eligible)[: args.limit]
             numbers = [candidate["number"] for candidate in selected]
@@ -246,6 +287,20 @@ def cli(args: Any) -> int:
             if args.pr is None:
                 raise ValueError("select requires a PR number or --backlog")
             numbers = [args.pr]
+            blocking_issue = next(
+                (
+                    issue
+                    for issue in prerequisites
+                    if args.pr in _marked_prs(issue)
+                ),
+                None,
+            )
+            if blocking_issue is not None:
+                print(
+                    f"PR {args.pr} is blocked by open prerequisite "
+                    f"quarto-dev/q2#{blocking_issue['number']}: "
+                    f"{blocking_issue['title']}"
+                )
 
         for number in numbers:
             row = build_row(fetch_pr(number), fetch_files(number))

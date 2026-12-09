@@ -10,6 +10,7 @@ from main import build_parser
 from report import Area, DocResult, Report, TestFailure, read_report, write_report
 from select_prs import (
     NotMerged,
+    blocked_prs,
     build_row,
     is_final_labelled,
     order_backlog,
@@ -144,6 +145,49 @@ class SelectTests(unittest.TestCase):
         self.assertFalse(is_final_labelled(["q2-impact:unclear"]))
         self.assertTrue(is_final_labelled(["q2-impact:gap"]))
         self.assertFalse(is_final_labelled(["q2"]))
+
+    def test_blocked_prs_finds_marker_anywhere_in_body(self) -> None:
+        issues = [
+            {
+                "number": 101,
+                "title": "Prerequisite for Quarto 1 port: citation elements",
+                "state": "OPEN",
+                "body": (
+                    "Blocks quarto-dev/quarto-cli#15470.\n\n"
+                    "<!-- quarto-cli-pr: 15470 -->\n\n"
+                    "Resume selection when this issue closes."
+                ),
+            }
+        ]
+        self.assertEqual(blocked_prs(issues), {15470})
+
+    def test_blocked_prs_ignores_closed_issues(self) -> None:
+        issues = [
+            {
+                "number": 102,
+                "title": "Prerequisite for Quarto 1 port: citation elements",
+                "state": "CLOSED",
+                "body": "<!-- quarto-cli-pr: 15470 -->",
+            }
+        ]
+        self.assertEqual(blocked_prs(issues), set())
+
+    def test_blocked_prs_ignores_other_issue_titles(self) -> None:
+        issues = [
+            {
+                "number": 103,
+                "title": "Port from Quarto 1: citation elements",
+                "state": "OPEN",
+                "body": "<!-- quarto-cli-pr: 15470 -->",
+            },
+            {
+                "number": 104,
+                "title": "Prerequisite for Quarto 1 port: citation elements",
+                "state": "OPEN",
+                "body": "No blocked PR marker is present.",
+            },
+        ]
+        self.assertEqual(blocked_prs(issues), set())
 
     def test_paginated_file_output_is_concatenated(self) -> None:
         output = json.dumps(self.files[:7]) + "\n" + json.dumps(self.files[7:])
