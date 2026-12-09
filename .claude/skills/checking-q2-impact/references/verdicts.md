@@ -1,6 +1,6 @@
 # Verdicts and evidence rules
 
-Use these rules to interpret the report and review a dry run. The scripts combine area results conservatively; an agent must supply evidence for behavior the scripts cannot establish.
+Use these rules to interpret the report and review a dry run. Scripts decide only the factual verdicts `not-applicable` and `pending-revendor`; otherwise they leave areas `needs-check` and attach routing and test evidence. An agent decides behavioral `gap` and `handled` verdicts, subject to the contained-pin exception below.
 
 ## Verdicts
 
@@ -11,67 +11,73 @@ A PR receives the most severe applicable verdict:
 | Verdict | Meaning | q2 action |
 |---|---|---|
 | `gap` | q2 demonstrably lacks behavior introduced or fixed by the PR. This remains the verdict when q2 already tracks the gap. | Draft a q2 issue after dedupe, or link the existing q2 item. |
-| `unclear` | Scripts and the budgeted agent step could not resolve at least one relevant area. | Keep the PR in the recheck queue; inspect the recorded reasons. |
+| `unclear` | Scripts and the budgeted agent step could not resolve at least one relevant area, including when a missing q2 prerequisite blocks the comparison. | Keep the PR in the recheck queue; inspect the recorded reasons. Draft and dedupe a prerequisite issue when one is named. |
 | `pending-revendor` | The unresolved change is confined to vendored Quarto 1 content whose q2 asset pin predates the merge, with no more severe native or Rust finding. | Wait for q2's vendored update process; do not file a gap issue for this alone. |
-| `handled` | The agent confirmed equivalent behavior for the unresolved area. Passing text-only test output is not sufficient in the current fallback. | No q2 issue. |
+| `handled` | The agent confirmed equivalent behavior for the unresolved area, or the controller settled a contained vendored pin under the registry-note rule below. Passing text-only test output is not sufficient in the current fallback. | No q2 issue. |
 | `not-applicable` | The change has no user-facing q2 impact or affects only an area with no q2 counterpart, such as PDF/LaTeX/beamer-only code. | No q2 issue. |
 
 `needs-check` is an internal area state, not a PR label. If it remains after testing and the agent step, the combined PR verdict is `unclear`. Resolving one area does not hide a more severe area elsewhere in the row.
 
 ## Prevent false gaps and false passes
 
-### Establish the Quarto 1 baseline
+### Tie failures to the PR's changed behavior
 
-For a PR's own smoke-all test, its green Quarto 1 CI is the baseline. `ci_green` requires a non-empty successful rollup, including the smoke checks. If CI is not green, the row cannot become `gap`; it becomes `unclear` with `Quarto 1 CI not green`.
+Quarto 1 CI status is only a hint; it is not a behavioral baseline. Every q2 test failure remains attached to the row as evidence, including a hybrid-format failure under a `pending-revendor` area. No failure is discarded by format or area status, and no failure determines a verdict by itself.
 
-The agent step is different: it renders its own minimal repro with both Quarto 1 and q2 and reports both commands and outputs.
+The agent names the behavior introduced or fixed by the PR and shows how each failing assertion it relies on tests that behavior. If the assertion does not exercise the PR's change, the agent builds a minimal repro that does. A failure unrelated to that change is a side finding, not evidence for this PR's verdict.
 
-### Count only relevant formats
+Format routing still determines which counterpart to inspect:
 
 - `native` covers `html`, `revealjs`, and `dashboard`.
 - `hybrid` covers every other format.
 - `all` covers every format.
 
-Only failures in formats covered by a `needs-check` area count as new evidence. A failure in a hybrid format covered by a `pending-revendor` area is expected until re-vendor and is recorded as such, even when a broader `needs-check` area also covers that format. Native formats never fall under this rule: q2 renders them itself. A q2 failure in an unrelated area is not evidence that the source PR caused a gap.
-
 ### Distinguish render failures from assertions
 
-A render failure, setup failure, or `Unknown format` gives no behavioral evidence for that format. Record the render or unsupported-format reason and leave the area for comparison; never turn it directly into `gap` or `handled`.
+A render failure, setup failure, or `Unknown format` does not settle behavior for that format. Preserve its render or unsupported-format evidence and leave the area for comparison.
 
 For assertion failures, inspect the detail lines:
 
 | Polarity | Observed markers | Consequence |
 |---|---|---|
-| Positive | `Required pattern not found:`, `Expected selector to match:`, `Position assertion failed` | May establish a gap only under the conditions below. |
-| Negative | `Illegal pattern found:`, `Expected selector NOT to match:`, `Negative assertion failed` | Never establishes a gap or handled result by itself. |
-| Unknown | No recognized polarity marker | Requires agent comparison. |
+| Positive | `Required pattern not found:`, `Expected selector to match:`, `Position assertion failed` | Give the failure priority in the agent queue; tie it to the changed behavior before using it for a verdict. |
+| Negative | `Illegal pattern found:`, `Expected selector NOT to match:`, `Negative assertion failed` | Preserve the failure for agent comparison; it establishes no verdict by itself. |
+| Unknown | No recognized polarity marker | Give the failure agent-queue priority after positive failures and compare the behavior directly. |
 
-A positive assertion failure establishes `gap` only when all of these hold:
-
-1. The render succeeded in a relevant format.
-2. The failing document was **added** by the PR, not merely modified.
-3. Quarto 1 CI is green.
-
-For a modified document, the failing assertion may predate the PR; leave the area for agent comparison. Negative-only and unrecognized assertions also remain unresolved because a trivial pass or failure can be unrelated to the behavior being checked.
+The agent uses the PR diff and linked issue to distinguish the changed behavior from pre-existing or unrelated failures, regardless of whether the smoke document was added or modified.
 
 ### Treat passing output cautiously
 
-Until `q2 call test --json` provides per-assertion results, a passing document becomes `unclear` with `passed; per-assertion output unavailable`, never `handled`. Text output cannot show whether a positive assertion actually exercised the PR's behavior.
+Until `q2 call test --json` provides per-assertion results, a passing document remains unresolved with `passed; per-assertion output unavailable`. Text output cannot show whether a positive assertion actually exercised the PR's behavior. A skipped, mixed passed-or-skipped, or unreported document likewise supplies no passing behavioral evidence.
 
-If no counted evidence resolves an area, it remains `needs-check` for the agent queue. An agent may set `handled` only after comparing a relevant minimal repro and confirming equivalent behavior.
+If the evidence does not resolve an area, it remains `needs-check` for the agent queue. An agent may set `handled` only after comparing a relevant minimal repro and confirming equivalent behavior.
+
+### Record a missing prerequisite
+
+When q2 lacks behavior on which the PR's change builds, the missing prerequisite can prevent the PR's own change from being tested. Resolve the affected area as `unclear` with `--prerequisite "<missing behavior>"` and evidence explaining the blockage. `record` plans an issue titled `Prerequisite for Quarto 1 port: <missing behavior>`, citing the blocked PR, its evidence and routing, and the `<!-- quarto-cli-pr: N -->` marker. It applies the same dry-run, dedupe, approval, and q2-label rules as a gap issue. Selection skips the blocked PR while that prerequisite issue is open.
+
+### Resolve a contained vendored pin
+
+A merge commit contained in an asset's ref establishes ancestry only, so the area stays `needs-check`. The controller may use `set-verdict` to record `handled` without a behavioral agent repro only when all of these hold:
+
+1. The asset's registry note explicitly shows that the changed file is carried as an **unpatched copy**.
+2. Only pandoc-hybrid formats are affected; native formats still require the Rust behavioral check.
+3. The evidence includes the exact note line, `asset@ref`, and the note's `last_reviewed` date.
+
+Notes apply per asset. A note that mixes copied and patched files does not qualify. Every other contained-pin case goes to the agent within the budget. A registry note never establishes `gap`.
 
 ## Scope and GitHub records
 
 - Check only PRs closed by merging. Open and closed-unmerged PRs are refused. Backlog selection targets merged PRs on `main`.
 - The only quarto-cli write is one `q2-impact:<verdict>` label per PR. Never add a PR comment in any mode. The existing `q2` label has a different meaning and is not reused.
-- Evidence lives in the local JSON report and, for gaps, the q2 issue. Later CI may also expose it through its summary and artifact.
+- Evidence lives in the local JSON report and, for gaps and prerequisites, the q2 issue. Later CI may also expose it through its summary and artifact.
 - `q2-impact:unclear` is eligible for later selection; other verdict labels count as done unless `--recheck` is requested.
 - A gap issue is titled `Port from Quarto 1: <PR title>`, cites the source PR, evidence, and routing, and ends with `<!-- quarto-cli-pr: N -->`.
-- The final verdict label is applied after every other planned write. If issue creation succeeds and a later write fails, the report retains the issue identity for an idempotent rerun.
+- Write order is issue creation first, then the new `q2-impact:<verdict>` label, then removal of old `q2-impact:*` labels. If issue creation succeeds and a later write fails, the report retains the issue identity for an idempotent rerun.
 
 ## Dedupe and snapshot limits
 
-For `gap` rows, dedupe searches q2 issues, including closed issues, for the exact marker, source PR references, and linked issue numbers. It also searches q2 strands. Any candidate makes the default action `link-existing`; the verdict remains `gap`.
+For `gap` rows and prerequisite `unclear` rows, dedupe searches q2 issues, including closed issues, for the exact marker, source PR references, and linked issue numbers. It also searches q2 strands. Any candidate makes the default action `link-existing`; the verdict remains `gap` or `unclear`, respectively.
 
 A candidate is not proof that it covers the same behavior. Show its title and state to the user. Use `--file-anyway N` only after the user rejects every candidate for that PR, then obtain approval for the new dry run. An exact marker match is this skill's own issue and is always reused, even with `--file-anyway`.
 

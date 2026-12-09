@@ -9,9 +9,9 @@ Check merged quarto-cli PRs against the q2 nightly, preserve evidence in a JSON 
 
 ## Run the scripts
 
-Run from the quarto-cli repository root with Python 3.11 or later and an authenticated `gh`. Use `python3` below, `python` on Windows, or replace `python3` with `uv run --no-project`.
+Run from the quarto-cli repository root with Python 3.11.4 or later and an authenticated `gh`. Python 3.11.4 added the tarfile extraction filter used by the scripts. Use `python3` below, `python` on Windows, or replace `python3` with `uv run --no-project`.
 
-Choose one report path in a scratch directory and use it for every step. The examples write it as `<report.json>`. Selection identifies and caches the q2 nightly; `test` prints the cached binary path needed for agent repros. To pin a local q2 build instead, pass both `--q2 <bin>` and `--q2-ref <sha>` to `select`.
+Choose one report path in a scratch directory and use it for every step. The examples write it as `<report.json>`. Selection records the q2 nightly version and build ref; `test` downloads and caches that nightly, then prints the cached binary path needed for agent repros. To pin a local q2 build instead, pass both `--q2 <bin>` and `--q2-ref <sha>` to `select`.
 
 ## Check one merged PR
 
@@ -27,13 +27,13 @@ Choose one report path in a scratch directory and use it for every step. The exa
    python3 .claude/skills/checking-q2-impact/scripts/main.py classify --report <report.json>
    ```
 
-3. Run the PR's changed smoke-all documents with q2:
+3. Run the PR's changed smoke-all `.qmd` documents with q2:
 
    ```bash
    python3 .claude/skills/checking-q2-impact/scripts/main.py test --report <report.json>
    ```
 
-   Keep the printed q2 binary path. Read the report's areas, reasons, and test results. For unresolved areas, follow [references/agent-step.md](references/agent-step.md); use [references/q2-map.md](references/q2-map.md) to locate the counterpart.
+   This step downloads and caches the nightly when needed. It runs only `.qmd` smoke documents; list any changed smoke-all `.md` or `.ipynb` documents for the agent instead. Keep the printed q2 binary path and follow the printed agent queue. Read the report's areas, reasons, and test results. For unresolved areas, follow [references/agent-step.md](references/agent-step.md); use [references/q2-map.md](references/q2-map.md) to locate the counterpart.
 
 4. Build the dry run:
 
@@ -50,6 +50,8 @@ Choose one report path in a scratch directory and use it for every step. The exa
    ```bash
    python3 .claude/skills/checking-q2-impact/scripts/main.py record --report <report.json> --apply
    ```
+
+   Repeat every `--file-anyway N` option from the approved dry run on this apply command.
 
 ## Check the merged backlog
 
@@ -80,5 +82,5 @@ python3 .claude/skills/checking-q2-impact/scripts/main.py summary --since YYYY-M
 
 ## Approval gates
 
-- Run `record --apply` only after the user has approved the exact dry run, including its labels and issue drafts.
+- Run `record --apply` only after the user has approved the exact dry run, including its labels and issue drafts, and repeat every approved `--file-anyway N` option.
 - File a q2 issue only when dedupe returned no candidates, or the user explicitly rejected every candidate and approved a new dry run using `--file-anyway`.

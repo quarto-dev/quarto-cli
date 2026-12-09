@@ -35,7 +35,7 @@ In the hybrid pipeline, custom nodes cross as a wire format and `quarto2-shim.lu
 
 Two assets may have no `upstream.paths`; they claim no quarto-cli source path and must not be used to establish coverage. A path-segment prefix matters: coverage of `src/resources/filters` does not cover a sibling such as `src/resources/filtersx`.
 
-If the asset ref contains the PR merge commit, the vendored change is present. If it does not, the vendored part is `pending-revendor`; an all-formats filter change still needs a separate native Rust check. Re-vendoring is owned by q2's asset update procedure, not by a gap issue for the pin alone.
+Asset ancestry is provenance, not proof that a change shipped. If the asset ref contains the PR merge commit, the area remains `needs-check`: inspect the registry note under the contained-pin rule in [verdicts.md](verdicts.md), and test native formats in Rust where applicable. If the ref does not contain the merge commit, the vendored part is `pending-revendor`; an all-formats filter change still needs a separate native Rust check. Re-vendoring is owned by q2's asset update procedure, not by a gap issue for the pin alone.
 
 For update work, read the target asset's README, including its local patches and update procedure. Code-side `QUARTO_CLI_PIN` and `PANDOC_PIN` values in `crates/quarto-core/src/pandoc_filters/mod.rs` also participate in pin agreement. Use q2's vendored lint and outdated checks rather than duplicating their rules here.
 

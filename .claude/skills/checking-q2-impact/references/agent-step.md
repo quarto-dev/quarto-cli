@@ -1,20 +1,23 @@
 # Agent step
 
-Resolve only the areas the scripts could not decide. The default budget is **5 PRs per run**; the user may set a different budget. Count PRs, not areas or repros. Leave every PR beyond the budget unresolved: `record` combines it as `unclear` unless the test step already established `gap`, which stands. The budget limits investigations; it never discards test evidence.
+Resolve only the areas the scripts could not decide. The default budget is **5 PRs per run**; the user may set a different budget. Count PRs, not areas or repros. Leave every PR beyond the budget unresolved so `record` combines it as `unclear`. The budget limits investigations; it never discards test evidence.
 
 Use one focused subagent per investigated PR. The controller remains responsible for checking its evidence and writing the verdict through `set-verdict`.
 
 ## Choose the work
 
-Read the report after `test` and select rows with `needs-check` areas or inconclusive test reasons. Typical cases are:
+Read the report after `test` and follow its printed `Agent queue:` order. The queue puts rows with a positive assertion failure first, then rows with an unknown-polarity failure, then the rest, with the oldest merge first within each group. Investigate as many queued rows as the budget allows, selecting only rows with `needs-check` areas or inconclusive test reasons. Typical cases are:
 
 - no changed smoke-all document covers a user-facing change;
+- a changed smoke-all `.md` or `.ipynb` document needs an agent check because `test` runs only `.qmd` documents;
 - a document passed but per-assertion output is unavailable;
 - an assertion is negative-only, unrecognized, or in a modified document;
 - rendering or setup failed, or the format is unsupported;
 - native and vendored areas need different reachability checks.
 
 Keep the q2 binary path printed by `test`. Read [q2-map.md](q2-map.md) to identify the q2 area and relevant formats before writing the brief.
+
+For the Quarto 1 side of the comparison, use a build that contains the PR's merge commit: a development build of `main` at or after that commit, or a release whose tag contains it. An older stable release shows pre-fix behavior and is not a valid baseline. Record the Quarto 1 build's version and commit, with the merge-commit containment check, in the evidence.
 
 ## Subagent brief
 
@@ -29,13 +32,16 @@ Report areas and reasons: [each needs-check area, formats, paths, and reason]
 q2 area to inspect: [vendored asset/path or Rust crate/symbols from q2-map]
 Relevant output formats: [formats to compare]
 Quarto 1 command or binary: [command]
+Quarto 1 version and build commit: [version and commit]
+PR merge commit contained in that Quarto 1 build: [merge commit and check]
 Cached q2 nightly binary: [path printed by the test step]
 Fresh scratch directory: [new empty directory for this investigation]
 
 Build a minimal repro.qmd from the PR diff and linked issue. Write the repro
 yourself; isolate the changed behavior rather than copying an entire smoke-all
-fixture. Render it with Quarto 1 and with the cached q2 nightly from the fresh
-scratch directory. Run each relevant format and preserve the emitted document
+fixture. Verify that the Quarto 1 build contains the PR merge commit, then
+render with that build and with the cached q2 nightly from the fresh scratch
+directory. Run each relevant format and preserve the emitted document
 or intermediate needed for comparison (for example, Typst source when that is
 the behavior under test).
 
@@ -44,7 +50,8 @@ reachability or locate a counterpart, not as a substitute for the behavioral
 comparison. Inspect the vendored pin when the area is vendored.
 
 Return separately:
-1. RAN: every command, working directory, exit status, and observed output.
+1. RAN: every command, working directory, exit status, and observed output,
+   including the Quarto 1 version, build commit, and merge-commit containment.
 2. READ: every cited q2 file:line and what it establishes.
 3. COMPARISON: the smallest output difference or equivalence that settles the
    relevant behavior for each format.
@@ -75,13 +82,26 @@ Use `set-verdict` only after the spot-check. Repeat `--area` for every area the 
 ```bash
 python3 .claude/skills/checking-q2-impact/scripts/main.py set-verdict \
   --report <report.json> --pr N --status <gap|handled|unclear> \
-  --area <area-name> --evidence "<concise finding>" \
+  --area <area-id> --evidence "<concise finding>" \
   --evidence "<command and output or q2 file:line>"
 ```
 
-Evidence for a `gap` goes into a public q2 issue: write paths relative to the repo or the repro folder. `record` replaces any remaining home or temp folder with `[home]` or `[tmp]`, but it cannot recognize other machine-specific details. The first evidence line becomes the area's `agent:` reason. `--area` may be omitted only when exactly one area is `needs-check`; naming areas explicitly is safer. A repro for one change must not settle a different untested area. `set-verdict` changes only unresolved areas, so a `handled` native result cannot conceal a `pending-revendor` hybrid result. `record` still applies severity across the whole row.
+Evidence for a `gap` goes into a public q2 issue: write paths relative to the repo or the repro folder. Include the Quarto 1 version and build commit used for the comparison. `record` replaces any remaining home or temp folder with `[home]` or `[tmp]`, but it cannot recognize other machine-specific details. The first evidence line becomes the area's `agent:` reason.
 
-For PRs outside the budget, or investigations without decisive evidence, leave the area unresolved rather than inventing a result. Do not run `set-verdict` on such an area: a test failure counts as evidence only while its area is `needs-check`, so setting it to `unclear` discards an automatic `gap`.
+Pass the report's area id to `--area`. A bare area name works only when it matches one `needs-check` area; an ambiguous name is rejected before any area changes, and the error lists the matching ids and paths. `--area` may be omitted only when exactly one area is `needs-check`; naming ids explicitly is safer. A repro for one change must not settle a different untested area. `set-verdict` changes only unresolved areas, so a `handled` native result cannot conceal a `pending-revendor` hybrid result. `record` still applies severity across the whole row.
+
+When missing q2 behavior prevents the PR's change from being tested, record the blockage and name the prerequisite:
+
+```bash
+python3 .claude/skills/checking-q2-impact/scripts/main.py set-verdict \
+  --report <report.json> --pr N --status unclear \
+  --area <area-id> --evidence "<what blocks the comparison>" \
+  --prerequisite "<missing behavior>"
+```
+
+`--prerequisite` is valid only with `--status unclear`. It sets the reason `blocked by missing q2 prerequisite: <missing behavior>`; `record` plans the prerequisite issue described in [verdicts.md](verdicts.md).
+
+For PRs outside the budget, or investigations without decisive evidence and no named prerequisite, leave the area unresolved rather than inventing a result. Test failures remain evidence for the agent; they never replace the behavioral comparison and spot-check.
 
 ## Side findings
 
