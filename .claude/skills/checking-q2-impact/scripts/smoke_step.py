@@ -78,7 +78,8 @@ def smoke_verdict(row: Row) -> tuple[str, list[str], list[str]]:
             # Stale vendored code explains a hybrid-format failure even when a
             # broader needs-check area also covers that format. q2 renders the
             # native formats itself, so vendored code never explains those.
-            if failure.format not in _NATIVE_FORMATS and any(
+            # A setup failure names no output format and is reported below.
+            if failure.stage != "setup" and failure.format not in _NATIVE_FORMATS and any(
                 _covers(area, failure.format) for area in pending
             ):
                 add_reason(f"expected until re-vendor: {failure.format}")

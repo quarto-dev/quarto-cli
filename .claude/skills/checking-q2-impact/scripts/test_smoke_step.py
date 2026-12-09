@@ -81,6 +81,16 @@ class TestStepTests(unittest.TestCase):
         self.assertIn("expected until re-vendor: typst", reasons)
         self.assertEqual(evidence, [])
 
+    def test_setup_failure_stays_setup_beside_pending_revendor(self) -> None:
+        row = row_with(
+            parsed_fixture("call-test-pass-setup.txt", "skip.qmd"),
+            [area("all"), area("hybrid", "pending-revendor", "vendored")],
+        )
+        _, reasons, evidence = smoke_verdict(row)
+        self.assertIn("skip.qmd N/A: unsupported", reasons)
+        self.assertNotIn("expected until re-vendor: N/A", reasons)
+        self.assertEqual(evidence, [])
+
     def test_positive_added_native_failure_is_gap(self) -> None:
         row = row_with(parsed_fixture("call-test-14755.txt", "14755.qmd"), [area("native")])
         verdict, reasons, evidence = smoke_verdict(row)
