@@ -102,6 +102,7 @@ class Row:
     areas: list[Area] = field(default_factory=list)
     smoke_docs: list[str] = field(default_factory=list)
     tests: list[DocResult] = field(default_factory=list)
+    tested: bool = False
     verdict: str | None = None
     reasons: list[str] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)
@@ -131,6 +132,7 @@ class Row:
             areas=[Area.from_dict(item) for item in data.get("areas", [])],
             smoke_docs=list(data.get("smoke_docs", [])),
             tests=[DocResult.from_dict(item) for item in data.get("tests", [])],
+            tested=data.get("tested", False),
             verdict=data.get("verdict"),
             reasons=list(data.get("reasons", [])),
             evidence=list(data.get("evidence", [])),

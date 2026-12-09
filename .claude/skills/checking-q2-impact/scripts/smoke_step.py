@@ -156,6 +156,7 @@ def cli(args: Any) -> int:
                     [posixpath.basename(doc) for doc in docs],
                 )
                 row.tests.extend(parse_call_test(output, docs))
+        row.tested = True
 
     write_report(args.report, report)
     print(q2_bin)

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from record import plan_writes
+from record import plan_writes, require_steps
 from report import Area, Row
 
 
@@ -49,6 +49,25 @@ def plan(row: Row, **changes: object):
     }
     values.update(changes)
     return plan_writes(row, **values)  # type: ignore[arg-type]
+
+
+class RequireStepsTests(unittest.TestCase):
+    def needs_test(self, **changes: object) -> Row:
+        row = make_row("needs-check", smoke_docs=["tests/docs/smoke-all/a.qmd"])
+        for name, value in changes.items():
+            setattr(row, name, value)
+        return row
+
+    def test_untested_row_is_refused(self) -> None:
+        with self.assertRaisesRegex(ValueError, "run test first"):
+            require_steps(self.needs_test())
+
+    def test_tested_row_without_fetched_docs_is_accepted(self) -> None:
+        require_steps(
+            self.needs_test(
+                tested=True, reasons=["tests/docs/smoke-all/a.qmd: fixtures unavailable"]
+            )
+        )
 
 
 class PlanWritesTests(unittest.TestCase):

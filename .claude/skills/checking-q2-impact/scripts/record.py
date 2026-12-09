@@ -333,18 +333,23 @@ def _set_verdict(args: Any) -> int:
     return 0
 
 
+def require_steps(row: Row) -> None:
+    """Refuse a row that skipped classify, or test when test applies to it."""
+    if not row.areas:
+        raise ValueError(f"PR {row.number} has no areas; run classify first")
+    if (
+        row.smoke_docs
+        and any(area.status == "needs-check" for area in row.areas)
+        and not (row.tested or row.tests)
+    ):
+        raise ValueError(f"PR {row.number}: run test first")
+
+
 def _record(args: Any) -> int:
     report = read_report(args.report)
     try:
         for row in report.rows.values():
-            if not row.areas:
-                raise ValueError(f"PR {row.number} has no areas; run classify first")
-            if (
-                row.smoke_docs
-                and any(area.status == "needs-check" for area in row.areas)
-                and not row.tests
-            ):
-                raise ValueError(f"PR {row.number}: run test first")
+            require_steps(row)
             row.verdict, row.reasons = combine(row)
 
         with Path(__file__).with_name("config.json").open(encoding="utf-8") as stream:
