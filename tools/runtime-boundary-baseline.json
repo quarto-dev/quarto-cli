@@ -1,6 +1,6 @@
 {
   "src": {
-    "denoCalls": 85,
+    "denoCalls": 87,
     "stdImportFiles": 8
   },
   "src-js": {
@@ -16,7 +16,7 @@
     "stdImportFiles": 0
   },
   "tests": {
-    "denoCalls": 775,
+    "denoCalls": 776,
     "stdImportFiles": 176
   }
 }
