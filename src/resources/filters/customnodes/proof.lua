@@ -68,7 +68,7 @@ local proof_theme_colors = {
 
 -- A proof is numbered only when its identifier is a crossref id (`prf-`,
 -- `rem-` or `sol-`).
-local function is_numbered_proof(identifier)
+function is_numbered_proof(identifier)
   local ref = identifier and refType(identifier)
   return ref ~= nil and crossref.categories.by_ref_type[ref] ~= nil
 end

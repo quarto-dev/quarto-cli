@@ -29,13 +29,10 @@ function crossref_theorems()
     end,
     Proof = function(proof)
       local label = proof.identifier
-      if label == "" then
-        return nil -- it's an unnumbered proof
+      if not is_numbered_proof(label) then
+        return nil
       end
       local type = refType(label)
-      if type == nil or crossref.categories.by_ref_type[type] == nil then
-        return nil -- the id is not a crossref id: it's an unnumbered proof
-      end
       local title = quarto.utils.as_blocks(proof.name)
       proof.order = add_crossref(label, type, title)
       return proof
