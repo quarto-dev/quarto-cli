@@ -97,12 +97,14 @@ window.document.addEventListener("DOMContentLoaded", function () {
       // Move focus to the top of the document, so that the next Tab lands on
       // the skip link instead of at the footer or on the hidden button.
       const body = document.body;
-      body.setAttribute("tabindex", "-1");
-      body.addEventListener(
-        "blur",
-        () => body.removeAttribute("tabindex"),
-        { once: true }
-      );
+      if (!body.hasAttribute("tabindex")) {
+        body.setAttribute("tabindex", "-1");
+        body.addEventListener(
+          "blur",
+          () => body.removeAttribute("tabindex"),
+          { once: true }
+        );
+      }
       body.focus({ preventScroll: true });
     });
     window.document.addEventListener(
