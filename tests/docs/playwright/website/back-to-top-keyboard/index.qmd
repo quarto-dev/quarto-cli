@@ -3,165 +3,125 @@ title: "Back to top keyboard access"
 ---
 
 Fixture for keyboard access to the back to top button (#15187).
-The page is long and has no links, so the only focusable controls are the navbar, the button and the footer link.
+The page is long and has no headings or links in its body, so the only focusable controls are the navbar, the button and the footer link.
 
-## Section 1
+Paragraph 1 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 2 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 2
+Paragraph 3 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 4 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 3
+Paragraph 5 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 6 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 4
+Paragraph 7 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 8 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 5
+Paragraph 9 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 10 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 6
+Paragraph 11 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 12 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 7
+Paragraph 13 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 14 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 8
+Paragraph 15 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 16 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 9
+Paragraph 17 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 18 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 10
+Paragraph 19 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 20 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 11
+Paragraph 21 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 22 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 12
+Paragraph 23 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 24 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 13
+Paragraph 25 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 26 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 14
+Paragraph 27 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 28 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 15
+Paragraph 29 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 30 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 16
+Paragraph 31 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 32 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 17
+Paragraph 33 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 34 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 18
+Paragraph 35 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 36 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 19
+Paragraph 37 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 38 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 20
+Paragraph 39 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 40 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 21
+Paragraph 41 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 42 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 22
+Paragraph 43 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 44 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 23
+Paragraph 45 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 46 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 24
+Paragraph 47 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 48 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 25
+Paragraph 49 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 50 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 26
+Paragraph 51 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 52 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 27
+Paragraph 53 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 54 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 28
+Paragraph 55 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 56 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 29
+Paragraph 57 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 58 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-## Section 30
+Paragraph 59 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-
-## Section 31
-
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-
-## Section 32
-
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-
-## Section 33
-
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-
-## Section 34
-
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-
-## Section 35
-
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-
-## Section 36
-
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-
-## Section 37
-
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-
-## Section 38
-
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-
-## Section 39
-
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-
-## Section 40
-
-Paragraph of plain text without any link, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+Paragraph 60 of plain text, long enough to take some vertical space on the page. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
 

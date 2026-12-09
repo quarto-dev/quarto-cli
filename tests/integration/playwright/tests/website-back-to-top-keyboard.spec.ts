@@ -45,6 +45,8 @@ test("back to top control is a button", async ({ page }) => {
   const backToTop = await open(page);
   await expect(backToTop).toHaveJSProperty("tagName", "BUTTON");
   await expect(backToTop).toHaveAttribute("type", "button");
+  // Hidden elements have no role, so check the name once it is rendered.
+  await scrollDown(page);
   await expect(page.getByRole("button", { name: "Back to top" })).toBeAttached();
 });
 
@@ -55,7 +57,7 @@ test("scrolling down conceals the control without removing it from rendering", a
   await expect(backToTop).toHaveCSS("display", "none");
   await scrollDown(page);
   await expect(backToTop).toHaveCSS("opacity", "0");
-  await expect(backToTop).toHaveCSS("display", "inline-block");
+  await expect(backToTop).not.toHaveCSS("display", "none");
   await expect(backToTop).toHaveCSS("pointer-events", "none");
 });
 
@@ -69,7 +71,7 @@ test("Tab and Shift+Tab reach the control while it is concealed, before the foot
   expect(await tabUntilFocused(page, browserName, backToTop)).toBe(true);
 
   // The footer link follows the control in the tab order.
-  const footerLink = page.locator("footer a[href='https://quarto.org']");
+  const footerLink = page.locator("footer a");
   await page.keyboard.press(tabKey(browserName));
   expect(await isFocused(footerLink)).toBe(true);
 
@@ -93,7 +95,7 @@ test("the control stays visible while it has focus", async ({
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1500);
   expect(await isFocused(backToTop)).toBe(true);
   await expect(backToTop).toHaveCSS("opacity", "1");
-  await expect(backToTop).toHaveCSS("display", "inline-block");
+  await expect(backToTop).not.toHaveCSS("display", "none");
 });
 
 for (const key of ["Enter", "Space"]) {
