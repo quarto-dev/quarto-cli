@@ -76,6 +76,30 @@ class ParseCallTestTests(unittest.TestCase):
         self.assertEqual(failure.kind, "setup")
         self.assertEqual(failure.stage, "setup")
 
+    def test_mixed_passed_and_skipped_docs_are_ambiguous(self) -> None:
+        results = parse_call_test(
+            fixture("call-test-skipped.txt"), ["pass.qmd", "skipped.qmd"]
+        )
+        self.assertEqual(
+            [result.status for result in results],
+            ["passed-or-skipped", "passed-or-skipped"],
+        )
+        self.assertTrue(all(result.failures == [] for result in results))
+
+    def test_missing_results_marks_non_failed_docs_unreported(self) -> None:
+        output = "\n".join(
+            line
+            for line in fixture("call-test-14755.txt").splitlines()
+            if not line.startswith("Results:")
+        )
+        results = parse_call_test(
+            output, ["14755.qmd", "pass.qmd", "skipped.qmd"]
+        )
+        self.assertEqual(
+            [result.status for result in results],
+            ["failed", "unreported", "unreported"],
+        )
+
     def test_ansi_and_crlf_do_not_change_results(self) -> None:
         original = fixture("call-test-render-error.txt")
         decorated = "\r\n".join(

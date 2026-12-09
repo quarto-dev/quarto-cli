@@ -9,6 +9,7 @@ from report import DocResult, TestFailure
 _ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 _FAIL_HEADER = re.compile(r"^FAIL:\s*(.+?)\s*$")
 _FAILURE = re.compile(r"^\s{2}(\S+) \[(\w+)\]: (.*)$")
+_RESULTS = re.compile(r"^Results:\s*(\d+) passed,\s*(\d+) failed,\s*(\d+) skipped$")
 _NOISE = ("Discovering imports", "Skipping @preview")
 
 
@@ -18,6 +19,7 @@ def parse_call_test(stdout: str, files: list[str]) -> list[DocResult]:
     by_basename = {path.replace("\\", "/").rsplit("/", 1)[-1]: path for path in files}
     by_path = {path.replace("\\", "/"): path for path in files}
     failed: dict[str, DocResult] = {}
+    summary: tuple[int, int, int] | None = None
     current: DocResult | None = None
     current_failure: TestFailure | None = None
 
@@ -43,6 +45,9 @@ def parse_call_test(stdout: str, files: list[str]) -> list[DocResult]:
             continue
 
         if stripped.startswith("Results:"):
+            match = _RESULTS.match(stripped)
+            if match is not None:
+                summary = tuple(int(value) for value in match.groups())
             current = None
             current_failure = None
             continue
@@ -64,7 +69,17 @@ def parse_call_test(stdout: str, files: list[str]) -> list[DocResult]:
             if line[:1].isspace() or "traceback" in stripped.lower():
                 current_failure.message += "\n" + stripped
 
+    status = "unreported"
+    if summary is not None:
+        passed, _, skipped = summary
+        if skipped == 0:
+            status = "passed"
+        elif passed == 0:
+            status = "skipped"
+        else:
+            status = "passed-or-skipped"
+
     return [
-        failed.get(path, DocResult(file=path, status="passed", failures=[]))
+        failed.get(path, DocResult(file=path, status=status, failures=[]))
         for path in files
     ]
