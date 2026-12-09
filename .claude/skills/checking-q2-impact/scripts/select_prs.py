@@ -281,6 +281,13 @@ def cli(args: Any) -> int:
                     or not is_final_labelled(_candidate_labels(candidate))
                 )
             ]
+            for issue in prerequisites:
+                for number in sorted(_marked_prs(issue)):
+                    if any(c["number"] == number for c in candidates):
+                        print(
+                            f"skipped PR {number}: open prerequisite "
+                            f"quarto-dev/q2#{issue['number']}: {issue['title']}"
+                        )
             selected = order_backlog(eligible)[: args.limit]
             numbers = [candidate["number"] for candidate in selected]
         else:

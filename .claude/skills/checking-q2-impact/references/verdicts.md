@@ -54,7 +54,7 @@ If the evidence does not resolve an area, it remains `needs-check` for the agent
 
 ### Record a missing prerequisite
 
-When q2 lacks behavior on which the PR's change builds, the missing prerequisite can prevent the PR's own change from being tested. Resolve the affected area as `unclear` with `--prerequisite "<missing behavior>"` and evidence explaining the blockage. `record` plans an issue titled `Prerequisite for Quarto 1 port: <missing behavior>`, citing the blocked PR, its evidence and routing, and the `<!-- quarto-cli-pr: N -->` marker. It applies the same dry-run, dedupe, approval, and q2-label rules as a gap issue. Selection skips the blocked PR while that prerequisite issue is open.
+When q2 lacks behavior on which the PR's change builds, the missing prerequisite can prevent the PR's own change from being tested. Resolve the affected area as `unclear` with `--prerequisite "<missing behavior>"` and evidence explaining the blockage. `record` plans an issue titled `Prerequisite for Quarto 1 port: <missing behavior>`, citing the blocked PR, its evidence and routing, and the `<!-- quarto-cli-pr: N -->` marker. It applies the same dry-run, dedupe, approval, and q2-label rules as a gap issue. The prerequisite issue is planned only while the row's verdict stays `unclear`: if another area of the same PR is a confirmed `gap`, `record` plans the gap issue instead, and its routing names the blocked area. Backlog selection skips the blocked PR while that prerequisite issue is open and prints each PR it skips; selecting the PR by number still proceeds, with a warning naming the issue.
 
 ### Resolve a contained vendored pin
 
@@ -73,7 +73,7 @@ Notes apply per asset. A note that mixes copied and patched files does not quali
 - Evidence lives in the local JSON report and, for gaps and prerequisites, the q2 issue. Later CI may also expose it through its summary and artifact.
 - `q2-impact:unclear` is eligible for later selection; other verdict labels count as done unless `--recheck` is requested.
 - A gap issue is titled `Port from Quarto 1: <PR title>`, cites the source PR, evidence, and routing, and ends with `<!-- quarto-cli-pr: N -->`.
-- Write order is issue creation first, then the new `q2-impact:<verdict>` label, then removal of old `q2-impact:*` labels. If issue creation succeeds and a later write fails, the report retains the issue identity for an idempotent rerun.
+- Write order: any missing `q2-impact:*` label is created in quarto-cli first, then the q2 issue, then the new `q2-impact:<verdict>` label is added, then removal of old `q2-impact:*` labels. If issue creation succeeds and a later write fails, the report retains the issue identity for an idempotent rerun.
 
 ## Dedupe and snapshot limits
 

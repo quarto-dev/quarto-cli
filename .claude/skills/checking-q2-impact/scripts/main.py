@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.11.4"
 # ///
 """Command-line entry point for the q2 impact pipeline."""
 
