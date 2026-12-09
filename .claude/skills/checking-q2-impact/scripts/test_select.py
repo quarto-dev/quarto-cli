@@ -96,6 +96,25 @@ class SelectTests(unittest.TestCase):
                 check["conclusion"] = "SUCCESS"
         self.assertFalse(build_row(pr, self.files).ci_green)
 
+    def test_feature_format_smoke_checks_alone_are_not_green(self) -> None:
+        pr = copy.deepcopy(self.pr)
+        pr["statusCheckRollup"] = [
+            check
+            for check in pr["statusCheckRollup"]
+            if check.get("workflowName") != "Parallel Smokes Tests"
+        ]
+        self.assertTrue(
+            any("Run smoke" in c.get("name", "") for c in pr["statusCheckRollup"])
+        )
+        self.assertFalse(build_row(pr, self.files).ci_green)
+
+    def test_skipped_smoke_all_checks_are_not_green(self) -> None:
+        pr = copy.deepcopy(self.pr)
+        for check in pr["statusCheckRollup"]:
+            if check.get("workflowName") == "Parallel Smokes Tests":
+                check["conclusion"] = "SKIPPED"
+        self.assertFalse(build_row(pr, self.files).ci_green)
+
     def test_deleted_head_repository_is_allowed(self) -> None:
         pr = copy.deepcopy(self.pr)
         pr["headRepository"] = None

@@ -13,6 +13,7 @@ from gh import gh_json, gh_text
 from report import Report, Row, write_report
 
 REPO = "quarto-dev/quarto-cli"
+SMOKE_ALL_WORKFLOW = "Parallel Smokes Tests"
 PR_FIELDS = (
     "number,title,state,mergedAt,mergedBy,mergeCommit,headRefOid,labels,"
     "closingIssuesReferences,statusCheckRollup,isCrossRepository,"
@@ -50,9 +51,13 @@ def _check_passed(check: dict) -> bool:
 def _ci_green(rollup: list[dict]) -> bool:
     if not rollup or not all(_check_passed(check) for check in rollup):
         return False
+    # Smoke-all docs run only in the Parallel Smokes workflow; the
+    # feature-format matrix also names its job "Run smoke".
     return any(
         check.get("__typename") == "CheckRun"
+        and check.get("workflowName") == SMOKE_ALL_WORKFLOW
         and "Run smoke" in check.get("name", "")
+        and check.get("conclusion") == "SUCCESS"
         for check in rollup
     )
 
