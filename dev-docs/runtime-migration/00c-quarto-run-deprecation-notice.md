@@ -95,7 +95,7 @@ WARNING: Set QUARTO_RUN_DENO_NOTICE=0 to hide this notice.
 - Create: `src/core/run/deno-notice.ts`
 - Test: `tests/unit/run/deno-notice.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/unit/run/deno-notice.test.ts`:
 
@@ -159,12 +159,12 @@ unitTest("deno-notice - logs once per instance, never when disabled", async () =
 });
 ```
 
-- [ ] **Step 2: Run it and see it fail**
+- [x] **Step 2: Run it and see it fail**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/run/deno-notice.test.ts`
 Expected: FAIL at type-check time, `Module not found ".../src/core/run/deno-notice.ts"`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `src/core/run/deno-notice.ts`:
 
@@ -228,12 +228,12 @@ export const showDenoRunNotice = makeDenoRunNotice(
 );
 ```
 
-- [ ] **Step 4: Run the test**
+- [x] **Step 4: Run the test**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/run/deno-notice.test.ts`
 Expected: `3 passed`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/run/deno-notice.ts tests/unit/run/deno-notice.test.ts
@@ -528,3 +528,15 @@ Corrected instructions (the plan text above stays unchanged; follow these where 
 - Changelog (row "PRs 00c, 06 and 07, changelog placement"): the entry goes in `news/changelog-1.12.md`, under `## Commands`, in a new `### \`quarto run\`` subsection after `### \`quarto render\``.
 - Task 4 (maintainer-actions, status, push and push-remote rows): Step 1 is the maintainer's (push to `upstream`, open the draft PR); the executor stops before it. Step 2 runs in the next session with the PR number. Step 4 skips the README edit (this step set the row to `in progress`), stages `news/changelog-1.12.md` only, and does not push.
 - Task 1 Step 2 fails at module load (the module does not exist yet): a characterisation start, not a behaviour test. Task 2 Step 3 is the failing behaviour test.
+
+### Task 1: The notice module
+
+- Steps 1–2: added `tests/unit/run/deno-notice.test.ts` with the step-0 version correction, then ran the Windows PowerShell runner with the worktree's `package/dist/bin` first on `PATH`, `QUARTO_TESTS_NO_CONFIG=true`, and `--agent unit/run/deno-notice.test.ts`.
+  The expected characterisation start exited 1 at module load, before any behaviour test ran: `TS2307 [ERROR]: Cannot find module '.../src/core/run/deno-notice.ts'.`, followed by two `TS7006` errors for the callbacks whose contextual types were unavailable, `Found 3 errors.`, and `error: Type checking failed.`
+  This is the planned missing-module failure, not a failing behaviour test.
+- Steps 3–4: added `src/core/run/deno-notice.ts` with the step-0 version and header-comment corrections. The same test command exited 0 with `ok | 3 passed | 0 failed (167ms)`.
+- Formatting: with both new files marked intent-to-add, `git diff --shortstat -- src/core/run/deno-notice.ts tests/unit/run/deno-notice.test.ts` printed `2 files changed, 114 insertions(+)` before formatting.
+  `package/dist/bin/tools/x86_64/deno.exe fmt src/core/run/deno-notice.ts tests/unit/run/deno-notice.test.ts` printed `Checked 2 files`; the shortstat afterward was `2 files changed, 123 insertions(+)` because the formatter reflowed long lines in the new test.
+  The post-format test run exited 0 with `ok | 3 passed | 0 failed (196ms)`; `git diff --check` passed. The reuse search found no pre-existing definitions of the new module's exports.
+- Deviations: used the Windows PowerShell runner and `.exe` formatter as required; applied the step-0 corrections and ran the planned test again after formatting. No implementation changes beyond the planned code and its formatting.
+- Outstanding: none in Task 1. Tasks 2–4 remain unticked for later sessions; no maintainer-reserved step occurs in Task 1.
