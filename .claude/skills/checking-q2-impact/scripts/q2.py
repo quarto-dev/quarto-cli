@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import os
 import platform
@@ -15,7 +14,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
-from gh import GhError, gh_json, gh_text
+from gh import GhError, gh_bytes, gh_json, gh_text
 
 
 class DocUnavailable(RuntimeError):
@@ -177,17 +176,24 @@ def _fetch_directory(repo: str, sha: str, directory: str, into: str) -> None:
             continue
         if item["type"] != "file":
             continue
+        # The raw media type returns the bytes of files of any size; the JSON
+        # form carries no content for files over 1 MB.
         try:
-            data = gh_json(["api", f"repos/{repo}/contents/{item_path}?ref={sha}"])
+            content = gh_bytes(
+                [
+                    "api",
+                    "-H",
+                    "Accept: application/vnd.github.raw",
+                    f"repos/{repo}/contents/{item_path}?ref={sha}",
+                ]
+            )
         except GhError as error:
             if _is_missing(error):
                 raise DocUnavailable(str(item_path)) from error
             raise
-        if data.get("encoding") != "base64" or "content" not in data:
-            raise RuntimeError(f"file content unavailable for {item_path}")
         destination = Path(into).joinpath(*item_path.parts)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(base64.b64decode(data["content"]))
+        destination.write_bytes(content)
 
 
 _SMOKE_ROOT = PurePosixPath("tests/docs/smoke-all")

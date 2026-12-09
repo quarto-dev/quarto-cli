@@ -27,5 +27,14 @@ def gh_text(args: list[str]) -> str:
     return result.stdout
 
 
+def gh_bytes(args: list[str]) -> bytes:
+    result = subprocess.run(
+        ["gh", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False
+    )
+    if result.returncode != 0:
+        raise GhError(result.returncode, result.stderr.decode("utf-8", "replace"))
+    return result.stdout
+
+
 def gh_json(args: list[str]) -> Any:
     return json.loads(gh_text(args))
