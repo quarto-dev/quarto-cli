@@ -562,3 +562,10 @@ Corrected instructions (the plan text above stays unchanged; follow these where 
 - Deviations: used the Windows PowerShell runner and expanded both `find` substitutions to explicit test-file lists as required.
 - Deviations: maintainer decision: commit the fixture's generated .gitignore (extra commit after Task 3)
 - Outstanding: none in Task 3. Task 4 remains unticked; its maintainer-reserved PR and documentation steps remain untouched.
+
+### Review follow-up (Tasks 2–3)
+
+- Maintainer decision: the smoke test reuses existing helpers. `quartoDevBinCmd()` (`tests/quarto-cmd.ts`) replaces `quartoDevCmd()`: in dev mode it names this checkout's `package/dist/bin/quarto.cmd` instead of resolving `quarto.cmd` through `PATH`; both return `QUARTO_TEST_BIN` in binary mode. `removeIfExists()` (`src/core/path.ts`) replaces the inline `existsSync`/`safeRemoveSync` teardown.
+- Maintainer decision: `.vscode/launch.json` "Run Quarto test" sets `QUARTO_RUN_DENO_NOTICE=0`, as the runners do, since it launches `deno test` directly.
+- `--agent smoke/run/run-deno-notice.test.ts unit/run/deno-notice.test.ts` with the dev bin first on `PATH`: `ok | 6 passed | 0 failed (30s)`. `--agent smoke/run/run-deno-notice.test.ts` with `PATH` resolving `quarto.cmd` to another checkout's build: `ok | 3 passed | 0 failed (37s)`. `deno fmt --check` on the test: `Checked 1 file`.
+- Deviations: the two decisions above; `.vscode/launch.json` is not in the plan's file list.

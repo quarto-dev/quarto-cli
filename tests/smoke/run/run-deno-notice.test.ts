@@ -9,11 +9,11 @@
  */
 
 import { join } from "../../../src/deno_ral/path.ts";
-import { existsSync, safeRemoveSync } from "../../../src/deno_ral/fs.ts";
+import { removeIfExists } from "../../../src/core/path.ts";
 import { execProcess } from "../../../src/core/process.ts";
 import { assert, assertEquals } from "../../asserts.ts";
-import { docs, quartoDevCmd } from "../../utils.ts";
-import { quartoSpawnEnvOptions } from "../../quarto-cmd.ts";
+import { docs } from "../../utils.ts";
+import { quartoDevBinCmd, quartoSpawnEnvOptions } from "../../quarto-cmd.ts";
 import { unitTest } from "../../test.ts";
 
 const projectDir = docs("project/prepost/deno-notice");
@@ -22,7 +22,7 @@ const kNoticeRe = /runs on Deno\. Starting with Quarto 1\.13/g;
 async function quarto(args: string[], notice: string) {
   const result = await execProcess(
     {
-      cmd: quartoDevCmd(),
+      cmd: quartoDevBinCmd(),
       args,
       ...quartoSpawnEnvOptions({
         QUARTO_RUN_DENO_NOTICE: notice,
@@ -44,10 +44,7 @@ async function quarto(args: string[], notice: string) {
 
 const cleanup = () => {
   for (const dir of ["_output", ".quarto"]) {
-    const path = join(projectDir, dir);
-    if (existsSync(path)) {
-      safeRemoveSync(path, { recursive: true });
-    }
+    removeIfExists(join(projectDir, dir));
   }
   return Promise.resolve();
 };
