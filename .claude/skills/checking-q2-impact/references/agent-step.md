@@ -86,7 +86,7 @@ python3 .claude/skills/checking-q2-impact/scripts/main.py set-verdict \
   --evidence "<command and output or q2 file:line>"
 ```
 
-Evidence for a `gap` goes into a public q2 issue: write paths relative to the repo or the repro folder. Include the Quarto 1 version and build commit used for the comparison. `record` replaces any remaining home or temp folder with `[home]` or `[tmp]`, but it cannot recognize other machine-specific details. The first evidence line becomes the area's `agent:` reason.
+Evidence for a `gap` or a prerequisite goes into a public q2 issue: write paths relative to the repo or the repro folder. Identify the Quarto 1 build by a public reference: the release version, or the upstream `main` commit it was built from. A local development build reports `99.9.9` and may sit on an unpushed commit; cite the upstream commit it is based on instead, after checking that the local commits do not change the rendered source. `record` replaces any remaining home or temp folder with `[home]` or `[tmp]`, but it cannot recognize other machine-specific details. The first evidence line becomes the area's `agent:` reason.
 
 Pass the report's area id to `--area`. A bare area name works only when it matches one `needs-check` area; an ambiguous name is rejected before any area changes, and the error lists the matching ids and paths. `--area` may be omitted only when exactly one area is `needs-check`; naming ids explicitly is safer. A repro for one change must not settle a different untested area. `set-verdict` changes only unresolved areas, so a `handled` native result cannot conceal a `pending-revendor` hybrid result. `record` still applies severity across the whole row.
 
