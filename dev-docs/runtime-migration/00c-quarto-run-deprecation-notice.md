@@ -494,3 +494,37 @@ git push
 ## Decisions needed
 
 1. **Once per process vs. once per user.** This plan prints once per Quarto process. A persisted marker (for example a file in `quartoDataDir()`) would show it once per user, but would be shared across Quarto versions installed side by side (review S7) and is easy to miss in CI logs. Recommendation: once per process (this plan), with `QUARTO_RUN_DENO_NOTICE=0` for users who have read it.
+
+## Execution log
+
+### Step 0 (coordinator, 2026-12-09, `main` at `9230683b1`)
+
+Dependencies: PR 02 merged (#15135). No `Plan defect:`/`Plan gap:` item names this plan. Rows of `OPEN-DECISIONS.md` that apply: release correction (1.12 → 1.13), changelog placement, maintainer actions, status steps, pushes, push remote, and the two PR 00c rows added by this step (directory staging, code comments). Windows review: readiness "Conventions" (W01, W02), no plan edit.
+
+Citations, classified against `main`:
+
+| Plan citation | Now | Class |
+|---|---|---|
+| `src/core/run/run.ts:16` `handlerForScript` | `:16` | same |
+| `src/core/run/deno.ts:17-76` `denoRunHandler` | `:22-80` | moved (PR 14 added the `env` import at `:20`) |
+| `src/core/run/deno.ts:15` import anchor `quartoConfig` | `:19` | moved; add the `deno-notice.ts` import after it |
+| `src/core/run/deno.ts:27-28` replaced block | `:32-33`, text identical | moved |
+| `src/command/run/run.ts:34-41` | `:34-43` (`env`, `dev` passed to `handler.run`) | moved |
+| `src/quarto.ts:136-139` run passthrough | `:138-140` | moved |
+| `src/command/render/project.ts:963-990` pre/post-render | `:970-1000` | moved |
+| `src/core/jupyter/jupyter-filters.ts:64` | `:64` | same |
+| `tests/run-tests.sh:70` `export QUARTO_DEBUG=true` | `:70` | same |
+| `tests/run-tests.ps1:60` `$Env:QUARTO_DEBUG = "true"` | `:60` | same |
+| `tests/run-parallel-tests.sh:3` | `:3` | same |
+| `news/changelog-1.11.md` | `news/changelog-1.12.md` (`QUARTO_VERSION=1.12`) | changed (rows above) |
+
+APIs the code blocks use, checked on `main`: `getenv(name, default)` (`src/core/env.ts:10`), `warning` (`src/deno_ral/log.ts:14`), `execProcess(options, stdin, mergeOutput, stderrFilter, respectStreams, timeout)` with stdout and stderr piped and returned (`src/core/process.ts:63`), `quartoDevCmd` (`tests/utils.ts:274`), `docs` (`tests/utils.ts:257`), `quartoSpawnEnvOptions` (`tests/quarto-cmd.ts:92`), `existsSync` and `safeRemoveSync` (`src/deno_ral/fs.ts`), `unitTest(name, fn, context)` with `teardown` (`tests/test.ts:281`). `QUARTO_RUN_DENO_NOTICE` is not in `tests/binary-mode-strip-env.txt`, so the runners' value reaches binary-mode spawns. `runQuarto()` (`tests/quarto-cmd.ts:384`) is not a replacement for the smoke test's `quarto()` helper: in dev mode it renders in-process, so it captures no output and would share the once-per-process flag across tests.
+
+Code-block audit: no indirect `Deno` access, no `Deno.*` call in a `src` block, no mechanical rewrite, no formatting step. The README comment rule and the staging rule are the two PR 00c rows above.
+
+Corrected instructions (the plan text above stays unchanged; follow these where they differ):
+
+- Release (row "PR 00c, Phase 1 plans, …"): every "1.12" that names the Node release becomes "1.13": the notice's first line in Interfaces, the unit test's expected line, `denoRunNoticeLines`, the smoke test's `kNoticeRe` (`/runs on Deno\. Starting with Quarto 1\.13/g`), the header comments of `deno-notice.ts` and `run-deno-notice.test.ts`, the `deno.ts` comment (`move to Node in 1.13`), the Task 1 commit message and the changelog text. "Before 1.11 ships" in the Task 4 Step 3 docs list becomes "before 1.12 ships".
+- Changelog (row "PRs 00c, 06 and 07, changelog placement"): the entry goes in `news/changelog-1.12.md`, under `## Commands`, in a new `### \`quarto run\`` subsection after `### \`quarto render\``.
+- Task 4 (maintainer-actions, status, push and push-remote rows): Step 1 is the maintainer's (push to `upstream`, open the draft PR); the executor stops before it. Step 2 runs in the next session with the PR number. Step 4 skips the README edit (this step set the row to `in progress`), stages `news/changelog-1.12.md` only, and does not push.
+- Task 1 Step 2 fails at module load (the module does not exist yet): a characterisation start, not a behaviour test. Task 2 Step 3 is the failing behaviour test.
