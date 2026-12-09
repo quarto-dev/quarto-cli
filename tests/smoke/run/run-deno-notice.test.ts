@@ -38,6 +38,7 @@ async function quarto(args: string[], notice: string, cwd?: string) {
   const output = (result.stdout ?? "") + (result.stderr ?? "");
   return {
     success: result.success,
+    stdout: result.stdout ?? "",
     output,
     count: (output.match(kNoticeRe) ?? []).length,
   };
@@ -91,12 +92,14 @@ unitTest("run-deno-notice - QUARTO_RUN_DENO_NOTICE=0 hides it", async () => {
 }, { teardown: cleanup });
 
 unitTest("run-deno-notice - quarto run prints it", async () => {
-  const { success, output, count } = await quarto([
+  const { success, stdout, output, count } = await quarto([
     "run",
     join(projectDir, "pre.ts"),
   ], "1");
   assert(success, output);
   assertEquals(count, 1, output);
+  // stdout is the script's own output (callers such as ipynb-filters read it)
+  assertEquals(stdout.trim(), "deno-notice pre-render", output);
 });
 
 const internalDir = docs("run/deno-notice-internal");
