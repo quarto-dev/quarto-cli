@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from parse_call_test import parse_call_test
-from report import Area, Row, TestFailure
-from smoke_step import doc_source, failure_polarity, smoke_verdict
+from report import Area, DocResult, Report, Row, TestFailure
+from smoke_step import agent_queue, doc_source, failure_polarity, smoke_evidence
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -47,67 +48,52 @@ def row_with(result, areas: list[Area], *, status: str = "added", ci: bool = Tru
 
 
 class TestStepTests(unittest.TestCase):
-    def test_pending_revendor_failure_is_ignored(self) -> None:
+    def test_pending_revendor_hybrid_failure_is_evidence(self) -> None:
         result = parsed_fixture(
             "call-test-assertions.txt", "callout-numeric-prefix-crossref.qmd"
         )
-        row = row_with(
-            result,
+        row = row_with(result, [area("hybrid", "pending-revendor", "vendored")])
+        _, evidence = smoke_evidence(row)
+        self.assertEqual(
+            evidence,
             [
-                area("native"),
-                area("hybrid", "pending-revendor", "vendored"),
+                "callout-numeric-prefix-crossref.qmd typst "
+                "[ensureTypstFileRegexMatches] positive: 1 regex mismatch(es) in "
+                "<dir>\\callout-numeric-prefix-crossref.typ:"
             ],
         )
-        verdict, reasons, evidence = smoke_verdict(row)
-        self.assertEqual(verdict, "needs-check")
-        self.assertIn("expected until re-vendor: typst", reasons)
-        self.assertEqual(evidence, [])
 
-    def test_pending_revendor_failure_is_ignored_beside_an_all_formats_area(
-        self,
-    ) -> None:
-        result = parsed_fixture(
-            "call-test-assertions.txt", "callout-numeric-prefix-crossref.qmd"
-        )
-        row = row_with(
-            result,
-            [
-                area("all"),
-                area("hybrid", "pending-revendor", "vendored"),
-            ],
-        )
-        verdict, reasons, evidence = smoke_verdict(row)
-        self.assertEqual(verdict, "needs-check")
-        self.assertIn("expected until re-vendor: typst", reasons)
-        self.assertEqual(evidence, [])
-
-    def test_setup_failure_stays_setup_beside_pending_revendor(self) -> None:
+    def test_setup_failure_is_unsupported_evidence(self) -> None:
         row = row_with(
             parsed_fixture("call-test-pass-setup.txt", "skip.qmd"),
             [area("all"), area("hybrid", "pending-revendor", "vendored")],
         )
-        _, reasons, evidence = smoke_verdict(row)
-        self.assertIn("skip.qmd N/A: unsupported", reasons)
-        self.assertNotIn("expected until re-vendor: N/A", reasons)
-        self.assertEqual(evidence, [])
+        _, evidence = smoke_evidence(row)
+        self.assertEqual(
+            evidence,
+            ["skip.qmd N/A [setup] unsupported: parsing test spec for format 'html'"],
+        )
 
-    def test_positive_added_native_failure_is_gap(self) -> None:
+    def test_positive_added_native_failure_is_evidence(self) -> None:
         row = row_with(parsed_fixture("call-test-14755.txt", "14755.qmd"), [area("native")])
-        verdict, reasons, evidence = smoke_verdict(row)
-        self.assertEqual(verdict, "gap")
-        self.assertEqual(len(evidence), 1)
-        self.assertIn("14755.qmd html [ensureHtmlElements]", evidence[0])
-        self.assertIn("Expected selector to match:", evidence[0])
+        _, evidence = smoke_evidence(row)
+        self.assertEqual(
+            evidence,
+            [
+                "14755.qmd html [ensureHtmlElements] positive: "
+                "2 HTML element check(s) failed in <dir>\\14755.html:"
+            ],
+        )
 
-    def test_positive_modified_doc_needs_agent_comparison(self) -> None:
+    def test_positive_modified_doc_failure_is_evidence(self) -> None:
         row = row_with(
             parsed_fixture("call-test-14755.txt", "14755.qmd"),
             [area("native")],
             status="modified",
         )
-        verdict, reasons, _ = smoke_verdict(row)
-        self.assertEqual(verdict, "needs-check")
-        self.assertTrue(any("may predate the PR" in reason for reason in reasons))
+        _, evidence = smoke_evidence(row)
+        self.assertEqual(len(evidence), 1)
+        self.assertIn("[ensureHtmlElements] positive:", evidence[0])
 
     def test_captured_failure_polarity(self) -> None:
         negative = parsed_fixture("call-test-neg.txt", "neg.qmd")
@@ -118,37 +104,34 @@ class TestStepTests(unittest.TestCase):
         unknown = TestFailure("html", "other", "assertion", "something failed")
         self.assertEqual(failure_polarity(unknown), "unknown")
 
-    def test_negative_added_native_failure_is_not_gap(self) -> None:
+    def test_negative_added_native_failures_are_evidence(self) -> None:
         row = row_with(parsed_fixture("call-test-neg.txt", "neg.qmd"), [area("native")])
-        verdict, reasons, evidence = smoke_verdict(row)
-        self.assertEqual(verdict, "needs-check")
-        self.assertEqual(evidence, [])
-        self.assertIn(
-            "neg.qmd html: negative or unrecognized assertion; agent compares",
-            reasons,
-        )
+        _, evidence = smoke_evidence(row)
+        self.assertEqual(len(evidence), 2)
+        self.assertTrue(all("] negative:" in item for item in evidence))
 
-    def test_non_green_ci_precludes_gap(self) -> None:
-        row = row_with(
-            parsed_fixture("call-test-neg.txt", "neg.qmd"),
-            [area("native")],
-            ci=False,
-        )
-        verdict, reasons, _ = smoke_verdict(row)
-        self.assertEqual(verdict, "unclear")
-        self.assertIn("Quarto 1 CI not green", reasons)
+    def test_ci_greenness_is_only_a_hint_reason(self) -> None:
+        green = row_with(parsed_fixture("call-test-neg.txt", "neg.qmd"), [area("native")])
+        not_green = replace(green, ci_green=False)
+        green_reasons, green_evidence = smoke_evidence(green)
+        other_reasons, other_evidence = smoke_evidence(not_green)
+        self.assertIn("Quarto 1 CI hint: green", green_reasons)
+        self.assertIn("Quarto 1 CI hint: not green", other_reasons)
+        self.assertEqual(green_evidence, other_evidence)
 
-    def test_render_error_gives_no_gap_evidence(self) -> None:
+    def test_every_render_error_is_evidence(self) -> None:
         row = row_with(
             parsed_fixture("call-test-render-error.txt", "callout-typeless.qmd"),
             [area("native")],
         )
-        verdict, reasons, evidence = smoke_verdict(row)
-        self.assertEqual(verdict, "needs-check")
-        self.assertIn("callout-typeless.qmd html: render error", reasons)
-        self.assertEqual(evidence, [])
+        _, evidence = smoke_evidence(row)
+        self.assertEqual(len(evidence), 4)
+        self.assertEqual(
+            [item.split()[1] for item in evidence], ["html", "latex", "docx", "typst"]
+        )
+        self.assertTrue(all("[render] render error:" in item for item in evidence))
 
-    def test_inline_unknown_format_is_unsupported_not_gap(self) -> None:
+    def test_inline_unknown_format_is_unsupported_evidence(self) -> None:
         output = (
             "FAIL: unsupported.qmd\n"
             "  latex [render]: Unknown format: latex\n"
@@ -156,16 +139,76 @@ class TestStepTests(unittest.TestCase):
         )
         result = parse_call_test(output, ["unsupported.qmd"])[0]
         row = row_with(result, [area("hybrid")])
-        verdict, reasons, evidence = smoke_verdict(row)
-        self.assertEqual(verdict, "needs-check")
-        self.assertIn("unsupported.qmd latex: unsupported", reasons)
+        _, evidence = smoke_evidence(row)
+        self.assertEqual(
+            evidence,
+            ["unsupported.qmd latex [render] unsupported: Unknown format: latex"],
+        )
+
+    def test_pass_reason_notes_missing_per_assertion_output(self) -> None:
+        row = row_with(parsed_fixture("call-test-pass-setup.txt", "pass.qmd"), [area("all")])
+        reasons, evidence = smoke_evidence(row)
+        self.assertIn("passed; per-assertion output unavailable", reasons)
         self.assertEqual(evidence, [])
 
-    def test_pass_is_unclear_without_per_assertion_output(self) -> None:
-        row = row_with(parsed_fixture("call-test-pass-setup.txt", "pass.qmd"), [area("all")])
-        verdict, reasons, _ = smoke_verdict(row)
-        self.assertEqual(verdict, "unclear")
-        self.assertIn("passed; per-assertion output unavailable", reasons)
+    def test_docs_without_assertions_get_a_reason(self) -> None:
+        for status in ["skipped", "passed-or-skipped", "unreported"]:
+            with self.subTest(status=status):
+                result = DocResult("doc.qmd", status, [])
+                reasons, _ = smoke_evidence(row_with(result, [area("all")]))
+                self.assertIn("doc.qmd: q2 ran no assertions on it", reasons)
+
+    def test_agent_queue_prioritizes_failures_then_oldest_rows(self) -> None:
+        positive = DocResult(
+            "positive.qmd",
+            "failed",
+            [
+                TestFailure(
+                    "html",
+                    "ensureHtmlElements",
+                    "assertion",
+                    "Expected selector to match: .callout",
+                )
+            ],
+        )
+        unknown = DocResult(
+            "unknown.qmd",
+            "failed",
+            [TestFailure("html", "other", "assertion", "something failed")],
+        )
+        no_failures = DocResult("pass.qmd", "passed", [])
+        rows = [
+            replace(
+                row_with(no_failures, [area("all")]),
+                number=1,
+                merged_at="2026-01-01T00:00:00Z",
+            ),
+            replace(
+                row_with(unknown, [area("all")]),
+                number=2,
+                merged_at="2026-03-01T00:00:00Z",
+            ),
+            replace(
+                row_with(positive, [area("all")]),
+                number=3,
+                merged_at="2026-04-01T00:00:00Z",
+            ),
+            replace(
+                row_with(positive, [area("all")]),
+                number=4,
+                merged_at="2026-02-01T00:00:00Z",
+            ),
+        ]
+        report = Report(
+            version=1,
+            created="2026-12-09T00:00:00Z",
+            q2_version="nightly",
+            q2_ref="0123456789abcdef",
+            q2_bin=None,
+            strand_source=None,
+            rows={str(row.number): row for row in rows},
+        )
+        self.assertEqual(agent_queue(report), [4, 3, 2, 1])
 
     def test_doc_source_uses_merge_commit_not_fork(self) -> None:
         row = row_with(parsed_fixture("call-test-pass-setup.txt", "pass.qmd"), [area("all")])

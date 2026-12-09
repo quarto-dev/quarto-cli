@@ -1,4 +1,4 @@
-"""Run changed smoke-all documents and derive cautious q2 test verdicts."""
+"""Run changed smoke-all documents and collect q2 test evidence."""
 
 from __future__ import annotations
 
@@ -10,9 +10,8 @@ from typing import Any, Literal
 
 from parse_call_test import parse_call_test
 from q2 import DocUnavailable, ensure_nightly, fetch_doc_dir, run_call_test
-from report import Area, DocResult, Row, TestFailure, read_report, write_report
+from report import Report, Row, TestFailure, read_report, write_report
 
-_NATIVE_FORMATS = {"html", "revealjs", "dashboard"}
 _POSITIVE_MARKERS = (
     "Required pattern not found:",
     "Expected selector to match:",
@@ -25,16 +24,6 @@ _NEGATIVE_MARKERS = (
 )
 
 
-def _covers(area: Area, format_name: str) -> bool:
-    if area.formats == "all":
-        return True
-    if area.formats == "native":
-        return format_name in _NATIVE_FORMATS
-    if area.formats == "hybrid":
-        return format_name not in _NATIVE_FORMATS
-    return False
-
-
 def failure_polarity(f: TestFailure) -> Literal["positive", "negative", "unknown"]:
     lines = f.message.splitlines()
     if any(marker in line for line in lines for marker in _POSITIVE_MARKERS):
@@ -44,79 +33,68 @@ def failure_polarity(f: TestFailure) -> Literal["positive", "negative", "unknown
     return "unknown"
 
 
-def _positive_detail(f: TestFailure) -> str:
-    for line in f.message.splitlines():
-        if any(marker in line for marker in _POSITIVE_MARKERS):
-            return line.strip()
-    return f.message.splitlines()[0].strip()
+def _first_detail(f: TestFailure) -> str:
+    lines = f.message.splitlines()
+    return lines[0].strip() if lines else ""
 
 
-def smoke_verdict(row: Row) -> tuple[str, list[str], list[str]]:
+def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
     reasons = list(row.reasons)
     evidence = list(row.evidence)
-    needs_check = [area for area in row.areas if area.status == "needs-check"]
-    pending = [area for area in row.areas if area.status == "pending-revendor"]
-    has_gap = False
-    has_unclear = False
 
     def add_reason(reason: str) -> None:
         if reason not in reasons:
             reasons.append(reason)
 
-    if row.tests and not row.ci_green:
-        has_unclear = True
-        add_reason("Quarto 1 CI not green")
+    add_reason(f"Quarto 1 CI hint: {'green' if row.ci_green else 'not green'}")
 
     for doc in row.tests:
         if doc.status == "passed":
-            if needs_check:
-                has_unclear = True
-                add_reason("passed; per-assertion output unavailable")
-            continue
+            add_reason("passed; per-assertion output unavailable")
+        elif doc.status in {"skipped", "passed-or-skipped", "unreported"}:
+            add_reason(f"{doc.file}: q2 ran no assertions on it")
 
         for failure in doc.failures:
-            # Stale vendored code explains a hybrid-format failure even when a
-            # broader needs-check area also covers that format. q2 renders the
-            # native formats itself, so vendored code never explains those.
-            # A setup failure names no output format and is reported below.
-            if failure.stage != "setup" and failure.format not in _NATIVE_FORMATS and any(
-                _covers(area, failure.format) for area in pending
+            if (
+                failure.stage in {"render", "setup"}
+                or "Unknown format" in failure.message
             ):
-                add_reason(f"expected until re-vendor: {failure.format}")
-                continue
-            if not any(_covers(area, failure.format) for area in needs_check):
-                continue
-
-            prefix = f"{doc.file} {failure.format}"
-            if failure.stage in {"render", "setup"} or "Unknown format" in failure.message:
-                kind = "unsupported" if (
+                category = "unsupported" if (
                     failure.stage == "setup" or "Unknown format" in failure.message
                 ) else "render error"
-                add_reason(f"{prefix}: {kind}")
-                continue
+            else:
+                category = failure_polarity(failure)
+            item = (
+                f"{doc.file} {failure.format} [{failure.kind}] {category}: "
+                f"{_first_detail(failure)}"
+            )
+            if item not in evidence:
+                evidence.append(item)
 
-            polarity = failure_polarity(failure)
-            if polarity != "positive":
-                add_reason(
-                    f"{prefix}: negative or unrecognized assertion; agent compares"
-                )
-                continue
+    return reasons, evidence
 
-            if row.file_status.get(doc.file) != "added":
-                add_reason(
-                    f"{doc.file}: modified doc, failing assertion may predate the PR"
-                )
-            elif row.ci_green:
-                has_gap = True
-                item = (
-                    f"{doc.file} {failure.format} [{failure.kind}]: "
-                    f"{_positive_detail(failure)}"
-                )
-                if item not in evidence:
-                    evidence.append(item)
 
-    status = "gap" if has_gap else "unclear" if has_unclear else "needs-check"
-    return status, reasons, evidence
+def agent_queue(report: Report) -> list[int]:
+    def priority(row: Row) -> tuple[int, bool, str, int]:
+        polarities = {
+            failure_polarity(failure)
+            for doc in row.tests
+            for failure in doc.failures
+        }
+        if "positive" in polarities:
+            group = 0
+        elif "unknown" in polarities:
+            group = 1
+        else:
+            group = 2
+        return group, row.merged_at is None, row.merged_at or "", row.number
+
+    rows = [
+        row
+        for row in report.rows.values()
+        if any(area.status == "needs-check" for area in row.areas)
+    ]
+    return [row.number for row in sorted(rows, key=priority)]
 
 
 def doc_source(row: Row) -> tuple[str, str]:
@@ -161,4 +139,6 @@ def cli(args: Any) -> int:
 
     write_report(args.report, report)
     print(q2_bin)
+    queue = ", ".join(str(number) for number in agent_queue(report))
+    print(f"Agent queue: {queue}")
     return 0

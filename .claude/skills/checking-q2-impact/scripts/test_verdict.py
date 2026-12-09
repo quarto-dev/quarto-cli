@@ -7,6 +7,7 @@ from pathlib import Path
 
 from dedupe import dedupe_queries, search_snapshot
 from main import build_parser
+from parse_call_test import parse_call_test
 from report import Area, DocResult, Row, TestFailure
 from verdict import combine, resolve_areas
 
@@ -54,7 +55,7 @@ class CombineTests(unittest.TestCase):
         self.assertEqual(verdict, "unclear")
         self.assertIn("format: test area", reasons)
 
-    def test_test_gap_outranks_pending_revendor(self) -> None:
+    def test_positive_added_doc_with_green_ci_is_unclear(self) -> None:
         failure = TestFailure(
             format="html",
             kind="ensureHtmlElements",
@@ -67,7 +68,35 @@ class CombineTests(unittest.TestCase):
             file_status={"tests/docs/smoke-all/example.qmd": "added"},
             tests=[DocResult("tests/docs/smoke-all/example.qmd", "failed", [failure])],
         )
-        self.assertEqual(combine(row)[0], "gap")
+        verdict, _ = combine(row)
+        self.assertEqual(verdict, "unclear")
+        self.assertEqual(
+            row.evidence,
+            [
+                "tests/docs/smoke-all/example.qmd html [ensureHtmlElements] "
+                "positive: Expected selector to match: .callout"
+            ],
+        )
+
+    def test_15481_render_errors_are_evidence_for_unclear_row(self) -> None:
+        fixture = Path(__file__).parent / "fixtures" / "call-test-render-error.txt"
+        result = parse_call_test(
+            fixture.read_text(encoding="utf-8"), ["callout-typeless.qmd"]
+        )[0]
+        row = make_row(
+            [area("render", "needs-check")],
+            files=["callout-typeless.qmd"],
+            file_status={"callout-typeless.qmd": "added"},
+            tests=[result],
+        )
+        verdict, _ = combine(row)
+        self.assertEqual(verdict, "unclear")
+        self.assertEqual(len(row.evidence), 4)
+        self.assertEqual(
+            [item.split()[1] for item in row.evidence],
+            ["html", "latex", "docx", "typst"],
+        )
+        self.assertTrue(all("[render] render error:" in item for item in row.evidence))
 
     def test_all_not_applicable(self) -> None:
         row = make_row([area("docs", "not-applicable"), area("ci", "not-applicable")])
