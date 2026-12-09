@@ -15,8 +15,9 @@ def build_parser() -> argparse.ArgumentParser:
     subcommands = parser.add_subparsers(dest="command", required=True)
 
     select = subcommands.add_parser("select", help="select merged PRs")
-    select.add_argument("pr", type=int, nargs="?")
-    select.add_argument("--backlog", action="store_true")
+    mode = select.add_mutually_exclusive_group()
+    mode.add_argument("pr", type=int, nargs="?")
+    mode.add_argument("--backlog", action="store_true")
     select.add_argument("--since")
     select.add_argument("--limit", type=int, default=20)
     select.add_argument("--recheck", action="store_true")

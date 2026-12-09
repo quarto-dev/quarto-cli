@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import unittest
 from pathlib import Path
 
 from dedupe import dedupe_queries, search_snapshot
+from main import build_parser
 from report import Area, DocResult, Row, TestFailure
 from verdict import combine, resolve_areas
 
@@ -121,6 +124,17 @@ class ResolveAreasTests(unittest.TestCase):
         row = make_row([area("render", "needs-check"), area("format", "needs-check")])
         with self.assertRaises(ValueError):
             resolve_areas(row, "handled", None, ["Only one was checked"])
+
+    def test_empty_evidence_is_a_value_error(self) -> None:
+        row = make_row([area("render", "needs-check")])
+        with self.assertRaisesRegex(ValueError, "non-empty evidence line"):
+            resolve_areas(row, "handled", None, [""])
+
+
+class ParserTests(unittest.TestCase):
+    def test_select_rejects_pr_number_with_backlog(self) -> None:
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            build_parser().parse_args(["select", "15481", "--backlog", "--report", "r.json"])
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ def resolve_areas(
     """Resolve only the named needs-check areas with agent evidence."""
     if status not in {"gap", "handled", "unclear"}:
         raise ValueError("agent status must be gap, handled, or unclear")
-    first_line = evidence[0].splitlines()[0].strip() if evidence else ""
+    first_line = evidence[0].strip().partition("\n")[0].strip() if evidence else ""
     if not first_line:
         raise ValueError("at least one non-empty evidence line is required")
 
