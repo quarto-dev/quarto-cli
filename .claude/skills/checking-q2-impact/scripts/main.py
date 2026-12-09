@@ -58,7 +58,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     modules = {
         "select": "select_prs",
         "classify": "classify",
-        "test": "test_step",
+        "test": "smoke_step",
         "set-verdict": "record",
         "record": "record",
         "summary": "summary",

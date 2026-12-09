@@ -5,7 +5,7 @@ from pathlib import Path
 
 from parse_call_test import parse_call_test
 from report import Area, Row, TestFailure
-from test_step import doc_source, failure_polarity, test_verdict
+from smoke_step import doc_source, failure_polarity, smoke_verdict
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -58,14 +58,14 @@ class TestStepTests(unittest.TestCase):
                 area("hybrid", "pending-revendor", "vendored"),
             ],
         )
-        verdict, reasons, evidence = test_verdict(row)
+        verdict, reasons, evidence = smoke_verdict(row)
         self.assertEqual(verdict, "needs-check")
         self.assertIn("expected until re-vendor: typst", reasons)
         self.assertEqual(evidence, [])
 
     def test_positive_added_native_failure_is_gap(self) -> None:
         row = row_with(parsed_fixture("call-test-14755.txt", "14755.qmd"), [area("native")])
-        verdict, reasons, evidence = test_verdict(row)
+        verdict, reasons, evidence = smoke_verdict(row)
         self.assertEqual(verdict, "gap")
         self.assertEqual(len(evidence), 1)
         self.assertIn("14755.qmd html [ensureHtmlElements]", evidence[0])
@@ -77,7 +77,7 @@ class TestStepTests(unittest.TestCase):
             [area("native")],
             status="modified",
         )
-        verdict, reasons, _ = test_verdict(row)
+        verdict, reasons, _ = smoke_verdict(row)
         self.assertEqual(verdict, "needs-check")
         self.assertTrue(any("may predate the PR" in reason for reason in reasons))
 
@@ -92,7 +92,7 @@ class TestStepTests(unittest.TestCase):
 
     def test_negative_added_native_failure_is_not_gap(self) -> None:
         row = row_with(parsed_fixture("call-test-neg.txt", "neg.qmd"), [area("native")])
-        verdict, reasons, evidence = test_verdict(row)
+        verdict, reasons, evidence = smoke_verdict(row)
         self.assertEqual(verdict, "needs-check")
         self.assertEqual(evidence, [])
         self.assertIn(
@@ -106,7 +106,7 @@ class TestStepTests(unittest.TestCase):
             [area("native")],
             ci=False,
         )
-        verdict, reasons, _ = test_verdict(row)
+        verdict, reasons, _ = smoke_verdict(row)
         self.assertEqual(verdict, "unclear")
         self.assertIn("Quarto 1 CI not green", reasons)
 
@@ -115,7 +115,7 @@ class TestStepTests(unittest.TestCase):
             parsed_fixture("call-test-render-error.txt", "callout-typeless.qmd"),
             [area("native")],
         )
-        verdict, reasons, evidence = test_verdict(row)
+        verdict, reasons, evidence = smoke_verdict(row)
         self.assertEqual(verdict, "needs-check")
         self.assertIn("callout-typeless.qmd html: render error", reasons)
         self.assertEqual(evidence, [])
@@ -128,14 +128,14 @@ class TestStepTests(unittest.TestCase):
         )
         result = parse_call_test(output, ["unsupported.qmd"])[0]
         row = row_with(result, [area("hybrid")])
-        verdict, reasons, evidence = test_verdict(row)
+        verdict, reasons, evidence = smoke_verdict(row)
         self.assertEqual(verdict, "needs-check")
         self.assertIn("unsupported.qmd latex: unsupported", reasons)
         self.assertEqual(evidence, [])
 
     def test_pass_is_unclear_without_per_assertion_output(self) -> None:
         row = row_with(parsed_fixture("call-test-pass-setup.txt", "pass.qmd"), [area("all")])
-        verdict, reasons, _ = test_verdict(row)
+        verdict, reasons, _ = smoke_verdict(row)
         self.assertEqual(verdict, "unclear")
         self.assertIn("passed; per-assertion output unavailable", reasons)
 

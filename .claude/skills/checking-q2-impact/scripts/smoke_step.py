@@ -51,7 +51,7 @@ def _positive_detail(f: TestFailure) -> str:
     return f.message.splitlines()[0].strip()
 
 
-def test_verdict(row: Row) -> tuple[str, list[str], list[str]]:
+def smoke_verdict(row: Row) -> tuple[str, list[str], list[str]]:
     reasons = list(row.reasons)
     evidence = list(row.evidence)
     needs_check = [area for area in row.areas if area.status == "needs-check"]

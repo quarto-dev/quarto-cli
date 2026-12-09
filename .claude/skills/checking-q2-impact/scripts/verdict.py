@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from report import SEVERITY, Row
-from test_step import test_verdict
+from smoke_step import smoke_verdict
 
 
 def combine(row: Row) -> tuple[str, list[str]]:
     """Fold area and test statuses, keeping the most severe result."""
-    test_status, reasons, evidence = test_verdict(row)
+    test_status, reasons, evidence = smoke_verdict(row)
     row.evidence = evidence
     statuses = [status for status in [test_status] if status != "needs-check"]
 
