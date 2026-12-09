@@ -1,6 +1,6 @@
 # Agent step
 
-Resolve only the areas the scripts could not decide. The default budget is **5 PRs per run**; the user may set a different budget. Count PRs, not areas or repros. Leave every PR beyond the budget unresolved so `record` combines it as `unclear`.
+Resolve only the areas the scripts could not decide. The default budget is **5 PRs per run**; the user may set a different budget. Count PRs, not areas or repros. Leave every PR beyond the budget unresolved: `record` combines it as `unclear` unless the test step already established `gap`, which stands. The budget limits investigations; it never discards test evidence.
 
 Use one focused subagent per investigated PR. The controller remains responsible for checking its evidence and writing the verdict through `set-verdict`.
 
@@ -81,7 +81,7 @@ python3 .claude/skills/checking-q2-impact/scripts/main.py set-verdict \
 
 The first evidence line becomes the area's `agent:` reason. `--area` may be omitted only when exactly one area is `needs-check`; naming areas explicitly is safer. A repro for one change must not settle a different untested area. `set-verdict` changes only unresolved areas, so a `handled` native result cannot conceal a `pending-revendor` hybrid result. `record` still applies severity across the whole row.
 
-For PRs outside the budget, or investigations without decisive evidence, leave the area unresolved rather than inventing a result.
+For PRs outside the budget, or investigations without decisive evidence, leave the area unresolved rather than inventing a result. Do not run `set-verdict` on such an area: a test failure counts as evidence only while its area is `needs-check`, so setting it to `unclear` discards an automatic `gap`.
 
 ## Side findings
 
