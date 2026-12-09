@@ -22,6 +22,7 @@ All changes included in 1.12:
 
 ## Accessibility
 
+- ([#15187](https://github.com/quarto-dev/quarto-cli/issues/15187)): Fix the back to top button (`back-to-top-navigation`) not being reachable or operable with the keyboard. It is now a real button that appears when it receives focus, and pressing it moves focus back to the top of the page. (author: @mcanouil)
 - ([#14755](https://github.com/quarto-dev/quarto-cli/issues/14755)): Remove the orphan `listitem` role from citations placed in the margin and from the appendix "cite as" entry. (author: @mcanouil)
 - ([#15173](https://github.com/quarto-dev/quarto-cli/issues/15173)): Fix inline links in the cells of table listings having no underline, so they are no longer marked by color alone. Links that fill a whole cell stay plain. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Announce every link that opens a new tab to screen readers, not only links opened by `link-external-newwindow`. (author: @mcanouil)
