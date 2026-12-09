@@ -34,14 +34,16 @@ test("book-level back-to-top control shows/hides on scroll and returns to top on
       top,
     );
 
-  // 1. At the top of the page: control is attached but hidden.
+  // 1. At the top of the page: control is attached but not displayed.
   await expect(backToTop).toBeAttached();
   await expect(backToTop).toBeHidden();
 
-  // 2. Scroll down one viewport: still hidden (downward scroll hides it).
+  // 2. Scroll down one viewport: concealed (downward scroll hides it). It
+  // stays rendered and focusable, so `toBeHidden` does not apply: it treats
+  // `opacity: 0` as visible.
   const viewportHeight = page.viewportSize()?.height ?? 720;
   await scrollToAndSettle(viewportHeight);
-  await expect(backToTop).toBeHidden();
+  await expect(backToTop).toHaveCSS("opacity", "0");
 
   // 3. Scroll up (past the up-buffer threshold): control becomes visible.
   await scrollToAndSettle(Math.floor(viewportHeight / 4));
