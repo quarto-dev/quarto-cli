@@ -17,7 +17,7 @@ Read the report after `test` and follow its printed `Agent queue:` order. The qu
 
 Keep the q2 binary path printed by `test`. Read [q2-map.md](q2-map.md) to identify the q2 area and relevant formats before writing the brief.
 
-For the Quarto 1 side of the comparison, use a build that contains the PR's merge commit: a development build of `main` at or after that commit, or a release whose tag contains it. An older stable release shows pre-fix behavior and is not a valid baseline. Record the Quarto 1 build's version and commit, with the merge-commit containment check, in the evidence.
+For the Quarto 1 side of the comparison, use a build that contains the PR's merge commit: a development build of `main` at or after that commit, or a release whose tag contains it. An older stable release shows pre-fix behavior and is not a valid baseline. Keep the exact build version and commit in the investigation notes. In `set-verdict` evidence, cite only the public reference described under "Write resolved areas", with the merge-commit containment result.
 
 ## Subagent brief
 
