@@ -560,4 +560,5 @@ Corrected instructions (the plan text above stays unchanged; follow these where 
   The command exited 0 with `ok | 24 passed | 0 failed | 1 ignored (5m16s)`; `run-deno-notice.test.ts` still passed with its explicit per-subprocess setting.
 - Review: `git diff --check` passed. No formatter was run; the edits are limited to the planned lines in the three runner scripts.
 - Deviations: used the Windows PowerShell runner and expanded both `find` substitutions to explicit test-file lists as required.
+- Deviations: maintainer decision: commit the fixture's generated .gitignore (extra commit after Task 3)
 - Outstanding: none in Task 3. Task 4 remains unticked; its maintainer-reserved PR and documentation steps remain untouched.
