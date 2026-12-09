@@ -397,7 +397,7 @@ Covers quarto run, project pre-render/post-render and ipynb-filters
 **Files:**
 - Modify: `tests/run-tests.sh:70`, `tests/run-tests.ps1:60`, `tests/run-parallel-tests.sh:3`
 
-- [ ] **Step 1: Set the switch in the runners**
+- [x] **Step 1: Set the switch in the runners**
 
 In `tests/run-tests.sh` after line 70 (`export QUARTO_DEBUG=true`) add:
 ```bash
@@ -416,12 +416,12 @@ In `tests/run-parallel-tests.sh` replace `quarto run run-parallel-tests.ts $*` w
 QUARTO_RUN_DENO_NOTICE=0 quarto run run-parallel-tests.ts $*
 ```
 
-- [ ] **Step 2: Run the suites that run .ts project scripts**
+- [x] **Step 2: Run the suites that run .ts project scripts**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent $(find smoke/run -name '*.test.ts') smoke/project/project-prepost.test.ts smoke/website/drafts.test.ts $(find smoke/search -name '*.test.ts')`
 Expected: all passed, and `run-deno-notice.test.ts` still passes (its overlay sets the variable to `1` and `0` explicitly).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/run-tests.sh tests/run-tests.ps1 tests/run-parallel-tests.sh
@@ -552,3 +552,12 @@ Corrected instructions (the plan text above stays unchanged; follow these where 
 - Boundary check: `package/dist/bin/quarto.cmd run --dev tools/check-runtime-boundary.ts` exited 1 with `src 87 (baseline 85), tests 776 (baseline 775)`. The increases are caused by the prose `Deno.` in the notice strings, which stay verbatim by maintainer decision. Baseline acceptance is a maintainer step before merge; `--update-baseline` was not run.
 - Deviations: test file reflowed by deno fmt: wrapped calls, trailing commas.
 - Outstanding: none in Task 2. Tasks 3–4 remain unticked for later sessions; Task 4's maintainer-reserved PR and documentation steps remain untouched.
+
+### Task 3: Keep the suite quiet
+
+- Step 1: set `QUARTO_RUN_DENO_NOTICE=0` in `tests/run-tests.sh`, `tests/run-tests.ps1` and `tests/run-parallel-tests.sh`, with the step-0 comment correction (no `(PR 00c)`).
+- Step 2: ran the Windows PowerShell runner with the worktree's `package/dist/bin` first on `PATH`, `QUARTO_TESTS_NO_CONFIG=true`, and `--agent smoke/run/command-passthrough.test.ts smoke/run/run-deno-notice.test.ts smoke/run/run-script.test.ts smoke/run/stdlib-run-version.test.ts smoke/project/project-prepost.test.ts smoke/website/drafts.test.ts smoke/search/check-search-index.test.ts`.
+  The command exited 0 with `ok | 24 passed | 0 failed | 1 ignored (5m16s)`; `run-deno-notice.test.ts` still passed with its explicit per-subprocess setting.
+- Review: `git diff --check` passed. No formatter was run; the edits are limited to the planned lines in the three runner scripts.
+- Deviations: used the Windows PowerShell runner and expanded both `find` substitutions to explicit test-file lists as required.
+- Outstanding: none in Task 3. Task 4 remains unticked; its maintainer-reserved PR and documentation steps remain untouched.
