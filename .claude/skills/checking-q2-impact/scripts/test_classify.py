@@ -1,0 +1,173 @@
+from __future__ import annotations
+
+import json
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from classify import (
+    Rule,
+    classify_row,
+    load_routing,
+    match_rule,
+    smoke_docs,
+    vendored_assets,
+)
+from select_prs import build_row
+
+FIXTURES = Path(__file__).parent / "fixtures"
+ROUTING = Path(__file__).with_name("routing.json")
+
+
+class ClassifyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        with (FIXTURES / "pr-15481.json").open(encoding="utf-8") as stream:
+            cls.pr = json.load(stream)
+        with (FIXTURES / "pr-15481-files.json").open(encoding="utf-8") as stream:
+            cls.files = json.load(stream)
+        cls.row = build_row(cls.pr, cls.files)
+        cls.rules = load_routing(str(ROUTING))
+        cls.toml_text = (FIXTURES / "vendored-888a7eab1.toml").read_text(
+            encoding="utf-8"
+        )
+        cls.assets = vendored_assets(cls.toml_text)
+
+    def row_with(self, paths: list[str]):
+        return replace(
+            self.row,
+            files=paths,
+            file_status={path: "modified" for path in paths},
+            areas=[],
+            smoke_docs=[],
+        )
+
+    def classify(self, paths: list[str], assets=None):
+        if assets is None:
+            assets = self.assets
+        facts = {
+            ("v1.11.6", self.row.merge_commit): False,
+        }
+        return classify_row(
+            self.row_with(paths),
+            self.rules,
+            assets,
+            lambda ref, sha: facts[(ref, sha)],
+        )
+
+    def test_vendored_assets_from_real_registry(self) -> None:
+        self.assertEqual(len(self.assets), 17)
+        pandoc = next(asset for asset in self.assets if asset.id == "pandoc-filters")
+        self.assertEqual(pandoc.ref, "v1.11.6")
+        self.assertIn("src/resources/filters", pandoc.upstream_paths)
+        for asset_id in ("algolia-autocomplete", "videojs"):
+            asset = next(asset for asset in self.assets if asset.id == asset_id)
+            self.assertEqual(asset.upstream_paths, [])
+
+    def test_vendored_asset_requires_version(self) -> None:
+        invalid = self.toml_text.replace('version = "v1.11.6"', "", 1)
+        with self.assertRaises(ValueError):
+            vendored_assets(invalid)
+
+    def test_vendored_asset_requires_path_list(self) -> None:
+        invalid = """
+[[asset]]
+id = "invalid"
+group = "quarto-cli"
+version = "v1.11.6"
+upstream = { paths = "x" }
+"""
+        with self.assertRaises(ValueError):
+            vendored_assets(invalid)
+
+    def test_callout_has_vendored_and_native_areas(self) -> None:
+        path = "src/resources/filters/customnodes/callout.lua"
+        areas = self.classify([path])
+        self.assertEqual(len(areas), 2)
+        vendored = next(area for area in areas if area.q2 == "vendored")
+        self.assertEqual(vendored.status, "pending-revendor")
+        self.assertEqual(vendored.asset, "pandoc-filters")
+        self.assertEqual(vendored.asset_ref, "v1.11.6")
+        self.assertEqual(vendored.paths, [path])
+        native = next(area for area in areas if area.q2 == "rust")
+        self.assertEqual(native.formats, "native")
+        self.assertEqual(native.status, "needs-check")
+        self.assertEqual(native.paths, [path])
+
+    def test_hybrid_paths_have_no_native_area(self) -> None:
+        paths = [
+            "src/resources/filters/layout/typst.lua",
+            "src/resources/filters/modules/typst.lua",
+            "src/resources/formats/typst/pandoc/quarto/definitions.typ",
+        ]
+        areas = self.classify(paths)
+        self.assertTrue(areas)
+        self.assertEqual({area.status for area in areas}, {"pending-revendor"})
+        self.assertEqual({area.q2 for area in areas}, {"vendored"})
+        self.assertEqual({area.formats for area in areas}, {"hybrid"})
+        self.assertEqual(
+            sorted(path for area in areas for path in area.paths), sorted(paths)
+        )
+        typst_filters = next(area for area in areas if area.area == "typst-filters")
+        self.assertEqual(typst_filters.paths, paths[:2])
+
+    def test_news_is_not_applicable(self) -> None:
+        areas = self.classify(["news/changelog-1.12.md"])
+        self.assertEqual(len(areas), 1)
+        self.assertEqual(areas[0].status, "not-applicable")
+
+    def test_real_pr_has_six_smoke_docs(self) -> None:
+        docs = smoke_docs(self.row.file_status)
+        self.assertEqual(len(docs), 6)
+        removed = dict(self.row.file_status)
+        removed[docs[0]] = "removed"
+        self.assertNotIn(docs[0], smoke_docs(removed))
+
+    def test_only_skip_paths_produce_not_applicable_areas(self) -> None:
+        areas = self.classify([".github/workflows/x.yml", "src/deno_ral/fs.ts"])
+        self.assertTrue(areas)
+        self.assertEqual({area.status for area in areas}, {"not-applicable"})
+
+    def test_uncovered_vendorable_path_needs_check(self) -> None:
+        path = "src/resources/filters/x.lua"
+        areas = self.classify([path], assets=[])
+        vendored = next(area for area in areas if area.q2 == "vendored")
+        self.assertEqual(vendored.status, "needs-check")
+        self.assertIn("no q2 vendored asset covers", vendored.reason)
+        self.assertIn(path, vendored.reason)
+
+    def test_unmatched_path_needs_check(self) -> None:
+        areas = self.classify(["foo/bar.txt"])
+        self.assertEqual(len(areas), 1)
+        self.assertEqual(areas[0].area, "unmapped")
+        self.assertEqual(areas[0].status, "needs-check")
+        self.assertEqual(areas[0].reason, "no routing rule for foo/bar.txt")
+
+    def test_first_matching_rule_wins(self) -> None:
+        typst = match_rule("src/resources/filters/layout/typst.lua", self.rules)
+        self.assertIsNotNone(typst)
+        self.assertEqual(typst.formats, "hybrid")
+        callout = match_rule(
+            "src/resources/filters/customnodes/callout.lua", self.rules
+        )
+        self.assertIsNotNone(callout)
+        self.assertEqual(callout.formats, "all")
+        self.assertIsNone(
+            match_rule("src/resources/formats/html/x.js", self.rules)
+        )
+
+    def test_single_star_does_not_cross_path_separator(self) -> None:
+        rules = [Rule("src/*/file.txt", "one", "rust", "all")]
+        self.assertIsNotNone(match_rule("src/core/file.txt", rules))
+        self.assertIsNone(match_rule("src/core/nested/file.txt", rules))
+
+    def test_double_star_crosses_path_separators(self) -> None:
+        rules = [Rule("src/**/file.txt", "many", "rust", "all")]
+        self.assertIsNotNone(match_rule("src/core/nested/file.txt", rules))
+        lockfiles = [Rule("**/*.lock", "locks", "none", "none")]
+        self.assertIsNotNone(match_rule("uv.lock", lockfiles))
+        self.assertIsNotNone(match_rule("nested/uv.lock", lockfiles))
+
+
+if __name__ == "__main__":
+    unittest.main()
