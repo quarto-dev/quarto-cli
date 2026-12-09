@@ -1,0 +1,84 @@
+---
+name: checking-q2-impact
+description: Use when checking q2 impact for a quarto-cli PR or branch, reviewing a backlog of merged PRs, or answering "does q2 have this" for a quarto-cli change.
+---
+
+# Check q2 impact
+
+Check merged quarto-cli PRs against the q2 nightly, preserve evidence in a JSON report, and dry-run every GitHub write for user approval. For a branch, find its merged PR; the pipeline does not check open or closed-unmerged changes.
+
+## Run the scripts
+
+Run from the quarto-cli repository root with Python 3.11 or later and an authenticated `gh`. Use `python3` below, `python` on Windows, or replace `python3` with `uv run --no-project`.
+
+Choose one report path in a scratch directory and use it for every step. The examples write it as `<report.json>`. Selection identifies and caches the q2 nightly; `test` prints the cached binary path needed for agent repros. To pin a local q2 build instead, pass both `--q2 <bin>` and `--q2-ref <sha>` to `select`.
+
+## Check one merged PR
+
+1. Select the PR and fetch its metadata:
+
+   ```bash
+   python3 .claude/skills/checking-q2-impact/scripts/main.py select N --report <report.json>
+   ```
+
+2. Classify every changed path against the routing table and q2's vendored pins:
+
+   ```bash
+   python3 .claude/skills/checking-q2-impact/scripts/main.py classify --report <report.json>
+   ```
+
+3. Run the PR's changed smoke-all documents with q2:
+
+   ```bash
+   python3 .claude/skills/checking-q2-impact/scripts/main.py test --report <report.json>
+   ```
+
+   Keep the printed q2 binary path. Read the report's areas, reasons, and test results. For unresolved areas, follow [references/agent-step.md](references/agent-step.md); use [references/q2-map.md](references/q2-map.md) to locate the counterpart.
+
+4. Build the dry run:
+
+   ```bash
+   python3 .claude/skills/checking-q2-impact/scripts/main.py record --report <report.json>
+   ```
+
+   This combines the verdict, searches for existing q2 work, prints every planned write, and writes any q2 issue draft under `drafts/` beside the report. Read [references/verdicts.md](references/verdicts.md) before interpreting the result.
+
+5. Show the user each verdict, its reasons and evidence, every dedupe candidate, and every issue draft. A candidate is a possible match, not automatic proof of coverage. If the user rejects every candidate for PR N, repeat the dry run with `--file-anyway N`; an exact issue created by this skill is always reused.
+
+6. Only after the user approves that dry run, apply it:
+
+   ```bash
+   python3 .claude/skills/checking-q2-impact/scripts/main.py record --report <report.json> --apply
+   ```
+
+## Check the merged backlog
+
+Start with the backlog selector, then run the same `classify` → `test` → agent step → dry-run `record` sequence for the whole report:
+
+```bash
+python3 .claude/skills/checking-q2-impact/scripts/main.py select --backlog --report <report.json>
+```
+
+The default window starts at `v1.11.6` and selects 20 eligible PRs. Use `--since <tag|YYYY-MM-DD>`, `--limit N`, or `--recheck` when requested. Unchecked PRs are considered before recurring `unclear` rows. Apply writes only after the user approves every row in the dry run.
+
+For fresher strand dedupe when a q2 checkout is available, pass `--q2-checkout <dir>` to `record` or set `Q2_CHECKOUT`. Otherwise `record` uses the snapshot at the report's q2 ref and records that source.
+
+## Summarize recorded verdicts
+
+```bash
+python3 .claude/skills/checking-q2-impact/scripts/main.py summary
+python3 .claude/skills/checking-q2-impact/scripts/main.py summary --since YYYY-MM-DD --json
+```
+
+`summary` is read-only and groups PRs by their `q2-impact:*` label.
+
+## Load references when needed
+
+- [references/verdicts.md](references/verdicts.md): before deciding, explaining, or approving a verdict; when a test passes or fails unexpectedly; and before resolving dedupe candidates.
+- [references/agent-step.md](references/agent-step.md): whenever areas remain `needs-check`, a row has no decisive smoke-test evidence, or an agent repro is needed.
+- [references/q2-map.md](references/q2-map.md): when locating q2 code, distinguishing native from hybrid formats, checking vendored coverage, or assessing re-vendor reachability.
+
+## Approval gates
+
+- Run `record --apply` only after the user has approved the exact dry run, including its labels and issue drafts.
+- File a q2 issue only when dedupe returned no candidates, or the user explicitly rejected every candidate and approved a new dry run using `--file-anyway`.
