@@ -19176,6 +19176,17 @@ try {
             }
           },
           {
+            name: "tabset-fragments",
+            tags: {
+              formats: [
+                "revealjs"
+              ]
+            },
+            schema: "boolean",
+            default: false,
+            description: "Step through the tabs of each tabset as fragments.\nUse the `.tabset-fragments` or `.no-tabset-fragments` class on a tabset to turn it on or off for that tabset.\nA tabset inside a tabset that does not step does not step either.\n"
+          },
+          {
             name: "scrollable",
             tags: {
               formats: [
@@ -24795,6 +24806,7 @@ try {
             short: "Footer to include on all slides",
             long: "Footer to include on all slides. Can also be set per-slide by\nincluding a div with class <code>.footer</code> on the slide."
           },
+          "Step through the tabs of each tabset as fragments. Use the\n<code>.tabset-fragments</code> or <code>.no-tabset-fragments</code>\nclass on a tabset to turn it on or off for that tabset. A tabset inside\na tabset that does not step does not step either.",
           {
             short: "Allow content that overflows slides vertically to scroll",
             long: "<code>true</code> to allow content that overflows slides vertically\nto scroll. This can also be set per-slide by including the\n<code>.scrollable</code> class on the slide title."
@@ -25984,12 +25996,12 @@ try {
           mermaid: "%%"
         },
         "handlers/mermaid/schema.yml": {
-          _internalId: 229192,
+          _internalId: 229358,
           type: "object",
           description: "be an object",
           properties: {
             "mermaid-format": {
-              _internalId: 229184,
+              _internalId: 229350,
               type: "enum",
               enum: [
                 "png",
@@ -26005,7 +26017,7 @@ try {
               exhaustiveCompletions: true
             },
             theme: {
-              _internalId: 229191,
+              _internalId: 229357,
               type: "anyOf",
               anyOf: [
                 {
