@@ -1,0 +1,16 @@
+---
+title: "Light and dark theme in one file"
+format:
+  revealjs:
+    theme:
+      light: default
+      dark: dark
+    embed-resources: true
+    respect-user-color-scheme: true
+---
+
+## First slide
+
+```python
+import os
+```

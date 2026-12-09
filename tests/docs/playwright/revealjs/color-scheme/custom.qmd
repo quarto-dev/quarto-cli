@@ -1,0 +1,10 @@
+---
+title: "Dark slot with a custom theme"
+format:
+  revealjs:
+    theme:
+      light: simple
+      dark: [dark, custom.scss]
+---
+
+## First slide

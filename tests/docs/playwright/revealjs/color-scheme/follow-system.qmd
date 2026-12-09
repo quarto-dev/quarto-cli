@@ -1,0 +1,24 @@
+---
+title: "Light and dark theme that follow the system"
+format:
+  revealjs:
+    theme:
+      light: default
+      dark: dark
+    respect-user-color-scheme: true
+    syntax-highlighting:
+      light: a11y
+      dark: dracula
+---
+
+## First slide
+
+```python
+import os
+```
+
+## Second slide
+
+[Light only]{.light-content} [Dark only]{.dark-content}
+
+## Third slide
