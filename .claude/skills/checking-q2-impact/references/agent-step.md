@@ -79,7 +79,7 @@ python3 .claude/skills/checking-q2-impact/scripts/main.py set-verdict \
   --evidence "<command and output or q2 file:line>"
 ```
 
-The first evidence line becomes the area's `agent:` reason. `--area` may be omitted only when exactly one area is `needs-check`; naming areas explicitly is safer. A repro for one change must not settle a different untested area. `set-verdict` changes only unresolved areas, so a `handled` native result cannot conceal a `pending-revendor` hybrid result. `record` still applies severity across the whole row.
+Evidence for a `gap` goes into a public q2 issue: write paths relative to the repo or the repro folder. `record` replaces any remaining home or temp folder with `<home>` or `<tmp>`, but it cannot recognize other machine-specific details. The first evidence line becomes the area's `agent:` reason. `--area` may be omitted only when exactly one area is `needs-check`; naming areas explicitly is safer. A repro for one change must not settle a different untested area. `set-verdict` changes only unresolved areas, so a `handled` native result cannot conceal a `pending-revendor` hybrid result. `record` still applies severity across the whole row.
 
 For PRs outside the budget, or investigations without decisive evidence, leave the area unresolved rather than inventing a result. Do not run `set-verdict` on such an area: a test failure counts as evidence only while its area is `needs-check`, so setting it to `unclear` discards an automatic `gap`.
 

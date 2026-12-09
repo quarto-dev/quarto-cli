@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import os
+import tempfile
 import unittest
+from pathlib import Path
 
 from record import plan_writes
 from report import Area, Row
@@ -68,6 +71,25 @@ class PlanWritesTests(unittest.TestCase):
         self.assertIsNotNone(issue.body)
         self.assertIn("quarto-dev/quarto-cli#15481", issue.body or "")
         self.assertTrue((issue.body or "").endswith("<!-- quarto-cli-pr: 15481 -->"))
+
+    def test_issue_body_hides_local_home_and_temp_paths(self) -> None:
+        home = str(Path.home())
+        temp = tempfile.gettempdir()
+        row = make_row(
+            "gap",
+            evidence=[
+                f"q2 render {temp}{os.sep}q2-impact-pr-1{os.sep}doc.qmd failed",
+                f"repro in {home.replace(os.sep, '/')}/scratch/doc.qmd",
+            ],
+        )
+        row.areas[0].reason = f"agent: compared {home}{os.sep}out.html"
+        issue = next(w for w in plan(row) if w.kind == "issue-create")
+        body = issue.body or ""
+        for local in {home, home.replace(os.sep, "/"), temp}:
+            self.assertNotIn(local, body)
+        self.assertIn("q2 render <tmp>/q2-impact-pr-1/doc.qmd failed", body)
+        self.assertIn("repro in <home>/scratch/doc.qmd", body)
+        self.assertIn("agent: compared <home>/out.html", body)
 
     def test_existing_gap_issue_is_linked_not_recreated(self) -> None:
         row = make_row("gap", existing=["quarto-dev/q2#1485"])

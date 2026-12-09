@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -37,6 +38,25 @@ class Candidate:
     state: str
 
 
+def _local_path_pattern(local: str) -> re.Pattern[str]:
+    parts = [re.escape(part) for part in re.split(r"[\\/]+", local.rstrip("\\/"))]
+    return re.compile(r"[\\/]+".join(parts) + r"((?:[\\/][^\s'\"`)]*)?)", re.IGNORECASE)
+
+
+def _hide_local_paths(text: str) -> str:
+    """Replace the temp and home folders with placeholders in public text.
+
+    Temp comes first because on Windows it sits inside home."""
+    for local, placeholder in (
+        (tempfile.gettempdir(), "<tmp>"),
+        (str(Path.home()), "<home>"),
+    ):
+        text = _local_path_pattern(local).sub(
+            lambda match: placeholder + match.group(1).replace("\\", "/"), text
+        )
+    return text
+
+
 def _issue_body(row: Row) -> str:
     evidence = row.evidence or row.reasons or ["Agent-confirmed q2 divergence."]
     lines = [
@@ -56,7 +76,7 @@ def _issue_body(row: Row) -> str:
         for area in row.areas
     )
     lines.extend(["", f"<!-- quarto-cli-pr: {row.number} -->"])
-    return "\n".join(lines)
+    return _hide_local_paths("\n".join(lines))
 
 
 def plan_writes(
