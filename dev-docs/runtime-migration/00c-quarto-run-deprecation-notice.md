@@ -434,12 +434,12 @@ git commit -m "Silence the Deno-to-Node script notice in the test runners"
 - Modify: `news/changelog-1.11.md`
 - Modify: `dev-docs/runtime-migration/README.md`
 
-- [ ] **Step 1: Open the PR as a draft and get its number**
+- [x] **Step 1: Open the PR as a draft and get its number**
 
 Run: `git push -u origin rt/00c-quarto-run-deprecation-notice && gh pr create --draft --fill && gh pr view --json number -q .number`
 Expected: the PR number (for example `15102`).
 
-- [ ] **Step 2: Add the changelog entry**
+- [x] **Step 2: Add the changelog entry**
 
 In `news/changelog-1.11.md`, under `## Commands`, after the `### \`check\`` entries, add:
 ```markdown
@@ -449,7 +449,7 @@ In `news/changelog-1.11.md`, under `## Commands`, after the `### \`check\`` entr
 ```
 (with the PR number from Step 1).
 
-- [ ] **Step 3: Put the documentation list in the PR description**
+- [x] **Step 3: Put the documentation list in the PR description**
 
 Add to the PR description (these are `quarto-dev/quarto-web` changes, tracked there, required before 1.11 ships):
 ```markdown
@@ -580,3 +580,9 @@ Corrected instructions (the plan text above stays unchanged; follow these where 
 - Follow-up from review: project `pre-render`/`post-render` scripts and `ipynb-filters` pass the script relative to `options.cwd` (`src/command/render/project.ts:995-999`, `src/core/jupyter/jupyter-filters.ts:64-66`), so the check resolved `pre.ts` against the CLI's working directory, and a render run from inside the resources directory hid the notice for the user's own hooks. The check now resolves the script against `options.cwd`. New smoke test "project scripts print it when quarto runs from Quarto's resources" renders the fixture project from `src/resources`. RED: `FAILED | 4 passed | 1 failed (1m2s)`, count `0` actual vs `1` expected. GREEN: `ok | 8 passed | 0 failed (42s)` with the unit test. Boundary unchanged (`src 87`, `tests 776`). The `deno.ts` comment now states the current rule instead of the future runtime switch.
 - Follow-up from review: in binary mode (`QUARTO_TEST_BIN`) that test started Quarto from the checkout's `src/resources`, outside the installed binary's share directory, so it could not catch the bug there. It now takes the directory from the launcher under test (`quarto --paths`, second line). With the `deno.ts` fix reverted: `FAILED | 4 passed | 1 failed (1m13s)`, count `0` vs `1`; restored: `ok | 8 passed | 0 failed (48s)` with the unit test. Dev mode only; binary mode not run here.
 - Follow-up from review: the `quarto run` smoke case now also asserts that stdout is only the script's output (`deno-notice pre-render`), so a notice moved onto stdout would fail it; callers such as `ipynb-filters` and `juice.ts` read the script's stdout. The behaviour was already right (by hand: the notice is on stderr, stdout holds only the script line), so this guard passes on the current code: `ok | 8 passed | 0 failed (1m1s)` with the unit test.
+
+### Task 4: Changelog, docs list, status
+
+- Step 2: added the changelog entry as a new `### \`quarto run\`` section under `## Commands` in `news/changelog-1.12.md`, after the `### \`quarto render\`` section and before `## Extensions`, linking PR 15490. The entry keeps the plan's substance (one-time warning for `quarto run`, project `pre-render`/`post-render` scripts and `ipynb-filters`; `Deno` API and `stdlib/*` changes; the migration page; `QUARTO_RUN_DENO_NOTICE=0`) and adds a clause that Quarto's own bundled scripts never show it, which matches the `isSubdir(resourcePath(), ...)` check in `src/core/run/deno.ts`.
+- Deviations: the changelog file is `news/changelog-1.12.md`, not `changelog-1.11.md` (the plan's file is stale); the entry says "starting with Quarto 1.13", matching `src/core/run/deno-notice.ts`, not 1.12; the PR number is 15490, not the example `15102`.
+- Skipped: Step 1, because the PR is already open; Step 3, because the documentation list is already in the PR description; Step 4's README edit, because the PR 00c row is already `in progress`.
