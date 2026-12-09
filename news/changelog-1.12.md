@@ -52,6 +52,7 @@ All changes included in 1.12:
   - Pandoc 3.13's automatic dark mode is not enabled.
 - ([#15373](https://github.com/quarto-dev/quarto-cli/pull/15373)): Fix name particles such as `de` or `van` missing from editor names in the `citation_editor` Google Scholar meta tags, and `undefined` shown for an editor without a given name.
 - ([#15430](https://github.com/quarto-dev/quarto-cli/issues/15430)): Fix `template-partials` with `title-metadata.html` failing to render when the title block is turned off with `title-block-style: none`.
+- ([#15384](https://github.com/quarto-dev/quarto-cli/pull/15384)): Fix extra space below the code of a code block with a `filename` inside a titled callout. (author: @mcanouil)
 
 ### `pdf`
 
