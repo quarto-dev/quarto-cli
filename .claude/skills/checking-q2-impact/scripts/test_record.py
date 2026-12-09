@@ -91,6 +91,35 @@ class PlanWritesTests(unittest.TestCase):
         self.assertIn("quarto-dev/quarto-cli#15481", issue.body or "")
         self.assertTrue((issue.body or "").endswith("<!-- quarto-cli-pr: 15481 -->"))
 
+    def test_prerequisite_issue_and_unclear_label(self) -> None:
+        row = make_row("unclear", prerequisite="citation elements")
+        writes = plan(row)
+        self.assertEqual(
+            [write.kind for write in writes], ["issue-create", "label-add"]
+        )
+        issue = writes[0]
+        self.assertEqual(
+            issue.title, "Prerequisite for Quarto 1 port: citation elements"
+        )
+        self.assertEqual(issue.labels, ["from-quarto-1"])
+        self.assertIn("quarto-dev/quarto-cli#15481", issue.body or "")
+        self.assertIn("## Evidence", issue.body or "")
+        self.assertIn("## Routing", issue.body or "")
+        self.assertTrue((issue.body or "").endswith("<!-- quarto-cli-pr: 15481 -->"))
+        self.assertEqual(writes[1].labels, ["q2-impact:unclear"])
+        self.assertEqual(row.action, "file-prerequisite")
+
+    def test_prerequisite_with_dedupe_candidate_is_linked(self) -> None:
+        row = make_row(
+            "unclear",
+            prerequisite="citation elements",
+            existing=["quarto-dev/q2#1485"],
+        )
+        writes = plan(row)
+        self.assertEqual([write.kind for write in writes], ["label-add"])
+        self.assertEqual(writes[0].labels, ["q2-impact:unclear"])
+        self.assertEqual(row.action, "link-existing")
+
     def test_issue_body_hides_local_home_and_temp_paths(self) -> None:
         home = str(Path.home())
         temp = tempfile.gettempdir()
@@ -120,6 +149,23 @@ class PlanWritesTests(unittest.TestCase):
             hide_local_paths(text, folders),
             "ran ./tmp/repro.qmd and /tmp-old/a.qmd; "
             "wrote [tmp]/x/out.html from [home]/repro.qmd",
+        )
+
+    def test_hide_local_paths_allows_period_at_path_boundary(self) -> None:
+        self.assertEqual(
+            hide_local_paths(
+                "Ran from /tmp/jane-doe.",
+                [("/tmp", "[tmp]"), ("/tmp/jane-doe", "[home]")],
+            ),
+            "Ran from [home].",
+        )
+        self.assertEqual(
+            hide_local_paths("/home/alice.", [("/home/alice", "[home]")]),
+            "[home].",
+        )
+        self.assertEqual(
+            hide_local_paths("/home/alice.backup", [("/home/alice", "[home]")]),
+            "/home/alice.backup",
         )
 
     def test_hide_local_paths_skips_filesystem_roots(self) -> None:

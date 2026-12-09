@@ -50,7 +50,7 @@ def _local_path_pattern(local: str) -> re.Pattern[str] | None:
         r"(?<![\w.~-])"
         + leading
         + r"[\\/]+".join(re.escape(part) for part in parts)
-        + r"(?![\w.~-])((?:[\\/][^\s'\"`)]*)?)",
+        + r"(?![\w~-]|\.(?=\S))((?:[\\/][^\s'\"`)]*)?)",
         re.IGNORECASE,
     )
 
@@ -95,6 +95,12 @@ def _issue_body(row: Row) -> str:
     return _hide_local_paths("\n".join(lines))
 
 
+def _needs_q2_issue(row: Row) -> bool:
+    return row.verdict == "gap" or (
+        row.verdict == "unclear" and row.prerequisite is not None
+    )
+
+
 def plan_writes(
     row: Row,
     *,
@@ -114,13 +120,15 @@ def plan_writes(
     ]
     own_issue = own_issue or row.q2_issue
     should_file = (
-        row.verdict == "gap"
+        _needs_q2_issue(row)
         and own_issue is None
         and (not row.existing or file_anyway)
     )
 
     if row.verdict == "gap":
         row.action = "file-q2-issue" if should_file else "link-existing"
+    elif row.verdict == "unclear" and row.prerequisite is not None:
+        row.action = "file-prerequisite" if should_file else "link-existing"
     elif row.verdict == "pending-revendor":
         row.action = "wait-revendor"
     elif row.verdict == "unclear":
@@ -139,7 +147,11 @@ def plan_writes(
             Write(
                 kind="issue-create",
                 repo=Q2_REPO,
-                title=f"Port from Quarto 1: {row.title}",
+                title=(
+                    f"Prerequisite for Quarto 1 port: {row.prerequisite}"
+                    if row.verdict == "unclear"
+                    else f"Port from Quarto 1: {row.title}"
+                ),
                 body=_issue_body(row),
                 labels=[q2_gap_label] if q2_label_exists else [],
             )
@@ -382,7 +394,7 @@ def _record(args: Any) -> int:
         available = {item["name"] for item in _all_labels(CLI_REPO)}
         q2_labels = (
             {item["name"] for item in _all_labels(Q2_REPO)}
-            if any(row.verdict == "gap" for row in report.rows.values())
+            if any(_needs_q2_issue(row) for row in report.rows.values())
             else set()
         )
         q2_label_exists = q2_gap_label in q2_labels
@@ -392,7 +404,7 @@ def _record(args: Any) -> int:
         for row in report.rows.values():
             own_issue: str | None = None
             candidates: list[Candidate] = []
-            if row.verdict == "gap":
+            if _needs_q2_issue(row):
                 own_issue, candidates = deduper.run(row)
             final_label = f"q2-impact:{row.verdict}"
             missing = [final_label] if final_label not in available else []
