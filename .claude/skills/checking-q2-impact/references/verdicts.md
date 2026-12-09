@@ -32,7 +32,7 @@ The agent step is different: it renders its own minimal repro with both Quarto 1
 - `hybrid` covers every other format.
 - `all` covers every format.
 
-Only failures in formats covered by a `needs-check` area count as new evidence. A failure covered only by a `pending-revendor` area is expected until re-vendor and is recorded as such. A q2 failure in an unrelated area is not evidence that the source PR caused a gap.
+Only failures in formats covered by a `needs-check` area count as new evidence. A failure in a hybrid format covered by a `pending-revendor` area is expected until re-vendor and is recorded as such, even when a broader `needs-check` area also covers that format. Native formats never fall under this rule: q2 renders them itself. A q2 failure in an unrelated area is not evidence that the source PR caused a gap.
 
 ### Distinguish render failures from assertions
 

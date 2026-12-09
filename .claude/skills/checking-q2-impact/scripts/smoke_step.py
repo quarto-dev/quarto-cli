@@ -75,9 +75,15 @@ def smoke_verdict(row: Row) -> tuple[str, list[str], list[str]]:
             continue
 
         for failure in doc.failures:
+            # Stale vendored code explains a hybrid-format failure even when a
+            # broader needs-check area also covers that format. q2 renders the
+            # native formats itself, so vendored code never explains those.
+            if failure.format not in _NATIVE_FORMATS and any(
+                _covers(area, failure.format) for area in pending
+            ):
+                add_reason(f"expected until re-vendor: {failure.format}")
+                continue
             if not any(_covers(area, failure.format) for area in needs_check):
-                if any(_covers(area, failure.format) for area in pending):
-                    add_reason(f"expected until re-vendor: {failure.format}")
                 continue
 
             prefix = f"{doc.file} {failure.format}"

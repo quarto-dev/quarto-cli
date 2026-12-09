@@ -63,6 +63,24 @@ class TestStepTests(unittest.TestCase):
         self.assertIn("expected until re-vendor: typst", reasons)
         self.assertEqual(evidence, [])
 
+    def test_pending_revendor_failure_is_ignored_beside_an_all_formats_area(
+        self,
+    ) -> None:
+        result = parsed_fixture(
+            "call-test-assertions.txt", "callout-numeric-prefix-crossref.qmd"
+        )
+        row = row_with(
+            result,
+            [
+                area("all"),
+                area("hybrid", "pending-revendor", "vendored"),
+            ],
+        )
+        verdict, reasons, evidence = smoke_verdict(row)
+        self.assertEqual(verdict, "needs-check")
+        self.assertIn("expected until re-vendor: typst", reasons)
+        self.assertEqual(evidence, [])
+
     def test_positive_added_native_failure_is_gap(self) -> None:
         row = row_with(parsed_fixture("call-test-14755.txt", "14755.qmd"), [area("native")])
         verdict, reasons, evidence = smoke_verdict(row)
