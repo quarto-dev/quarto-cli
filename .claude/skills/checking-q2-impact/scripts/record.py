@@ -1,0 +1,427 @@
+"""Plan and optionally apply q2 impact labels and q2 issue writes."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from dedupe import dedupe_queries, search_snapshot
+from gh import GhError, gh_json, gh_text
+from report import Report, Row, read_report, write_report
+from verdict import combine, resolve_areas
+
+CLI_REPO = "quarto-dev/quarto-cli"
+Q2_REPO = "quarto-dev/q2"
+
+
+@dataclass
+class Write:
+    kind: str
+    repo: str
+    target: int | None = None
+    body: str | None = None
+    title: str | None = None
+    labels: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Candidate:
+    ref: str
+    title: str
+    state: str
+
+
+def _issue_body(row: Row) -> str:
+    evidence = row.evidence or row.reasons or ["Agent-confirmed q2 divergence."]
+    lines = [
+        "## Source",
+        "",
+        f"{CLI_REPO}#{row.number}: {row.title}",
+        "",
+        "## Evidence",
+        "",
+        *(f"- {item}" for item in evidence),
+        "",
+        "## Routing",
+        "",
+    ]
+    lines.extend(
+        f"- {area.area} ({area.q2}; {area.formats}): {area.reason}"
+        for area in row.areas
+    )
+    lines.extend(["", f"<!-- quarto-cli-pr: {row.number} -->"])
+    return "\n".join(lines)
+
+
+def plan_writes(
+    row: Row,
+    *,
+    q2_gap_label: str,
+    q2_label_exists: bool,
+    missing_labels: list[str],
+    file_anyway: bool = False,
+    own_issue: str | None = None,
+) -> list[Write]:
+    """Build an ordered, idempotent write plan for one report row."""
+    if row.verdict is None:
+        raise ValueError(f"PR {row.number} has no verdict")
+
+    writes = [
+        Write(kind="label-create", repo=CLI_REPO, labels=[label])
+        for label in missing_labels
+    ]
+    own_issue = own_issue or row.q2_issue
+    should_file = (
+        row.verdict == "gap"
+        and own_issue is None
+        and (not row.existing or file_anyway)
+    )
+
+    if row.verdict == "gap":
+        row.action = "file-q2-issue" if should_file else "link-existing"
+    elif row.verdict == "pending-revendor":
+        row.action = "wait-revendor"
+    elif row.verdict == "unclear":
+        row.action = "agent"
+    else:
+        row.action = "none"
+
+    if should_file:
+        if not q2_label_exists:
+            print(
+                f"warning: q2 label {q2_gap_label!r} does not exist; "
+                "the issue will be created without it",
+                file=sys.stderr,
+            )
+        writes.append(
+            Write(
+                kind="issue-create",
+                repo=Q2_REPO,
+                title=f"Port from Quarto 1: {row.title}",
+                body=_issue_body(row),
+                labels=[q2_gap_label] if q2_label_exists else [],
+            )
+        )
+
+    final_label = f"q2-impact:{row.verdict}"
+    writes.append(
+        Write(
+            kind="label-add",
+            repo=CLI_REPO,
+            target=row.number,
+            labels=[final_label],
+        )
+    )
+    writes.extend(
+        Write(
+            kind="label-remove",
+            repo=CLI_REPO,
+            target=row.number,
+            labels=[label],
+        )
+        for label in row.labels
+        if label.startswith("q2-impact:") and label != final_label
+    )
+    return writes
+
+
+class Deduper:
+    def __init__(self, report: Report, q2_checkout: str | None) -> None:
+        self.q2_ref = report.q2_ref
+        self.q2_checkout = q2_checkout
+        self.report = report
+        self.snapshot: str | None = None
+
+    def _issues(self, row: Row) -> tuple[dict[int, Candidate], str | None]:
+        found: dict[int, Candidate] = {}
+        own_issue: str | None = None
+        marker = f"<!-- quarto-cli-pr: {row.number} -->"
+        for query in dedupe_queries(row):
+            hits = gh_json(
+                [
+                    "search",
+                    "issues",
+                    "--repo",
+                    Q2_REPO,
+                    query,
+                    "--json",
+                    "number,url",
+                ]
+            )
+            for hit in hits:
+                number = hit["number"]
+                if number in found:
+                    continue
+                detail = gh_json(
+                    [
+                        "issue",
+                        "view",
+                        str(number),
+                        "--repo",
+                        Q2_REPO,
+                        "--json",
+                        "title,state,body",
+                    ]
+                )
+                ref = f"{Q2_REPO}#{number}"
+                found[number] = Candidate(ref, detail["title"], detail["state"])
+                if marker in (detail.get("body") or ""):
+                    own_issue = ref
+        return found, own_issue
+
+    def _snapshot_text(self) -> str:
+        if self.snapshot is None:
+            self.snapshot = gh_text(
+                [
+                    "api",
+                    "-H",
+                    "Accept: application/vnd.github.raw+json",
+                    f"repos/{Q2_REPO}/contents/.braid/snapshot.jsonl?ref={self.q2_ref}",
+                ]
+            )
+        return self.snapshot
+
+    def _strands(self, row: Row) -> list[Candidate]:
+        queries = dedupe_queries(row)
+        if self.q2_checkout:
+            self.report.strand_source = "braid"
+            found: dict[str, Candidate] = {}
+            for query in queries:
+                result = subprocess.run(
+                    ["braid", "search", query, "--json"],
+                    cwd=self.q2_checkout,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    encoding="utf-8",
+                    check=False,
+                )
+                if result.returncode != 0:
+                    raise RuntimeError(result.stderr.strip() or "braid search failed")
+                for item in json.loads(result.stdout):
+                    found[item["id"]] = Candidate(
+                        f"strand:{item['id']}", item["title"], item["status"]
+                    )
+            return list(found.values())
+
+        self.report.strand_source = "snapshot"
+        text = self._snapshot_text()
+        ids = set(search_snapshot(text, queries))
+        candidates = []
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            if item["id"] in ids:
+                candidates.append(
+                    Candidate(
+                        f"strand:{item['id']}", item["title"], item["status"]
+                    )
+                )
+        return candidates
+
+    def run(self, row: Row) -> tuple[str | None, list[Candidate]]:
+        existing = list(row.existing)
+        if row.q2_issue:
+            if row.q2_issue not in existing:
+                existing.insert(0, row.q2_issue)
+            row.existing = existing
+            return row.q2_issue, []
+
+        issues, own_issue = self._issues(row)
+        strands = self._strands(row)
+        candidates = [*issues.values(), *strands]
+        for candidate in candidates:
+            if candidate.ref not in existing:
+                existing.append(candidate.ref)
+        if own_issue and own_issue not in existing:
+            existing.insert(0, own_issue)
+        row.existing = existing
+        if own_issue:
+            row.q2_issue = own_issue
+        return own_issue, candidates
+
+
+def _all_labels(repo: str) -> list[dict[str, Any]]:
+    return gh_json(
+        ["label", "list", "--repo", repo, "--limit", "1000", "--json", "name"]
+    )
+
+
+def _draft_path(report_path: str, number: int) -> Path:
+    return Path(report_path).parent / "drafts" / f"q2-issue-{number}.md"
+
+
+def _write_draft(report_path: str, row: Row, writes: list[Write]) -> Path | None:
+    issue = next((write for write in writes if write.kind == "issue-create"), None)
+    if issue is None:
+        return None
+    path = _draft_path(report_path, row.number)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text((issue.body or "") + "\n", encoding="utf-8", newline="\n")
+    return path
+
+
+def _print_write(write: Write) -> None:
+    labels = ",".join(write.labels)
+    target = f" #{write.target}" if write.target is not None else ""
+    title = f" {write.title}" if write.title else ""
+    print(f"  {write.kind} {write.repo}{target} {labels}{title}".rstrip())
+
+
+def _execute(write: Write) -> None:
+    if write.kind == "label-create":
+        gh_text(["label", "create", write.labels[0], "--repo", write.repo])
+        return None
+    if write.kind == "issue-create":
+        raise RuntimeError("issue writes require a row-specific body file")
+    if write.kind in {"label-add", "label-remove"}:
+        flag = "--add-label" if write.kind == "label-add" else "--remove-label"
+        gh_text(
+            [
+                "pr",
+                "edit",
+                str(write.target),
+                "--repo",
+                write.repo,
+                flag,
+                write.labels[0],
+            ]
+        )
+        return None
+    raise ValueError(f"unknown write kind: {write.kind}")
+
+
+def _set_verdict(args: Any) -> int:
+    report = read_report(args.report)
+    try:
+        row = report.rows[str(args.pr)]
+        resolve_areas(row, args.status, args.area, args.evidence)
+        row.verdict, row.reasons = combine(row)
+    except (KeyError, ValueError) as error:
+        if isinstance(error, KeyError):
+            error = ValueError(f"PR {args.pr} is not in the report")
+        print(str(error), file=sys.stderr)
+        return 2
+    write_report(args.report, report)
+    print(args.report)
+    return 0
+
+
+def _record(args: Any) -> int:
+    report = read_report(args.report)
+    try:
+        for row in report.rows.values():
+            if not row.areas:
+                raise ValueError(f"PR {row.number} has no areas; run classify first")
+            if (
+                row.smoke_docs
+                and any(area.status == "needs-check" for area in row.areas)
+                and not row.tests
+            ):
+                raise ValueError(f"PR {row.number}: run test first")
+            row.verdict, row.reasons = combine(row)
+
+        with Path(__file__).with_name("config.json").open(encoding="utf-8") as stream:
+            q2_gap_label = json.load(stream)["q2GapLabel"]
+
+        checkout = args.q2_checkout or os.environ.get("Q2_CHECKOUT")
+        deduper = Deduper(report, checkout)
+        available = {item["name"] for item in _all_labels(CLI_REPO)}
+        q2_labels = (
+            {item["name"] for item in _all_labels(Q2_REPO)}
+            if any(row.verdict == "gap" for row in report.rows.values())
+            else set()
+        )
+        q2_label_exists = q2_gap_label in q2_labels
+        file_anyway = set(args.file_anyway)
+        planned: list[tuple[Row, list[Write], list[Candidate], Path | None]] = []
+
+        for row in report.rows.values():
+            own_issue: str | None = None
+            candidates: list[Candidate] = []
+            if row.verdict == "gap":
+                own_issue, candidates = deduper.run(row)
+            final_label = f"q2-impact:{row.verdict}"
+            missing = [final_label] if final_label not in available else []
+            available.add(final_label)
+            writes = plan_writes(
+                row,
+                q2_gap_label=q2_gap_label,
+                q2_label_exists=q2_label_exists,
+                missing_labels=missing,
+                file_anyway=row.number in file_anyway,
+                own_issue=own_issue,
+            )
+            draft = _write_draft(args.report, row, writes)
+            planned.append((row, writes, candidates, draft))
+    except (GhError, RuntimeError, ValueError) as error:
+        print(str(error), file=sys.stderr)
+        return 2 if isinstance(error, ValueError) else 1
+
+    write_report(args.report, report)
+    for row, writes, candidates, draft in planned:
+        print(f"PR #{row.number}: {row.verdict} ({row.action})")
+        for candidate in candidates:
+            print(f"  candidate: {candidate.ref} [{candidate.state}] {candidate.title}")
+        for candidate_ref in row.existing:
+            if candidate_ref not in {candidate.ref for candidate in candidates}:
+                print(f"  candidate: {candidate_ref}")
+        for write in writes:
+            _print_write(write)
+        if draft:
+            print(f"  draft: {draft}")
+
+    if not args.apply:
+        return 0
+
+    try:
+        for row, writes, _, draft in planned:
+            for write in writes:
+                if write.kind == "issue-create":
+                    if draft is None:
+                        raise RuntimeError("q2 issue draft is missing")
+                    command = [
+                        "issue",
+                        "create",
+                        "--repo",
+                        write.repo,
+                        "--title",
+                        write.title or "",
+                        "--body-file",
+                        str(draft),
+                    ]
+                    for label in write.labels:
+                        command.extend(["--label", label])
+                    output = gh_text(command).strip()
+                    match = re.search(r"/issues/(\d+)", output)
+                    row.q2_issue = (
+                        f"{Q2_REPO}#{match.group(1)}" if match else output
+                    )
+                    write_report(args.report, report)
+                    continue
+
+                _execute(write)
+                if write.kind == "label-add":
+                    if write.labels[0] not in row.labels:
+                        row.labels.append(write.labels[0])
+                elif write.kind == "label-remove":
+                    row.labels = [
+                        label for label in row.labels if label != write.labels[0]
+                    ]
+            write_report(args.report, report)
+    except (GhError, RuntimeError, ValueError) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    return 0
+
+
+def cli(args: Any) -> int:
+    if args.command == "set-verdict":
+        return _set_verdict(args)
+    return _record(args)
