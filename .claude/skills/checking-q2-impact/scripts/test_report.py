@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+import unittest
+
+from report import Area, DocResult, Report, Row
+
+
+def make_report() -> Report:
+    area = Area(
+        area="callouts",
+        paths=["src/resources/filters/customnodes/callout.lua"],
+        q2="vendored",
+        formats="all",
+        status="needs-check",
+        reason="registry note requires review",
+        asset="pandoc-filters",
+        asset_ref="v1.11.6",
+        id="callouts-2",
+        notes="callout.lua is carried without patches",
+        last_reviewed="2026-12-08",
+    )
+    row = Row(
+        number=15481,
+        title="Fix callout rendering",
+        state="MERGED",
+        merged_at="2026-12-08T12:34:56Z",
+        merged_by="maintainer",
+        merge_commit="0123456789abcdef",
+        head_sha="abcdef0123456789",
+        head_repo="quarto-dev/quarto-cli",
+        labels=[],
+        files=area.paths,
+        file_status={area.paths[0]: "modified"},
+        linked_issues=[],
+        ci_green=True,
+        areas=[area],
+        tests=[
+            DocResult(
+                file="tests/docs/smoke-all/example.qmd",
+                status="passed-or-skipped",
+                failures=[],
+            )
+        ],
+        prerequisite="per-assertion test output",
+    )
+    return Report(
+        version=1,
+        created="2026-12-09T00:00:00Z",
+        q2_version="2.0.51-nightly.20261209",
+        q2_ref="888a7eab1",
+        q2_bin=None,
+        strand_source=None,
+        rows={str(row.number): row},
+    )
+
+
+class ReportTests(unittest.TestCase):
+    def test_round_trip_preserves_new_fields(self) -> None:
+        report = make_report()
+
+        loaded = Report.from_dict(report.to_dict())
+
+        self.assertEqual(loaded.to_dict(), report.to_dict())
+        row = loaded.rows["15481"]
+        self.assertEqual(row.prerequisite, "per-assertion test output")
+        self.assertEqual(row.areas[0].id, "callouts-2")
+        self.assertEqual(row.areas[0].notes, "callout.lua is carried without patches")
+        self.assertEqual(row.areas[0].last_reviewed, "2026-12-08")
+        self.assertEqual(row.tests[0].status, "passed-or-skipped")
+
+    def test_old_report_loads_with_defaults(self) -> None:
+        data = make_report().to_dict()
+        row_data = data["rows"]["15481"]
+        area_data = row_data["areas"][0]
+        for name in ("id", "notes", "last_reviewed"):
+            del area_data[name]
+        del row_data["prerequisite"]
+        doc_data = row_data["tests"][0]
+        del doc_data["status"]
+        doc_data["passed"] = True
+
+        loaded = Report.from_dict(data)
+
+        row = loaded.rows["15481"]
+        self.assertIsNone(row.prerequisite)
+        self.assertEqual(row.areas[0].id, "callouts")
+        self.assertIsNone(row.areas[0].notes)
+        self.assertIsNone(row.areas[0].last_reviewed)
+        self.assertEqual(row.tests[0].status, "passed")
+
+
+if __name__ == "__main__":
+    unittest.main()

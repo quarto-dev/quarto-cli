@@ -28,6 +28,13 @@ class Area:
     reason: str
     asset: str | None = None
     asset_ref: str | None = None
+    id: str = ""
+    notes: str | None = None
+    last_reviewed: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.id:
+            self.id = self.area
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -43,6 +50,9 @@ class Area:
             reason=data["reason"],
             asset=data.get("asset"),
             asset_ref=data.get("asset_ref"),
+            id=data.get("id", data["area"]),
+            notes=data.get("notes"),
+            last_reviewed=data.get("last_reviewed"),
         )
 
 
@@ -69,7 +79,7 @@ class TestFailure:
 @dataclass
 class DocResult:
     file: str
-    passed: bool
+    status: str
     failures: list[TestFailure]
 
     def to_dict(self) -> dict[str, Any]:
@@ -77,9 +87,12 @@ class DocResult:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> DocResult:
+        status = data.get("status")
+        if status is None:
+            status = "passed" if data["passed"] else "failed"
         return cls(
             file=data["file"],
-            passed=data["passed"],
+            status=status,
             failures=[TestFailure.from_dict(item) for item in data["failures"]],
         )
 
@@ -109,6 +122,7 @@ class Row:
     action: str | None = None
     existing: list[str] = field(default_factory=list)
     q2_issue: str | None = None
+    prerequisite: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -139,6 +153,7 @@ class Row:
             action=data.get("action"),
             existing=list(data.get("existing", [])),
             q2_issue=data.get("q2_issue"),
+            prerequisite=data.get("prerequisite"),
         )
 
 

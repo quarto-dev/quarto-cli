@@ -65,7 +65,7 @@ class CombineTests(unittest.TestCase):
             [area("render", "needs-check"), area("filter", "pending-revendor")],
             files=["tests/docs/smoke-all/example.qmd"],
             file_status={"tests/docs/smoke-all/example.qmd": "added"},
-            tests=[DocResult("tests/docs/smoke-all/example.qmd", False, [failure])],
+            tests=[DocResult("tests/docs/smoke-all/example.qmd", "failed", [failure])],
         )
         self.assertEqual(combine(row)[0], "gap")
 

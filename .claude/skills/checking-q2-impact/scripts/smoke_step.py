@@ -68,7 +68,7 @@ def smoke_verdict(row: Row) -> tuple[str, list[str], list[str]]:
         add_reason("Quarto 1 CI not green")
 
     for doc in row.tests:
-        if doc.passed:
+        if doc.status == "passed":
             if needs_check:
                 has_unclear = True
                 add_reason("passed; per-assertion output unavailable")

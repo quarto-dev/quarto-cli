@@ -167,7 +167,7 @@ class SelectTests(unittest.TestCase):
         row.tests = [
             DocResult(
                 file="tests/docs/smoke-all/example.qmd",
-                passed=False,
+                status="failed",
                 failures=[
                     TestFailure(
                         format="typst",

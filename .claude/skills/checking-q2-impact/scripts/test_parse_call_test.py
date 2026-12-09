@@ -19,7 +19,7 @@ class ParseCallTestTests(unittest.TestCase):
         )
         self.assertEqual(len(results), 1)
         result = results[0]
-        self.assertFalse(result.passed)
+        self.assertEqual(result.status, "failed")
         self.assertEqual(len(result.failures), 4)
         by_format = {failure.format: failure for failure in result.failures}
         self.assertEqual(set(by_format), {"html", "latex", "docx", "typst"})
@@ -36,7 +36,7 @@ class ParseCallTestTests(unittest.TestCase):
         )
         results = parse_call_test(output, ["unsupported.qmd"])
         self.assertEqual(len(results), 1)
-        self.assertFalse(results[0].passed)
+        self.assertEqual(results[0].status, "failed")
         self.assertEqual(len(results[0].failures), 1)
         failure = results[0].failures[0]
         self.assertEqual(failure.format, "latex")
@@ -52,7 +52,7 @@ class ParseCallTestTests(unittest.TestCase):
         ]
         results = parse_call_test(fixture("call-test-assertions.txt"), files)
         self.assertEqual([result.file for result in results], files)
-        self.assertTrue(all(not result.passed for result in results))
+        self.assertTrue(all(result.status == "failed" for result in results))
         numeric = results[0]
         self.assertEqual(len(numeric.failures), 1)
         failure = numeric.failures[0]
@@ -67,9 +67,9 @@ class ParseCallTestTests(unittest.TestCase):
         results = parse_call_test(
             fixture("call-test-pass-setup.txt"), ["pass.qmd", "skip.qmd"]
         )
-        self.assertTrue(results[0].passed)
+        self.assertEqual(results[0].status, "passed")
         self.assertEqual(results[0].failures, [])
-        self.assertFalse(results[1].passed)
+        self.assertEqual(results[1].status, "failed")
         self.assertEqual(len(results[1].failures), 1)
         failure = results[1].failures[0]
         self.assertEqual(failure.format, "N/A")
@@ -90,7 +90,7 @@ class ParseCallTestTests(unittest.TestCase):
         path = "tests/docs/smoke-all/2026/12/07/callout-typeless.qmd"
         result = parse_call_test(fixture("call-test-render-error.txt"), [path])
         self.assertEqual(result[0].file, path)
-        self.assertFalse(result[0].passed)
+        self.assertEqual(result[0].status, "failed")
 
 
 if __name__ == "__main__":

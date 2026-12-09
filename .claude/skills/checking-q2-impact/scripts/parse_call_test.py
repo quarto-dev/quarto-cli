@@ -37,7 +37,7 @@ def parse_call_test(stdout: str, files: list[str]) -> list[DocResult]:
                 continue
             current = failed.get(path)
             if current is None:
-                current = DocResult(file=path, passed=False, failures=[])
+                current = DocResult(file=path, status="failed", failures=[])
                 failed[path] = current
             current_failure = None
             continue
@@ -64,4 +64,7 @@ def parse_call_test(stdout: str, files: list[str]) -> list[DocResult]:
             if line[:1].isspace() or "traceback" in stripped.lower():
                 current_failure.message += "\n" + stripped
 
-    return [failed.get(path, DocResult(file=path, passed=True, failures=[])) for path in files]
+    return [
+        failed.get(path, DocResult(file=path, status="passed", failures=[]))
+        for path in files
+    ]
