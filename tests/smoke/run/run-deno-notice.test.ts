@@ -68,11 +68,15 @@ unitTest(
 unitTest(
   "run-deno-notice - project scripts print it when quarto runs from Quarto's resources",
   async () => {
-    // project scripts are passed relative to the project directory
+    // project scripts are passed relative to the project directory;
+    // `quarto --paths` prints the bin and share (resources) directories
+    const paths = await quarto(["--paths"], "1");
+    assert(paths.success, paths.output);
+    const sharePath = paths.output.split(/\r?\n/).filter((l) => l)[1];
     const { success, output, count } = await quarto(
       ["render", resolve(projectDir)],
       "1",
-      resolve(join("..", "src", "resources")),
+      sharePath,
     );
     assert(success, output);
     assertEquals(count, 1, output);
