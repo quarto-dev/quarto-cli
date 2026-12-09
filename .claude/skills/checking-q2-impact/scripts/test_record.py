@@ -5,8 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from record import hide_local_paths, plan_writes, require_steps
-from report import Area, Row
+from record import hide_local_paths, is_own_issue, plan_writes, require_steps
+from report import Area, DocResult, Row, TestFailure
+from verdict import combine, resolve_areas
 
 
 def make_row(verdict: str, **changes: object) -> Row:
@@ -108,6 +109,44 @@ class PlanWritesTests(unittest.TestCase):
         self.assertTrue((issue.body or "").endswith("<!-- quarto-cli-pr: 15481 -->"))
         self.assertEqual(writes[1].labels, ["q2-impact:unclear"])
         self.assertEqual(row.action, "file-prerequisite")
+
+    def test_gap_issue_body_carries_agent_evidence_only(self) -> None:
+        failure = TestFailure(
+            format="html",
+            kind="render",
+            stage="render",
+            message="Error: unrelated Lua filter error",
+        )
+        row = make_row(
+            "needs-check",
+            evidence=[],
+            tests=[DocResult("callout-typeless.qmd", "failed", [failure])],
+        )
+        resolve_areas(row, "gap", None, ["Typst callout title differs from Quarto 1"])
+        row.verdict, row.reasons = combine(row)
+        body = plan(row)[0].body or ""
+        self.assertIn("Typst callout title differs from Quarto 1", body)
+        self.assertNotIn("unrelated Lua filter error", body)
+
+    def test_prerequisite_title_hides_local_paths(self) -> None:
+        home = str(Path.home())
+        row = make_row("unclear", prerequisite=f"filter lookup from {home}/repro")
+        self.assertEqual(
+            plan(row)[0].title,
+            "Prerequisite for Quarto 1 port: filter lookup from [home]/repro",
+        )
+
+    def test_own_issue_needs_marker_and_matching_title(self) -> None:
+        marker = "body\n<!-- quarto-cli-pr: 15481 -->"
+        gap = make_row("gap")
+        prerequisite = make_row("unclear", prerequisite="citation elements")
+        port_title = "Port from Quarto 1: Fix typeless Lua callouts"
+        prereq_title = "Prerequisite for Quarto 1 port: citation elements"
+        self.assertTrue(is_own_issue(gap, port_title, marker))
+        self.assertFalse(is_own_issue(gap, prereq_title, marker))
+        self.assertTrue(is_own_issue(prerequisite, prereq_title, marker))
+        self.assertFalse(is_own_issue(prerequisite, port_title, marker))
+        self.assertFalse(is_own_issue(gap, port_title, "no marker"))
 
     def test_prerequisite_with_dedupe_candidate_is_linked(self) -> None:
         row = make_row(

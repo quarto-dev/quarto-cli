@@ -40,7 +40,7 @@ def _first_detail(f: TestFailure) -> str:
 
 def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
     reasons = list(row.reasons)
-    evidence = list(row.evidence)
+    evidence: list[str] = []
 
     def add_reason(reason: str) -> None:
         if reason not in reasons:
@@ -51,8 +51,12 @@ def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
     for doc in row.tests:
         if doc.status == "passed":
             add_reason("passed; per-assertion output unavailable")
-        elif doc.status in {"skipped", "passed-or-skipped", "unreported"}:
-            add_reason(f"{doc.file}: q2 ran no assertions on it")
+        elif doc.status == "skipped":
+            add_reason(f"{doc.file}: q2 skipped it")
+        elif doc.status == "passed-or-skipped":
+            add_reason(f"{doc.file}: q2 passed or skipped it; text output does not say which")
+        elif doc.status == "unreported":
+            add_reason(f"{doc.file}: q2 reported no result for it")
 
         for failure in doc.failures:
             if (

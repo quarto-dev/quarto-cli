@@ -119,6 +119,7 @@ class Row:
     verdict: str | None = None
     reasons: list[str] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)
+    test_evidence: list[str] = field(default_factory=list)
     action: str | None = None
     existing: list[str] = field(default_factory=list)
     q2_issue: str | None = None
@@ -150,6 +151,7 @@ class Row:
             verdict=data.get("verdict"),
             reasons=list(data.get("reasons", [])),
             evidence=list(data.get("evidence", [])),
+            test_evidence=list(data.get("test_evidence", [])),
             action=data.get("action"),
             existing=list(data.get("existing", [])),
             q2_issue=data.get("q2_issue"),

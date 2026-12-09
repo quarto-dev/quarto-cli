@@ -5,11 +5,14 @@ from __future__ import annotations
 from report import SEVERITY, Row
 from smoke_step import smoke_evidence
 
+# Area statuses the agent sets or still has to set; a bare --area name is
+# ambiguous when it matches more than one of these.
+_AGENT_STATUSES = {"needs-check", "gap", "handled", "unclear"}
+
 
 def combine(row: Row) -> tuple[str, list[str]]:
     """Fold area statuses, attaching smoke results as evidence only."""
-    reasons, evidence = smoke_evidence(row)
-    row.evidence = evidence
+    reasons, row.test_evidence = smoke_evidence(row)
     statuses: list[str] = []
 
     for area in row.areas:
@@ -56,7 +59,12 @@ def resolve_areas(
         for requested in areas:
             matches = [area for area in needs_check if area.id == requested]
             if not matches:
-                matches = [area for area in needs_check if area.area == requested]
+                matches = [
+                    area for area in row.areas
+                    if area.area == requested and area.status in _AGENT_STATUSES
+                ]
+                if len(matches) == 1 and matches[0].status != "needs-check":
+                    matches = []
             if len(matches) > 1:
                 details = "; ".join(
                     f"{area.id}: {', '.join(area.paths)}" for area in matches

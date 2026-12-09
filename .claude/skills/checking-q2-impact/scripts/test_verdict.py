@@ -79,7 +79,7 @@ class CombineTests(unittest.TestCase):
         verdict, _ = combine(row)
         self.assertEqual(verdict, "unclear")
         self.assertEqual(
-            row.evidence,
+            row.test_evidence,
             [
                 "tests/docs/smoke-all/example.qmd html [ensureHtmlElements] "
                 "positive: Expected selector to match: .callout"
@@ -99,12 +99,24 @@ class CombineTests(unittest.TestCase):
         )
         verdict, _ = combine(row)
         self.assertEqual(verdict, "unclear")
-        self.assertEqual(len(row.evidence), 4)
+        self.assertEqual(len(row.test_evidence), 4)
         self.assertEqual(
-            [item.split()[1] for item in row.evidence],
+            [item.split()[1] for item in row.test_evidence],
             ["html", "latex", "docx", "typst"],
         )
-        self.assertTrue(all("[render] render error:" in item for item in row.evidence))
+        self.assertTrue(all("[render] render error:" in item for item in row.test_evidence))
+
+    def test_rerun_drops_test_evidence_from_earlier_results(self) -> None:
+        fixture = Path(__file__).parent / "fixtures" / "call-test-render-error.txt"
+        failed = parse_call_test(
+            fixture.read_text(encoding="utf-8"), ["callout-typeless.qmd"]
+        )[0]
+        row = make_row([area("render", "needs-check")], tests=[failed])
+        combine(row)
+        row.tests = [DocResult("callout-typeless.qmd", "passed", [])]
+        combine(row)
+        self.assertFalse(any("render error" in item for item in row.evidence))
+        self.assertFalse(any("render error" in item for item in row.test_evidence))
 
     def test_all_not_applicable(self) -> None:
         row = make_row([area("docs", "not-applicable"), area("ci", "not-applicable")])
@@ -188,6 +200,18 @@ class ResolveAreasTests(unittest.TestCase):
             [item.status for item in row.areas], ["needs-check", "needs-check"]
         )
         self.assertEqual(row.evidence, [])
+
+    def test_bare_name_is_ambiguous_after_one_match_was_resolved(self) -> None:
+        row = make_row(
+            [
+                area("unmapped", "needs-check", area_id="unmapped-1", paths=["a.txt"]),
+                area("unmapped", "needs-check", area_id="unmapped-2", paths=["b.txt"]),
+            ]
+        )
+        resolve_areas(row, "handled", ["unmapped-2"], ["Checked b.txt"])
+        with self.assertRaises(ValueError):
+            resolve_areas(row, "handled", ["unmapped"], ["Checked b.txt again"])
+        self.assertEqual(row.areas[0].status, "needs-check")
 
     def test_area_id_selects_only_that_unmapped_area(self) -> None:
         row = make_row(

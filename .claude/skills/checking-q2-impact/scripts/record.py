@@ -101,6 +101,19 @@ def _needs_q2_issue(row: Row) -> bool:
     )
 
 
+def _issue_prefix(row: Row) -> str:
+    if row.verdict == "unclear" and row.prerequisite is not None:
+        return "Prerequisite for Quarto 1 port: "
+    return "Port from Quarto 1: "
+
+
+def is_own_issue(row: Row, title: str, body: str) -> bool:
+    """An issue this skill filed for the row's planned kind: gap and
+    prerequisite issues carry the same PR marker, so the title tells them apart."""
+    marker = f"<!-- quarto-cli-pr: {row.number} -->"
+    return marker in body and title.startswith(_issue_prefix(row))
+
+
 def plan_writes(
     row: Row,
     *,
@@ -147,10 +160,9 @@ def plan_writes(
             Write(
                 kind="issue-create",
                 repo=Q2_REPO,
-                title=(
-                    f"Prerequisite for Quarto 1 port: {row.prerequisite}"
-                    if row.verdict == "unclear"
-                    else f"Port from Quarto 1: {row.title}"
+                title=_hide_local_paths(
+                    _issue_prefix(row)
+                    + (row.prerequisite if row.verdict == "unclear" else row.title)
                 ),
                 body=_issue_body(row),
                 labels=[q2_gap_label] if q2_label_exists else [],
@@ -189,7 +201,6 @@ class Deduper:
     def _issues(self, row: Row) -> tuple[dict[int, Candidate], str | None]:
         found: dict[int, Candidate] = {}
         own_issue: str | None = None
-        marker = f"<!-- quarto-cli-pr: {row.number} -->"
         for query in dedupe_queries(row):
             hits = gh_json(
                 [
@@ -219,7 +230,7 @@ class Deduper:
                 )
                 ref = f"{Q2_REPO}#{number}"
                 found[number] = Candidate(ref, detail["title"], detail["state"])
-                if marker in (detail.get("body") or ""):
+                if is_own_issue(row, detail["title"], detail.get("body") or ""):
                     own_issue = ref
         return found, own_issue
 

@@ -87,6 +87,15 @@ class ReportTests(unittest.TestCase):
         self.assertIsNone(row.areas[0].notes)
         self.assertIsNone(row.areas[0].last_reviewed)
         self.assertEqual(row.tests[0].status, "passed")
+        self.assertEqual(row.test_evidence, [])
+
+    def test_old_failed_doc_loads_as_failed(self) -> None:
+        data = make_report().to_dict()
+        doc_data = data["rows"]["15481"]["tests"][0]
+        del doc_data["status"]
+        doc_data["passed"] = False
+        loaded = Report.from_dict(data)
+        self.assertEqual(loaded.rows["15481"].tests[0].status, "failed")
 
 
 if __name__ == "__main__":

@@ -152,11 +152,18 @@ class TestStepTests(unittest.TestCase):
         self.assertEqual(evidence, [])
 
     def test_docs_without_assertions_get_a_reason(self) -> None:
-        for status in ["skipped", "passed-or-skipped", "unreported"]:
+        expected = {
+            "skipped": "doc.qmd: q2 skipped it",
+            "passed-or-skipped": (
+                "doc.qmd: q2 passed or skipped it; text output does not say which"
+            ),
+            "unreported": "doc.qmd: q2 reported no result for it",
+        }
+        for status, reason in expected.items():
             with self.subTest(status=status):
                 result = DocResult("doc.qmd", status, [])
                 reasons, _ = smoke_evidence(row_with(result, [area("all")]))
-                self.assertIn("doc.qmd: q2 ran no assertions on it", reasons)
+                self.assertIn(reason, reasons)
 
     def test_agent_queue_prioritizes_failures_then_oldest_rows(self) -> None:
         positive = DocResult(
