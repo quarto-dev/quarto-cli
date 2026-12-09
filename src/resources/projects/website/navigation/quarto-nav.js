@@ -61,25 +61,37 @@ window.document.addEventListener("DOMContentLoaded", function () {
   // The button keeps keyboard focus while the user scrolls, so it is never
   // hidden or concealed while it is the active element.
   const hasFocus = () => document.activeElement === btn;
+  // A state change that arrived while the button had focus, applied on blur.
+  let deferredState = null;
   // Not displayed at all: only at the top of the page, where there is nothing
   // to go back to.
   const hideBackToTop = () => {
-    if (hasFocus()) return;
+    if (hasFocus()) {
+      deferredState = hideBackToTop;
+      return;
+    }
+    deferredState = null;
     btn.classList.remove("quarto-back-to-top-concealed");
     btn.style.display = "none";
   };
   // Invisible and not clickable, but still rendered: a hidden element cannot
   // take focus, so Tab would skip it. It is revealed when it gets focus.
   const concealBackToTop = () => {
-    if (hasFocus()) return;
+    if (hasFocus()) {
+      deferredState = concealBackToTop;
+      return;
+    }
+    deferredState = null;
     btn.style.display = "inline-block";
     btn.classList.add("quarto-back-to-top-concealed");
   };
   const showBackToTop = () => {
+    deferredState = null;
     btn.style.display = "inline-block";
     btn.classList.remove("quarto-back-to-top-concealed");
   };
   if (btn) {
+    btn.addEventListener("blur", () => deferredState?.());
     btn.addEventListener("click", function () {
       window.scrollTo(0, 0);
       // Move focus to the top of the document, so that the next Tab lands on

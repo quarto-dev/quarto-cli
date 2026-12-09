@@ -152,3 +152,18 @@ test("the focused control has no axe violations", async ({
   });
   expect(violations).toEqual([]);
 });
+
+test("scrolling to the top while the control has focus hides it on blur", async ({
+  page,
+  browserName,
+}) => {
+  const backToTop = await open(page);
+  await scrollDown(page);
+  expect(await tabUntilFocused(page, browserName, backToTop)).toBe(true);
+
+  await scrollToAndSettle(page, 0);
+  await expect(backToTop).not.toHaveCSS("display", "none");
+
+  await backToTop.blur();
+  await expect(backToTop).toHaveCSS("display", "none");
+});
