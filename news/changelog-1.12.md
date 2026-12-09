@@ -113,7 +113,7 @@ All changes included in 1.12:
 
 ### `quarto run`
 
-- ([#15490](https://github.com/quarto-dev/quarto-cli/pull/15490)): `quarto run`, project `pre-render`/`post-render` scripts and `ipynb-filters` now print a one-time warning when they run a TypeScript or JavaScript script on Deno: starting with Quarto 1.13 these scripts run on Node, and scripts that use the `Deno` API or `stdlib/*` imports may need changes (see <https://quarto.org/docs/projects/scripts-deno-to-node.html>). Quarto's own bundled scripts never show it. Set `QUARTO_RUN_DENO_NOTICE=0` to hide the warning.
+- ([#15490](https://github.com/quarto-dev/quarto-cli/pull/15490)): `quarto run`, project `pre-render`/`post-render` scripts and `ipynb-filters` now print a one-time warning when they run a TypeScript or JavaScript script on Deno: starting with Quarto 1.13 these scripts run on Node by default, and scripts that use the `Deno` API or `stdlib/*` imports may need changes (see <https://quarto.org/docs/projects/scripts-deno-to-node.html>). Quarto's own bundled scripts never show it. Set `QUARTO_RUN_DENO_NOTICE=0` to hide the warning.
 
 ## Extensions
 

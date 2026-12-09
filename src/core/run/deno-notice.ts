@@ -26,7 +26,7 @@ export function denoRunNoticeEnabled(value: string | undefined): boolean {
 
 export function denoRunNoticeLines(script: string): string[] {
   return [
-    `Script '${script}' runs on Deno. Starting with Quarto 1.13, TypeScript and JavaScript scripts run on Node instead.`,
+    `Script '${script}' runs on Deno. Starting with Quarto 1.13, TypeScript and JavaScript scripts run on Node by default.`,
     `Scripts that use the Deno API (Deno.*) or 'stdlib/*' imports may need changes; see ${kRunDenoMigrationUrl}`,
     `Set ${kRunDenoNoticeEnv}=0 to hide this notice.`,
   ];

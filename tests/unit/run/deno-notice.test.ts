@@ -36,7 +36,7 @@ unitTest(
     assertEquals(lines.length, 3);
     assertEquals(
       lines[0],
-      "Script 'pre.ts' runs on Deno. Starting with Quarto 1.13, TypeScript and JavaScript scripts run on Node instead.",
+      "Script 'pre.ts' runs on Deno. Starting with Quarto 1.13, TypeScript and JavaScript scripts run on Node by default.",
     );
     assertStringIncludes(lines[1], kRunDenoMigrationUrl);
     assertEquals(lines[2], `Set ${kRunDenoNoticeEnv}=0 to hide this notice.`);
