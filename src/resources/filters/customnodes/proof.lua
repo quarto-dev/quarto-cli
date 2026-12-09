@@ -127,7 +127,7 @@ end, function(proof_tbl)
     local preamble = pandoc.List()
     local env = proof.env
 
-    local has_ref = refType(proof_tbl.identifier) ~= nil
+    local has_ref = is_numbered_proof(proof_tbl.identifier)
     if has_ref then
       env = "ref" .. env
     end
@@ -209,7 +209,7 @@ end, function(proof_tbl)
     local span_title = pandoc.Emph(pandoc.Str(envTitle(proof.env, proof.title)))
     local entry = crossref.index.entries[proof_tbl.identifier]
     local type = refType(proof_tbl.identifier)
-    if type then
+    if proof_tbl.identifier and proof_tbl.identifier ~= "" then
       el.identifier = proof_tbl.identifier
     end
     if entry then

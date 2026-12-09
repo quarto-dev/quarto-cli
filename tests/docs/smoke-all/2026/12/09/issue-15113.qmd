@@ -1,0 +1,37 @@
+---
+title: "Proof, remark and solution with a non-crossref id (#15113)"
+keep-tex: true
+keep-typ: true
+_quarto:
+  tests:
+    html:
+      ensureFileRegexMatches:
+        - ['id="my-proof"', 'id="myremark"', 'id="my-sol"', 'Remark 1']
+        - []
+    typst:
+      ensureTypstFileRegexMatches:
+        - ['<my-proof>', '<myremark>', '<my-sol>', 'number: ""']
+        - []
+    pdf:
+      ensureLatexFileRegexMatches:
+        - ['\\begin\{proof\}', '\\begin\{refremark\}']
+        - ['refproof', '\\label\{my-proof\}']
+---
+
+::: {#my-proof .proof}
+Unnumbered proof.
+:::
+
+::: {#myremark .remark}
+Unnumbered remark.
+:::
+
+::: {#my-sol .solution}
+Unnumbered solution.
+:::
+
+::: {#rem-one .remark}
+Numbered remark.
+:::
+
+See @rem-one.
