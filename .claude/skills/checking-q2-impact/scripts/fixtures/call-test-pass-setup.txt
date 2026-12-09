@@ -1,0 +1,7 @@
+Running tests for 2 file(s)...
+
+FAIL: skip.qmd
+  N/A [setup]: parsing test spec for format 'html'
+
+Results: 1 passed, 1 failed, 0 skipped
+Error: 1 test(s) failed

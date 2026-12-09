@@ -1,0 +1,187 @@
+"""Nightly q2 acquisition and repository document helpers."""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import os
+import platform
+import shutil
+import stat
+import subprocess
+import tarfile
+import tempfile
+import zipfile
+from pathlib import Path, PurePosixPath
+
+from gh import GhError, gh_json, gh_text
+
+
+class DocUnavailable(RuntimeError):
+    """A document or one of its sibling fixtures is absent at the merge commit."""
+
+
+def default_cache_dir() -> Path:
+    configured = os.environ.get("Q2_IMPACT_CACHE")
+    if configured:
+        return Path(configured)
+    if platform.system() == "Windows":
+        base = os.environ.get("LOCALAPPDATA")
+        return Path(base) / "q2-impact" if base else Path.home() / "AppData" / "Local" / "q2-impact"
+    base = os.environ.get("XDG_CACHE_HOME")
+    return Path(base) / "q2-impact" if base else Path.home() / ".cache" / "q2-impact"
+
+
+def _asset(version: str) -> tuple[str, str]:
+    systems = {"Windows": "windows", "Linux": "linux", "Darwin": "darwin"}
+    architectures = {
+        "amd64": "amd64",
+        "x86_64": "amd64",
+        "arm64": "arm64",
+        "aarch64": "arm64",
+    }
+    system = systems.get(platform.system())
+    architecture = architectures.get(platform.machine().lower())
+    if system is None or architecture is None:
+        raise RuntimeError(
+            f"unsupported q2 nightly platform: {platform.system()} {platform.machine()}"
+        )
+    extension = "zip" if system == "windows" else "tar.gz"
+    return f"q2-{version}-{system}_{architecture}.{extension}", system
+
+
+def _verify_version(binary: Path, version: str) -> None:
+    result = subprocess.run(
+        [str(binary), "--version"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        encoding="utf-8",
+        check=False,
+    )
+    actual = result.stdout.strip() or result.stderr.strip()
+    if result.returncode != 0 or version not in actual:
+        raise RuntimeError(
+            f"q2 binary reports {actual!r}, not requested version {version}; "
+            "rerun select to use the current nightly"
+        )
+
+
+def ensure_nightly(version: str, cache_dir: str) -> str:
+    """Download, checksum, cache, and verify the requested q2 nightly binary."""
+    base = Path(cache_dir) if cache_dir else default_cache_dir()
+    version_dir = base / version
+    binary_name = "q2.exe" if platform.system() == "Windows" else "q2"
+    binary = version_dir / binary_name
+    if binary.exists():
+        _verify_version(binary, version)
+        return str(binary)
+
+    asset, system = _asset(version)
+    version_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="download-", dir=version_dir) as temporary:
+        temp = Path(temporary)
+        try:
+            gh_text(
+                [
+                    "release",
+                    "download",
+                    "nightly",
+                    "--repo",
+                    "quarto-dev/q2",
+                    "--pattern",
+                    asset,
+                    "--pattern",
+                    asset + ".sha256",
+                    "--dir",
+                    str(temp),
+                ]
+            )
+        except GhError as error:
+            raise RuntimeError(
+                f"unable to download q2 {version}; rerun select to use the current nightly"
+            ) from error
+
+        archive_path = temp / asset
+        checksum_path = temp / (asset + ".sha256")
+        expected = checksum_path.read_text(encoding="utf-8").split()[0]
+        digest = hashlib.sha256()
+        with archive_path.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != expected:
+            raise RuntimeError(f"checksum mismatch for {asset}")
+
+        extracted = temp / "extracted"
+        extracted.mkdir()
+        if system == "windows":
+            with zipfile.ZipFile(archive_path) as archive:
+                archive.extractall(extracted)
+        else:
+            with tarfile.open(archive_path) as archive:
+                archive.extractall(extracted, filter="data")
+
+        candidates = [path for path in extracted.rglob(binary_name) if path.is_file()]
+        if not candidates:
+            raise RuntimeError(f"{asset} does not contain {binary_name}")
+        shutil.copy2(candidates[0], binary)
+
+    if system != "windows":
+        binary.chmod(binary.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    _verify_version(binary, version)
+    return str(binary)
+
+
+def run_call_test(q2_bin: str, cwd: str, files: list[str]) -> str:
+    result = subprocess.run(
+        [q2_bin, "call", "test", "--color", "never", *files],
+        cwd=cwd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        check=False,
+    )
+    if result.returncode not in {0, 1}:
+        raise RuntimeError(f"q2 call test exited with status {result.returncode}:\n{result.stdout}")
+    return result.stdout.replace("\r\n", "\n")
+
+
+def _is_missing(error: GhError) -> bool:
+    return "HTTP 404" in error.stderr or "Not Found" in error.stderr
+
+
+def _fetch_directory(repo: str, sha: str, directory: str, into: str) -> None:
+    endpoint = f"repos/{repo}/contents/{directory}?ref={sha}"
+    try:
+        items = gh_json(["api", endpoint])
+    except GhError as error:
+        if _is_missing(error):
+            raise DocUnavailable(directory) from error
+        raise
+    if not isinstance(items, list):
+        raise RuntimeError(f"expected a directory listing for {directory}")
+
+    for item in items:
+        item_path = PurePosixPath(item["path"])
+        if item_path.is_absolute() or ".." in item_path.parts:
+            raise RuntimeError(f"unsafe repository path: {item_path}")
+        if item["type"] == "dir":
+            _fetch_directory(repo, sha, str(item_path), into)
+            continue
+        if item["type"] != "file":
+            continue
+        try:
+            data = gh_json(["api", f"repos/{repo}/contents/{item_path}?ref={sha}"])
+        except GhError as error:
+            if _is_missing(error):
+                raise DocUnavailable(str(item_path)) from error
+            raise
+        if data.get("encoding") != "base64" or "content" not in data:
+            raise RuntimeError(f"file content unavailable for {item_path}")
+        destination = Path(into).joinpath(*item_path.parts)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(base64.b64decode(data["content"]))
+
+
+def fetch_doc_dir(repo: str, sha: str, doc_path: str, into: str) -> None:
+    directory = str(PurePosixPath(doc_path).parent)
+    _fetch_directory(repo, sha, directory, into)

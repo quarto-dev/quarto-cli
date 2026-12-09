@@ -1,0 +1,22 @@
+Running tests for 1 file(s)...
+
+FAIL: callout-typeless.qmd
+  html [render]: Error: Lua filter error: runtime error: <dir>\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')
+stack traceback:
+	<dir>\callout-typeless.lua:2: in function 'Pandoc'
+
+  latex [render]: Error: Lua filter error: runtime error: <dir>\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')
+stack traceback:
+	<dir>\callout-typeless.lua:2: in function 'Pandoc'
+
+  docx [render]: Error: Lua filter error: runtime error: <dir>\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')
+stack traceback:
+	<dir>\callout-typeless.lua:2: in function 'Pandoc'
+
+  typst [render]: Error: Lua filter error: runtime error: <dir>\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')
+stack traceback:
+	<dir>\callout-typeless.lua:2: in function 'Pandoc'
+
+
+Results: 0 passed, 1 failed, 0 skipped
+Error: 1 test(s) failed
