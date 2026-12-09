@@ -13,6 +13,7 @@ import tarfile
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
+from typing import Any, Callable
 
 from gh import GhError, gh_json, gh_text
 
@@ -149,7 +150,7 @@ def _is_missing(error: GhError) -> bool:
     return "HTTP 404" in error.stderr or "Not Found" in error.stderr
 
 
-def _fetch_directory(repo: str, sha: str, directory: str, into: str) -> None:
+def _list_directory(repo: str, sha: str, directory: str) -> list[dict[str, Any]]:
     endpoint = f"repos/{repo}/contents/{directory}?ref={sha}"
     try:
         items = gh_json(["api", endpoint])
@@ -159,8 +160,11 @@ def _fetch_directory(repo: str, sha: str, directory: str, into: str) -> None:
         raise
     if not isinstance(items, list):
         raise RuntimeError(f"expected a directory listing for {directory}")
+    return items
 
-    for item in items:
+
+def _fetch_directory(repo: str, sha: str, directory: str, into: str) -> None:
+    for item in _list_directory(repo, sha, directory):
         item_path = PurePosixPath(item["path"])
         if item_path.is_absolute() or ".." in item_path.parts:
             raise RuntimeError(f"unsafe repository path: {item_path}")
@@ -182,6 +186,30 @@ def _fetch_directory(repo: str, sha: str, directory: str, into: str) -> None:
         destination.write_bytes(base64.b64decode(data["content"]))
 
 
+_SMOKE_ROOT = PurePosixPath("tests/docs/smoke-all")
+_PROJECT_FILES = {"_quarto.yml", "_quarto.yaml"}
+
+
+def project_root(doc_path: str, has_project: Callable[[str], bool]) -> str:
+    """Nearest folder from the doc's up to (not including) smoke-all that holds
+    a Quarto project file; the doc's own folder when none does."""
+    directory = PurePosixPath(doc_path).parent
+    candidate = directory
+    while _SMOKE_ROOT in candidate.parents:
+        if has_project(str(candidate)):
+            return str(candidate)
+        candidate = candidate.parent
+    return str(directory)
+
+
 def fetch_doc_dir(repo: str, sha: str, doc_path: str, into: str) -> None:
-    directory = str(PurePosixPath(doc_path).parent)
-    _fetch_directory(repo, sha, directory, into)
+    """Fetch the doc's folder, or its enclosing project so the doc renders with
+    the parent _quarto.yml and resources it relies on."""
+
+    def has_project(directory: str) -> bool:
+        return any(
+            item["type"] == "file" and item["name"] in _PROJECT_FILES
+            for item in _list_directory(repo, sha, directory)
+        )
+
+    _fetch_directory(repo, sha, project_root(doc_path, has_project), into)
