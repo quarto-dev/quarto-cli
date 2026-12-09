@@ -7,6 +7,7 @@ from typing import Any
 
 from gh import gh_json
 from report import SEVERITY
+from select_prs import resolve_since
 
 REPO = "quarto-dev/quarto-cli"
 
@@ -25,6 +26,7 @@ def format_summary(by_verdict: dict[str, list[dict]]) -> str:
 
 
 def cli(args: Any) -> int:
+    since = resolve_since(args.since) if args.since else None
     by_verdict: dict[str, list[dict]] = {}
     for verdict in SEVERITY:
         rows = gh_json(
@@ -34,7 +36,7 @@ def cli(args: Any) -> int:
                 "--repo",
                 REPO,
                 "--state",
-                "all",
+                "merged",
                 "--label",
                 f"q2-impact:{verdict}",
                 "--limit",
@@ -43,12 +45,8 @@ def cli(args: Any) -> int:
                 "number,title,mergedAt",
             ]
         )
-        if args.since:
-            rows = [
-                row
-                for row in rows
-                if (row.get("mergedAt") or "")[:10] >= args.since
-            ]
+        if since:
+            rows = [row for row in rows if row["mergedAt"][:10] >= since]
         by_verdict[verdict] = rows
 
     if args.json:
