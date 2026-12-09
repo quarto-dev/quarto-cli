@@ -247,7 +247,7 @@ git commit -m "Add the notice that .ts/.js scripts will run on Node in Quarto 1.
 - Create: `tests/docs/project/prepost/deno-notice/_quarto.yml`, `index.qmd`, `pre.ts`, `post.ts`
 - Test: `tests/smoke/run/run-deno-notice.test.ts`
 
-- [ ] **Step 1: Create the fixture project**
+- [x] **Step 1: Create the fixture project**
 
 `tests/docs/project/prepost/deno-notice/_quarto.yml`:
 ```yaml
@@ -274,7 +274,7 @@ console.log("deno-notice pre-render");
 console.log("deno-notice post-render");
 ```
 
-- [ ] **Step 2: Write the failing smoke test**
+- [x] **Step 2: Write the failing smoke test**
 
 Create `tests/smoke/run/run-deno-notice.test.ts`:
 
@@ -350,12 +350,12 @@ unitTest("run-deno-notice - quarto run prints it", async () => {
 });
 ```
 
-- [ ] **Step 3: Run it and see it fail**
+- [x] **Step 3: Run it and see it fail**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/run/run-deno-notice.test.ts`
 Expected: the first and third tests FAIL with `Values are not equal` (`0` actual, `1` expected); the second passes.
 
-- [ ] **Step 4: Call the notice from the handler**
+- [x] **Step 4: Call the notice from the handler**
 
 In `src/core/run/deno.ts` add the import after line 15 (`import { quartoConfig } from "../quarto.ts";`):
 ```ts
@@ -377,12 +377,12 @@ with
     const denoDir = initDenoCache();
 ```
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/run/run-deno-notice.test.ts unit/run/deno-notice.test.ts`
 Expected: `6 passed`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/core/run/deno.ts tests/smoke/run/run-deno-notice.test.ts tests/docs/project/prepost/deno-notice
@@ -540,3 +540,15 @@ Corrected instructions (the plan text above stays unchanged; follow these where 
   The post-format test run exited 0 with `ok | 3 passed | 0 failed (196ms)`; `git diff --check` passed. The reuse search found no pre-existing definitions of the new module's exports.
 - Deviations: used the Windows PowerShell runner and `.exe` formatter as required; applied the step-0 corrections and ran the planned test again after formatting. No implementation changes beyond the planned code and its formatting.
 - Outstanding: none in Task 1. Tasks 2–4 remain unticked for later sessions; no maintainer-reserved step occurs in Task 1.
+
+### Task 2: Show it from the Deno run handler
+
+- Steps 1–3: created the four-file fixture project and `tests/smoke/run/run-deno-notice.test.ts` with the step-0 version correction, then ran the Windows PowerShell runner with the worktree's `package/dist/bin` first on `PATH`, `QUARTO_TESTS_NO_CONFIG=true`, and `--agent smoke/run/run-deno-notice.test.ts`.
+  The planned failing behaviour test exited 1: the pre/post-render and `quarto run` cases each reported `Values are not equal` with actual `0` and expected `1`, while the opt-out case passed; the tally was `FAILED | 1 passed | 2 failed (35s)`.
+- Steps 4–5: imported `showDenoRunNotice` in `src/core/run/deno.ts` and called it for non-`--dev` scripts before Deno cache initialization. The runner with `--agent smoke/run/run-deno-notice.test.ts unit/run/deno-notice.test.ts` exited 0 with `ok | 6 passed | 0 failed (23s)`.
+- Formatting: with the new TypeScript files marked intent-to-add, `git diff --shortstat` over the four changed code files printed `4 files changed, 77 insertions(+)` before formatting.
+  `package/dist/bin/tools/x86_64/deno.exe fmt src/core/run/deno.ts tests/smoke/run/run-deno-notice.test.ts tests/docs/project/prepost/deno-notice/pre.ts tests/docs/project/prepost/deno-notice/post.ts` printed `Checked 4 files`; the shortstat afterward was `4 files changed, 91 insertions(+)` because the formatter reflowed the new smoke test. No existing lines outside the planned handler change were reformatted.
+  The post-format test run exited 0 with `ok | 6 passed | 0 failed (47s)`; `git diff --check` passed.
+- Boundary check: `package/dist/bin/quarto.cmd run --dev tools/check-runtime-boundary.ts` exited 1 with `src 87 (baseline 85), tests 776 (baseline 775)`. The increases are caused by the prose `Deno.` in the notice strings, which stay verbatim by maintainer decision. Baseline acceptance is a maintainer step before merge; `--update-baseline` was not run.
+- Deviations: test file reflowed by deno fmt: wrapped calls, trailing commas.
+- Outstanding: none in Task 2. Tasks 3–4 remain unticked for later sessions; Task 4's maintainer-reserved PR and documentation steps remain untouched.

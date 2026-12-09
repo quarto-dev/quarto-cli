@@ -17,6 +17,7 @@ import { RunHandler, RunHandlerOptions } from "./types.ts";
 import { removeIfExists } from "../path.ts";
 import { copyTo } from "../copy.ts";
 import { quartoConfig } from "../quarto.ts";
+import { showDenoRunNotice } from "./deno-notice.ts";
 import { env } from "../../deno_ral/env.ts";
 
 export const denoRunHandler: RunHandler = {
@@ -29,6 +30,11 @@ export const denoRunHandler: RunHandler = {
     stdin?: string,
     options?: RunHandlerOptions,
   ) => {
+    // user scripts (not repository tooling run with --dev) move to Node in 1.13
+    if (!options?.dev) {
+      showDenoRunNotice(script);
+    }
+
     // add deno std library (one time initialize cache on demand)
     const denoDir = initDenoCache();
     options = {
