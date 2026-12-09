@@ -272,21 +272,19 @@ def cli(args: Any) -> int:
         if args.backlog:
             since = resolve_since(args.since or "v1.11.6")
             candidates = backlog_candidates(since)
-            eligible = [
+            unlabelled = [
                 candidate
                 for candidate in candidates
-                if candidate["number"] not in blocked
-                and (
-                    args.recheck
-                    or not is_final_labelled(_candidate_labels(candidate))
-                )
+                if args.recheck
+                or not is_final_labelled(_candidate_labels(candidate))
             ]
+            eligible = [c for c in unlabelled if c["number"] not in blocked]
             for issue in prerequisites:
                 for number in sorted(_marked_prs(issue)):
-                    if any(c["number"] == number for c in candidates):
+                    if any(c["number"] == number for c in unlabelled):
                         print(
                             f"skipped PR {number}: open prerequisite "
-                            f"quarto-dev/q2#{issue['number']}: {issue['title']}"
+                            f"quarto-dev/q2#{issue['number']}"
                         )
             selected = order_backlog(eligible)[: args.limit]
             numbers = [candidate["number"] for candidate in selected]
@@ -305,8 +303,7 @@ def cli(args: Any) -> int:
             if blocking_issue is not None:
                 print(
                     f"PR {args.pr} is blocked by open prerequisite "
-                    f"quarto-dev/q2#{blocking_issue['number']}: "
-                    f"{blocking_issue['title']}"
+                    f"quarto-dev/q2#{blocking_issue['number']}"
                 )
 
         for number in numbers:
