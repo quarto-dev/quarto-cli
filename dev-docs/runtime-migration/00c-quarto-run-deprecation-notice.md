@@ -459,7 +459,7 @@ Documentation (quarto-web):
 - `docs/advanced/environment-vars.qmd` (or the page listing Quarto's environment variables): `QUARTO_RUN_DENO_NOTICE`.
 ```
 
-- [ ] **Step 4: Set the PR 00c row to `in progress` and commit**
+- [x] **Step 4: Set the PR 00c row to `in progress` and commit**
 
 ```bash
 git add news/changelog-1.11.md dev-docs/runtime-migration/README.md
@@ -476,13 +476,13 @@ git push
 
 ## Review checklist
 
-- [ ] The notice is printed from `denoRunHandler.run` only, before the script starts, and never for `options.dev`.
-- [ ] Once per process: `makeDenoRunNotice` keeps the flag in its closure; `showDenoRunNotice` is the only process-wide instance.
-- [ ] Three `warning()` calls, each one line, none starting with `\n` (`llm-docs/error-messages.md`).
-- [ ] `0`/`false` disable it; nothing else does.
-- [ ] No `Deno.` in the new module, tests or fixtures (`getenv` from `src/core/env.ts`).
-- [ ] The URL is exactly `https://quarto.org/docs/projects/scripts-deno-to-node.html` in the code, the test, the changelog and the docs list.
-- [ ] The three test runners set `QUARTO_RUN_DENO_NOTICE=0`.
+- [x] The notice is printed from `denoRunHandler.run` only, before the script starts, and never for `options.dev`.
+- [x] Once per process: `makeDenoRunNotice` keeps the flag in its closure; `showDenoRunNotice` is the only process-wide instance.
+- [x] Three `warning()` calls, each one line, none starting with `\n` (`llm-docs/error-messages.md`).
+- [x] `0`/`false` disable it; nothing else does.
+- [x] No `Deno.` in the new module, tests or fixtures (`getenv` from `src/core/env.ts`).
+- [x] The URL is exactly `https://quarto.org/docs/projects/scripts-deno-to-node.html` in the code, the test, the changelog and the docs list.
+- [x] The three test runners set `QUARTO_RUN_DENO_NOTICE=0`.
 
 ## Risks and rollback
 
@@ -587,3 +587,13 @@ Corrected instructions (the plan text above stays unchanged; follow these where 
 - Deviations: the changelog file is `news/changelog-1.12.md`, not `changelog-1.11.md` (the plan's file is stale); the entry says "starting with Quarto 1.13", matching `src/core/run/deno-notice.ts`, not 1.12; the PR number is 15490, not the example `15102`.
 - Skipped: Step 1, because the PR is already open; Step 3, because the documentation list is already in the PR description; Step 4's README edit, because the PR 00c row is already `in progress`.
 - Follow-up from review: the notice and the changelog said scripts "run on Node instead" from 1.13, but plan 35 makes Node the default and keeps `QUARTO_RUN_RUNTIME=deno` / `script-runtime: deno` (Spec matrix row 4, no end date). Both now say "run on Node by default". RED: unit test with the new expected line `FAILED | 2 passed | 1 failed (191ms)` on the old text; GREEN: `ok | 8 passed | 0 failed (55s)` with `smoke/run/run-deno-notice.test.ts`. Boundary unchanged (`OK`).
+- Step 4: committed as `4ad4722f1`, ticked at wrap-up.
+
+### Wrap-up (coordinator, 2026-12-09, at `32a28734e`)
+
+- Branch: `daca18fe3` (step 0), one commit per plan commit step (`492abb19b`, `4a3232099`, `31c1880d0`, `4ad4722f1`), the fixture `.gitignore` decision (`f20ccef7a`, `92400a2ed`), review follow-ups (`9a1be4ef4`, `9eb5e23fc`, `52422ce21`, `a4c11e5d4`, `29baaf643`, `32a28734e`) and the baseline acceptance (`07d4ab5c5`). No commits on `upstream/main` since the branch point.
+- Reruns: `--agent unit/run/deno-notice.test.ts smoke/run/run-deno-notice.test.ts` gave `ok | 8 passed | 0 failed (1m8s)`, and the runner log has 0 `runs on Deno` lines. `quarto run --dev tools/check-runtime-boundary.ts` gave `OK: no count exceeds the baseline.` with `src 87 (baseline 87)` and `tests 776 (baseline 776)`. `smoke/project/project-prepost.test.ts`, `smoke/website/drafts.test.ts` and `smoke/search/check-search-index.test.ts` last ran locally at `9a1be4ef4` (`27 passed`). The `deno.ts` guard changed after that, and it runs for every project script, so the PR's CI runs are the check for these suites.
+- Review checklist: ticked. The `Deno.` item holds for calls only. Three prose strings stay, as decided after Task 1 (`deno-notice.ts:29-30`, `deno-notice.test.ts:39`). The guard in `deno.ts` also skips scripts under `resourcePath()`, a review decision beyond the first item.
+- Verification and the Interfaces text say `WARNING:`. Quarto's logger prints `WARN:` (`src/core/log.ts`), and the notice, changelog and PR description use `WARN:`.
+- The Context says PR 35 runs scripts "with Node's type stripping". PR 35 compiles each file with esbuild instead, because type stripping does not elide type-only imports (`35-user-scripts-compat.md`, "Verified facts"). Neither the code nor the PR description repeats the claim.
+- Findings for other plans, recorded in `OPEN-DECISIONS.md`: PR 25 (the counter counts `Deno.` inside strings) and PR 35 Task 4 Step 5 (what removing this notice involves).
