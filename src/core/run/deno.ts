@@ -10,7 +10,7 @@ import {
   isSubdir,
   readTextFileSync,
 } from "../../deno_ral/fs.ts";
-import { extname, join, normalize } from "../../deno_ral/path.ts";
+import { extname, join, normalize, resolve } from "../../deno_ral/path.ts";
 import { quartoCacheDir } from "../appdirs.ts";
 import { execProcess } from "../process.ts";
 import { architectureToolsPath, resourcePath } from "../resources.ts";
@@ -31,9 +31,13 @@ export const denoRunHandler: RunHandler = {
     stdin?: string,
     options?: RunHandlerOptions,
   ) => {
-    // user scripts move to Node in 1.13; repository tooling run with --dev and
-    // Quarto's own scripts (e.g. juice.ts) are not the user's to migrate
-    if (!options?.dev && !isSubdir(resourcePath(), script)) {
+    // the notice is for scripts users wrote: not repository tooling run with
+    // --dev, nor Quarto's own scripts (e.g. juice.ts). Callers may pass the
+    // script relative to options.cwd.
+    if (
+      !options?.dev &&
+      !isSubdir(resourcePath(), resolve(options?.cwd ?? "", script))
+    ) {
       showDenoRunNotice(script);
     }
 

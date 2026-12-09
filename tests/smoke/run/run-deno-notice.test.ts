@@ -8,7 +8,7 @@
  * Copyright (C) 2026 Posit Software, PBC
  */
 
-import { join } from "../../../src/deno_ral/path.ts";
+import { join, resolve } from "../../../src/deno_ral/path.ts";
 import { removeIfExists } from "../../../src/core/path.ts";
 import { execProcess } from "../../../src/core/process.ts";
 import { assert, assertEquals } from "../../asserts.ts";
@@ -19,11 +19,12 @@ import { unitTest } from "../../test.ts";
 const projectDir = docs("project/prepost/deno-notice");
 const kNoticeRe = /runs on Deno\. Starting with Quarto 1\.13/g;
 
-async function quarto(args: string[], notice: string) {
+async function quarto(args: string[], notice: string, cwd?: string) {
   const result = await execProcess(
     {
-      cmd: quartoDevBinCmd(),
+      cmd: resolve(quartoDevBinCmd()),
       args,
+      cwd,
       ...quartoSpawnEnvOptions({
         QUARTO_RUN_DENO_NOTICE: notice,
         QUARTO_LOG_LEVEL: "INFO",
@@ -59,6 +60,21 @@ unitTest(
     assert(success, output);
     assert(output.includes("deno-notice pre-render"), output);
     assert(output.includes("deno-notice post-render"), output);
+    assertEquals(count, 1, output);
+  },
+  { teardown: cleanup },
+);
+
+unitTest(
+  "run-deno-notice - project scripts print it when quarto runs from Quarto's resources",
+  async () => {
+    // project scripts are passed relative to the project directory
+    const { success, output, count } = await quarto(
+      ["render", resolve(projectDir)],
+      "1",
+      resolve(join("..", "src", "resources")),
+    );
+    assert(success, output);
     assertEquals(count, 1, output);
   },
   { teardown: cleanup },
