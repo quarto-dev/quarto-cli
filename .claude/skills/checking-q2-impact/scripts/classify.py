@@ -28,6 +28,8 @@ class Asset:
     id: str
     ref: str
     upstream_paths: list[str]
+    notes: str | None = None
+    last_reviewed: str | None = None
 
 
 def load_routing(path: str) -> list[Rule]:
@@ -53,7 +55,15 @@ def vendored_assets(toml_text: str) -> list[Asset]:
                 f"quarto-cli asset {item.get('id')!r} upstream.paths "
                 "must be a list of strings"
             )
-        assets.append(Asset(id=item["id"], ref=ref, upstream_paths=paths))
+        assets.append(
+            Asset(
+                id=item["id"],
+                ref=ref,
+                upstream_paths=paths,
+                notes=item.get("notes"),
+                last_reviewed=item.get("last_reviewed"),
+            )
+        )
     return assets
 
 
@@ -92,10 +102,15 @@ def _path_prefix(path: str, prefix: str) -> bool:
 
 
 def _covering_asset(path: str, assets: list[Asset]) -> Asset | None:
+    covering: Asset | None = None
+    longest_prefix = -1
     for asset in assets:
-        if any(_path_prefix(path, prefix) for prefix in asset.upstream_paths):
-            return asset
-    return None
+        for prefix in asset.upstream_paths:
+            prefix_length = len(prefix.rstrip("/"))
+            if prefix_length > longest_prefix and _path_prefix(path, prefix):
+                covering = asset
+                longest_prefix = prefix_length
+    return covering
 
 
 def classify_row(
@@ -124,6 +139,10 @@ def classify_row(
     for path in row.files:
         rule = match_rule(path, rules)
         if rule is None:
+            asset = _covering_asset(path, assets)
+            reason = f"no routing rule for {path}"
+            if asset is not None:
+                reason += f"; covered by {asset.id}@{asset.ref}"
             add(
                 Area(
                     area="unmapped",
@@ -131,7 +150,13 @@ def classify_row(
                     q2="rust",
                     formats="all",
                     status="needs-check",
-                    reason=f"no routing rule for {path}",
+                    reason=reason,
+                    asset=asset.id if asset is not None else None,
+                    asset_ref=asset.ref if asset is not None else None,
+                    notes=asset.notes if asset is not None else None,
+                    last_reviewed=(
+                        asset.last_reviewed if asset is not None else None
+                    ),
                 )
             )
             continue
@@ -182,14 +207,17 @@ def classify_row(
                     paths=[path],
                     q2="vendored",
                     formats=rule.formats,
-                    status="handled" if is_contained else "pending-revendor",
+                    status="needs-check" if is_contained else "pending-revendor",
                     reason=(
-                        f"in q2 since {asset.id}@{asset.ref}"
+                        f"merge in {asset.id}@{asset.ref}; registry note decides "
+                        f"(last_reviewed {asset.last_reviewed})"
                         if is_contained
                         else f"{asset.id} pinned at {asset.ref}"
                     ),
                     asset=asset.id,
                     asset_ref=asset.ref,
+                    notes=asset.notes,
+                    last_reviewed=asset.last_reviewed,
                 )
             )
 
@@ -205,7 +233,19 @@ def classify_row(
                 )
             )
 
-    return list(grouped.values())
+    areas = list(grouped.values())
+    name_counts = {
+        name: sum(area.area == name for area in areas)
+        for name in {area.area for area in areas}
+    }
+    name_indexes: dict[str, int] = {}
+    for area in areas:
+        if name_counts[area.area] == 1:
+            area.id = area.area
+        else:
+            name_indexes[area.area] = name_indexes.get(area.area, 0) + 1
+            area.id = f"{area.area}-{name_indexes[area.area]}"
+    return areas
 
 
 def smoke_docs(file_status: dict[str, str]) -> list[str]:

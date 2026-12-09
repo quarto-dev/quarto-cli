@@ -60,6 +60,8 @@ class ClassifyTests(unittest.TestCase):
         pandoc = next(asset for asset in self.assets if asset.id == "pandoc-filters")
         self.assertEqual(pandoc.ref, "v1.11.6")
         self.assertIn("src/resources/filters", pandoc.upstream_paths)
+        self.assertEqual(pandoc.last_reviewed, "2026-10-21")
+        self.assertIn("Ours vs. pinned", pandoc.notes)
         for asset_id in ("algolia-autocomplete", "videojs"):
             asset = next(asset for asset in self.assets if asset.id == asset_id)
             self.assertEqual(asset.upstream_paths, [])
@@ -79,6 +81,55 @@ upstream = { paths = "x" }
 """
         with self.assertRaises(ValueError):
             vendored_assets(invalid)
+
+    def test_most_specific_asset_covers_pagebreak(self) -> None:
+        path = "src/resources/filters/rmarkdown/pagebreak.lua"
+        areas = self.classify([path])
+        vendored = next(area for area in areas if area.q2 == "vendored")
+        self.assertEqual(vendored.asset, "quarto-builtin-extensions")
+        self.assertNotEqual(vendored.asset, "pandoc-filters")
+
+    def test_unmapped_path_carries_covering_asset_and_note(self) -> None:
+        path = "src/resources/projects/website/listing/quarto-listing.scss"
+        areas = self.classify([path])
+        self.assertEqual(len(areas), 1)
+        area = areas[0]
+        asset = next(
+            asset for asset in self.assets if asset.id == "bootstrap-quarto-layer"
+        )
+        self.assertEqual(area.area, "unmapped")
+        self.assertEqual(area.status, "needs-check")
+        self.assertEqual(area.asset, "bootstrap-quarto-layer")
+        self.assertEqual(area.asset_ref, "v1.11.6")
+        self.assertEqual(area.notes, asset.notes)
+        self.assertEqual(area.last_reviewed, "2026-10-21")
+        self.assertIn("bootstrap-quarto-layer", area.reason)
+
+    def test_contained_pin_needs_check_with_registry_note(self) -> None:
+        path = "src/resources/filters/customnodes/callout.lua"
+        areas = classify_row(
+            self.row_with([path]),
+            self.rules,
+            self.assets,
+            lambda ref, sha: True,
+        )
+        vendored = next(area for area in areas if area.q2 == "vendored")
+        asset = next(asset for asset in self.assets if asset.id == "pandoc-filters")
+        self.assertEqual(vendored.status, "needs-check")
+        self.assertEqual(
+            vendored.reason,
+            "merge in pandoc-filters@v1.11.6; registry note decides "
+            "(last_reviewed 2026-10-21)",
+        )
+        self.assertEqual(vendored.notes, asset.notes)
+        self.assertEqual(vendored.last_reviewed, "2026-10-21")
+
+    def test_unmapped_area_ids_are_unique_in_path_order(self) -> None:
+        paths = ["foo/bar.txt", "foo/baz.txt"]
+        areas = self.classify(paths)
+        self.assertEqual(len(areas), 2)
+        self.assertEqual([area.id for area in areas], ["unmapped-1", "unmapped-2"])
+        self.assertEqual([area.paths for area in areas], [[path] for path in paths])
 
     def test_callout_has_vendored_and_native_areas(self) -> None:
         path = "src/resources/filters/customnodes/callout.lua"
