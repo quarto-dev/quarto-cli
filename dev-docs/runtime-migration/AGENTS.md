@@ -15,8 +15,16 @@ After the last executor step, the coordinator's wrap-up session runs the plan's 
 A PR may be opened as a draft before the wrap-up, and stays a draft until the wrap-up has run; otherwise it is opened after the wrap-up.
 Opening the PR (`gh pr create`) and marking it ready (`gh pr ready`) are maintainer steps.
 
-At step 0 (coordinator, on the PR branch), set the PR's row in README "The sequence" to `in progress` and update `HANDOFF.md` if it names the PR as next.
+A PR branch does not edit status in `README.md` or `HANDOFF.md` (decided 2026-12-10: those edits conflicted on every rebase). Step 0 (coordinator, on the PR branch) changes neither file; the open PR is the record that a plan is in progress.
 When the PR merges, the coordinator follows [post-merge closeout](README.md#after-a-pr-merges) on a fresh docs branch.
 
 Record a finding that changes another plan (a new blocker, a command that no longer works, a defect in its steps) in `OPEN-DECISIONS.md` and name the affected plan.
 The affected plan's coordinator reads its rows at step 0 (README "How to execute a plan"). The executor follows the corrections where they override the plan. Leave the original instructions unchanged.
+
+Step 0 starts with `quarto run tools/plan-preflight.ts dev-docs/runtime-migration/NN-*.md` (README "How to execute a plan").
+
+## Proposed changes (2026-12-09, to confirm)
+
+The rules above stay in force until the maintainer confirms each of these.
+
+- Wrap-up evidence (proposed 2026-12-09, to confirm): the wrap-up may reuse executor logs taken at the same `HEAD` instead of re-running those commands. The limit of one plan task per session stays (confirmed 2026-12-10: it keeps each session inside the executor's context window).
