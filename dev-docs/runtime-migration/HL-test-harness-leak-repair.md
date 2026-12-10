@@ -71,7 +71,7 @@ No signature changes. Behaviour changes:
 
 - `unit/harness-leaks.test.ts` passes: 2 passed, 0 failed.
 - `rg -n 'sanitize(Resources|Ops|Exit)' tests/test.ts` shows the three `?? true` defaults (under Task 4 rule D: `exit` `?? true`, `resources` and `ops` as rule D states, with its `OPEN-DECISIONS.md` row).
-- Every `sanitize: { ...: false }` and every `sanitize*: false` in `tests/` has a comment naming the surviving resource, and a row in the Execution log.
+- Every sanitizer opt-out in `tests/` has a comment naming the surviving resource and a row in the Execution log. The existing `install.test.ts` opt-out follows the exception in Task 4.
 - The pull request's `test-smokes-parallel.yml` run is green on Linux and Windows; the macOS run of Task 4 is recorded.
 - Ratchet: no count rises (expected delta 0 in every scope).
 
@@ -110,7 +110,7 @@ unitTest("fixture clean, sanitizers requested", async () => {}, {
 unitTest("fixture clean, no sanitize option", async () => {});
 
 // Last in the file, so the interval cannot be attributed to another test.
-// A leaked timer fails both the resources and the ops sanitizer: opting out takes both.
+// Either sanitizer catches this timer leak, so the fixture opts out of both.
 // deno-lint-ignore require-await
 unitTest("fixture leaks a timer, opted out", async () => {
   setInterval(() => {}, 1000);
@@ -134,8 +134,9 @@ unitTest("fixture leaks a timer", async () => {
 /*
  * harness-leaks.test.ts
  *
- * Runs the two harness-leaks fixtures in a child test process: the harness
- * leaves nothing open, a leak fails a test, and `sanitize` opts out.
+ * Runs each fixture in a child process. Checks that clean tests pass,
+ * leaking a timer fails a test by default, and opting out of both timer
+ * checks lets that test pass.
  *
  * Copyright (C) 2026 Posit Software, PBC
  */
@@ -195,7 +196,7 @@ unitTest(
 - [ ] **Step 2: Run it and read the leak report**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh unit/harness-leaks.test.ts` (no `--agent`: the report is the evidence).
-Expected: both tests fail. The second fails with exit code 0 instead of 1 (default still off). The first prints the child's output, in which `fixture clean, sanitizers requested` fails with two leaks. Copy that report verbatim into the Execution log, then check it against this table:
+Expected: both harness tests fail. In the first, the child output shows two leaks from `fixture clean, sanitizers requested`. In the second, the leaky child fixture exits `0`, but the harness test expects `1` because it checks that sanitizers are on by default. Copy the leak report verbatim into the Execution log, then check it against this table:
 
 | Reported | Expected trace | Fix |
 |---|---|---|
@@ -205,7 +206,7 @@ Expected: both tests fail. The second fails with exit code 0 instead of 1 (defau
 Fallbacks, in this order:
 1. The child rejects `--trace-leaks`: remove that argument, rerun, and identify the file leak in Task 2 by applying step 2 alone and rerunning.
 2. `fixture clean, sanitizers requested` passes: the flags do not turn the sanitizers on. Run `deno test --help`, look for a sanitizer option, record it, and stop: write a row in `OPEN-DECISIONS.md` naming PR HL. Do not continue.
-3. The file leak is still reported after Task 2 step 2 (Task 2 step 3), or a file trace names a place other than the `LogFileHandler` constructor: fix the place the trace names if it is in `tests/test.ts`, `tests/quarto-cmd.ts` or `src/core/log.ts` and the fix is a close in an existing cleanup path; otherwise stop with an `OPEN-DECISIONS.md` row quoting the trace. Skip Task 2 step 2 if the inner handler is not the source.
+3. The file leak is still reported after Task 2 step 2 (Task 2 step 3), or a file trace names a place other than the `LogFileHandler` constructor: fix the place the trace names if it is in `tests/test.ts`, `tests/quarto-cmd.ts` or `src/core/log.ts` and the fix is a close in an existing cleanup path; otherwise stop with an `OPEN-DECISIONS.md` row quoting the leak report and any trace. Skip Task 2 step 2 if the inner handler is not the source.
 4. More than two leaks are reported: treat each extra one by rule 3.
 
 - [ ] **Step 3: Commit (red)**
@@ -253,7 +254,7 @@ git commit -m "tests: fixture proving the harness leaks a timer and a log file u
   }
 ```
 
-- [ ] **Step 3: Run** `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh unit/harness-leaks.test.ts`. Expected: the first test passes; the second still fails (exit code 0, expected 1). If the first still fails, the report names what is left: apply Task 1's fallback 3.
+- [ ] **Step 3: Run** `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh unit/harness-leaks.test.ts`. Expected: the first harness test passes. The second still fails: its child exits `0`, but the test expects `1`. If the first still fails, read the report and apply Task 1's fallback 3.
 - [ ] **Step 4: Check the callers** `./run-tests.sh --agent unit/harness-failure-reporting.test.ts smoke/logging/log-level-and-formats.test.ts` → same result as on `main` (record both). `cd src && ../package/dist/bin/tools/x86_64/deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts` → exit 0.
 - [ ] **Step 5: Format and commit** Run `package/dist/bin/tools/x86_64/deno fmt --check tests/test.ts src/core/log.ts` first; format a file only if it was clean on `main` (otherwise format nothing in it and say so in the log). Then `package/dist/bin/tools/x86_64/deno fmt tests/unit/harness-leaks.test.ts tests/unit/harness-leaks-clean-fixture.ts tests/unit/harness-leaks-leaky-fixture.ts`.
 
@@ -283,9 +284,9 @@ git commit -m "tests: clear the unitTest timeout timer; close LogFileHandler's i
   - A. Frame in the harness (`tests/test.ts`, `tests/quarto-cmd.ts`, `tests/utils.ts`, `tests/verify.ts`): fix it there; never opt out.
   - B. Frame in a test file, and the fix is closing or awaiting what the test itself opened (a `close()`, an awaited status, a `clearTimeout`): fix the test.
   - C. Anything else in at most 10 test files (a leak inside `src/` reached in-process, a third-party library, an OS-specific handle): add `sanitize: { resources: false }` or `{ ops: false }` (only the flag that fails; a leaked timer fails both, so it takes `{ resources: false, ops: false }`) with a comment stating the resource and why the test cannot close it, and a row in the Execution log. `sanitize: { exit: false }` needs the call site of the exit in its comment.
-  - D. One cluster from `src/` covering more than 10 test files: do not write per-file opt-outs. In `test()`, default `resources` and `ops` to `test.type !== "smoke"` instead of `true` (an explicit `sanitize` still wins, `exit` stays `true`), state the cluster in a comment there, and add an `OPEN-DECISIONS.md` row naming PRs HL, 23 and 31 with the cluster table: the row "PRs 15, 16, 23 and 31, sanitizer checks" expects three `?? true` defaults, and PR 23's `registerTest` has no test type to carry this default, so the row says what replaces that check. See "Decisions needed".
+  - D. If one `src/` leak cluster affects more than 10 test files, stop and ask the maintainer to make the choice in "Decisions needed". If the maintainer chooses rule D, do not add per-file opt-outs. In `test()`, default `resources` and `ops` to `test.type !== "smoke"` instead of `true` (an explicit `sanitize` still wins, `exit` stays `true`), state the cluster in a comment there, and add an `OPEN-DECISIONS.md` row naming PRs HL, 23 and 31 with the cluster table: the row "PRs 15, 16, 23 and 31, sanitizer checks" expects three `?? true` defaults, and PR 23's `registerTest` has no test type to carry this default, so the row says what replaces that check.
   - The two preview tests (`OPEN-DECISIONS.md`, row "PRs 15, 16, 23 and 31, sanitizer checks"): both close their WebSocket and await `stopPreview` in a `finally`. If either fails, name the resource that survives that cleanup in the log before choosing B or C.
-  - `install.test.ts`: its existing `resources: false` stays; add the reason comment if the run with the flag removed shows which resource it is, otherwise record "not re-measured".
+  - Keep the existing `resources: false` in `install.test.ts`. If a rerun without the flag identifies the resource, name it in a comment and log the result. If no rerun was made, record `not re-measured`. If the rerun did not identify the resource, record that result instead.
 - [ ] **Step 3: Run the touched files, format them, commit** `git add <each touched file> dev-docs/runtime-migration/HL-test-harness-leak-repair.md` and `git commit -m "tests: fix or opt out the tests that leak under sanitizers"`.
 - [ ] **Step 4 (maintainer): Push** `git push upstream rt/HL-test-harness-leak-repair`.
 - [ ] **Step 5 (maintainer): macOS run** On macOS, run Task 3 step 3's commands and paste the tally and any leak report into the PR.
@@ -308,7 +309,7 @@ git commit -m "tests: clear the unitTest timeout timer; close LogFileHandler's i
 - [ ] The timer is cleared in a `finally`, whatever `limit` is; the timeout message is unchanged.
 - [ ] `LogFileHandler.destroy()` destroys the inner handler first; nothing else in `src/core/log.ts` changed.
 - [ ] `false` still opts out for each of the three flags, through `mergeTestContexts` too.
-- [ ] Every opt-out names its resource in a comment and in the Execution log; none was added for a harness leak; rule D, if used, has its `OPEN-DECISIONS.md` row.
+- [ ] Every opt-out names its resource in a comment and in the Execution log, except as specified for `install.test.ts` in Task 4. No opt-out was added for a harness leak. Rule D, if used, has its `OPEN-DECISIONS.md` row.
 - [ ] The Execution log quotes the leak report of Task 1 step 2.
 - [ ] No new helper duplicates an existing one (`tests/utils.ts`, `tests/verify.ts`, `tests/unit/**/utils.ts`, `src/`); a helper needed by two new test files lives in one shared file.
 - [ ] No code outside `src/deno_ral/` reaches `Deno` indirectly (through `globalThis`, `self` or `window`, by destructuring, or through an alias such as `const d = Deno`) to stay out of the ratchet count; a needed `Deno.` access is written as such and the baseline increase is accepted.
@@ -323,6 +324,6 @@ git commit -m "tests: clear the unitTest timeout timer; close LogFileHandler's i
 
 ## Decisions needed
 
-1. Rule D (maintainer, only if Task 4 meets it): smoke tests default to sanitizers off for `resources` and `ops`, against fixing the `src/` leak in this PR. Recommendation: rule D, with the leak recorded for a later fix, because the `src/` fix is outside this plan's scope and blocks four plans.
+1. If a single `src/` leak cluster affects more than 10 test files, the maintainer chooses whether to apply rule D or fix the leak in this PR. Recommendation: apply rule D and record the leak for a follow-up. Fixing it here is outside this plan's scope, and four plans are waiting on this PR.
 
 ## Execution log

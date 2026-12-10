@@ -64,7 +64,7 @@ State of `main`:
 
 `parseHtml` is wrapped by `makeTimedFunctionAsync("parseHtml", …)` (`src/core/performance/function-times.ts`): with `QUARTO_REPORT_PERFORMANCE_METRICS=functionTimes` and `QUARTO_REPORT_PERFORMANCE_METRICS_FILE=<file>`, a render writes `{"functionTimes": {"parseHtml": {"min", "max", "count", "mean", "variance", "total"}, …}}` (milliseconds; `src/core/performance/metrics.ts`).
 The largest HTML targets in `tests/docs`: the website `tests/docs/smoke-all/typst/margin-layout` (86 documents; formats `html` and `typst`, rendered `--to html`) and the book `tests/docs/books/visualization-curriculum` (9 chapters, 8 of them `.ipynb` with stored Altair outputs).
-Decision 6 makes PR 20 gate on `parseHtml` time for these two, per OS including arm64 macOS and Windows, at most 2× the native plugin; this PR records the native numbers (and, for information, the WASM numbers the fallback already gives).
+Under Decision 6, PR 20 compares `parseHtml` times for each target on each OS, including arm64 macOS and Windows. The time must be no more than twice the native-plugin baseline. This PR records the native timings for the gate and the WASM timings for comparison.
 Decided 2026-11-17: both targets render with `--no-execute` (`margin-layout` has R and Python cells and no `_freeze`, the timing workflow sets up neither language, and `parseHtml` still runs on every page).
 
 ### Scope
@@ -399,14 +399,9 @@ export async function writeDomToHtmlFile(
   await writeTextFile(path, output);
 }
 
-// The native backend lives in the package ("deno_dom/native"). Importing that
-// module reads DENO_DOM_PLUGIN, opens the library and registers the native
-// parser; if the plugin cannot be opened the import rejects and we fall back
-// to WASM. All three launchers set DENO_DOM_PLUGIN
-// (package/scripts/common/quarto, package/scripts/windows/quarto.cmd,
-// package/launcher/src/main.rs), so the module's own "download the plugin
-// from GitHub" branch for an unset variable is never reached: initDenoDom
-// only imports it when the variable is set.
+// Import deno_dom/native only when DENO_DOM_PLUGIN is set, so the package
+// does not download a plugin. The import opens the library and registers
+// the native parser. If the library cannot be opened, fall back to WASM.
 
 let s_DenoDomInitialized = false;
 export async function initDenoDom() {
@@ -428,7 +423,6 @@ export async function initDenoDom() {
     }
   }
 
-  // didn't successfully load deno-dom-native, load the wasm version
   await initParser();
   s_DenoDomInitialized = true;
 }
@@ -542,8 +536,9 @@ DENO_DIR="$PWD/package/pkg-working/empty-deno-dir" QUARTO_LOG_LEVEL=debug packag
 mv src/quarto1.ts src/quarto.ts
 git status --short src
 ```
-Expected: `OK: no external module specifiers ...` (the `jsr:` native module and `@denosaurs/plug` were bundled, not left external), then `Loaded deno-dom-native` from the bundle running on an empty `DENO_DIR` with `--cached-only`, then an empty `git status --short src` (the launchers run dev sources while `src/quarto.ts` exists, hence the rename; it must be undone even when the render fails).
-A `Specifier not found in cache` or `Dynamic require` error here is the bundling failure the review predicted: stop and report it with the log.
+Always restore `src/quarto.ts` after the render attempt, even if the render fails. Hiding it forces the launcher to run the bundle rather than the dev sources.
+Expected: the scan prints `OK: no external module specifiers ...` (the native module and `@denosaurs/plug` are bundled), the render logs `Loaded deno-dom-native` with an empty `DENO_DIR` and `--cached-only`, and `git status --short src` prints nothing after the restore.
+If the render reports `Specifier not found in cache` or `Dynamic require`, restore `src/quarto.ts`, then stop and report the error with the log.
 Remove `tests/docs/callouts.html` and `tests/docs/callouts_files` afterwards.
 On Windows the build is `quarto-bld.cmd prepare-dist` and the launcher `package\pkg-working\bin\quarto.cmd`; an executor that cannot build the bundle locally says so in the execution log and relies on the gate of Step 2.
 
@@ -551,7 +546,7 @@ On Windows the build is `quarto-bld.cmd prepare-dist` and the launcher `package\
 
 In `.github/workflows/test-bundle.yml`, step `Run the bundle from an empty DENO_DIR`, after the last `test -f` line (`test -f tests/docs/manuscript/base/_manuscript/index.html`) add:
 ```bash
-          # the release bundle must load the native deno_dom plugin
+          # A successful render can use the WASM fallback; check that the native plugin loaded.
           if ! grep -q 'Loaded deno-dom-native' "$LOGS/html.log"; then
             grep -i 'deno-dom-native' "$LOGS/html.log" || true
             echo "::error::the bundled render did not load the native deno_dom plugin"
@@ -761,7 +756,7 @@ Run: `gh run list --repo quarto-dev/quarto-cli --workflow parsehtml-timing.yml -
 Expected: a completed `pull_request` run whose `headSha` is that SHA, with conclusion `success`.
 Download its artifacts with `gh run download <databaseId> --repo quarto-dev/quarto-cli --dir package/pkg-working/parsehtml-timing-ci`.
 
-In the execution log, write a table with one row per OS (`ubuntu-latest` x86_64, `macos-latest` arm64, `windows-latest` x86_64) and target: the median `parseHtml-total-ms` of the three native runs, the median of the three WASM runs, their ratio, the `parseHtml-count`, and the run URL.
+In the execution log, write a table with one row per OS (`ubuntu-latest` x86_64, `macos-latest` arm64, `windows-latest` x86_64) and target: the median `parseHtml-total-ms` of the three native runs, the median of the three WASM runs, the timing ratio with its numerator and denominator labeled, the `parseHtml-count`, and the run URL.
 These native medians are the baseline PR 20's gate compares against.
 
 Run: `gh pr checks rt/05-deps-deno-dom-jsr --repo quarto-dev/quarto-cli`

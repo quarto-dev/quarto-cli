@@ -62,7 +62,7 @@ Resulting layout:
 - Project cache: store name `index`, so the index is `v8-<branch>/index.kv`.
   Quarto 1.11 keeps `v8-<branch>/deno-kv-file` in the same directory; the content files are md5-addressed, so both indexes can share them.
 - Sass cache: Task 3 uses store name `sass`, which is the `v8-<branch>/sass.kv` file 1.11 uses, with `<identifierHash>.css` outputs: no change on disk.
-  Task 4 then applies the naming this plan was reviewed with (store `sass-index`, outputs `<identifierHash>-<inputHash>.css`); whether it is still wanted is Decision 1.
+  Task 4 changes the store name to `sass-index` and names outputs `<identifierHash>-<inputHash>.css`, as recorded in Decision 1.
 
 Concurrency: SQLite gives today's caches cross-handle and cross-process safety, and the Sass cache is hit by parallel renders and by preview plus render at once.
 The contract test pins "a second handle on the same store sees a committed set" and "two processes writing different keys both persist", which PR 30's JSON backend must satisfy.
@@ -77,7 +77,7 @@ In: the `KeyValueStore` half of `kv.ts`, its contract test and child fixture, th
 Out:
 
 - removing `--unstable-kv` (PR 30/33);
-- `openKv`, `getKv`, `kvOp` and `tests/unit/kv-damage.test.ts`: they stay as they are (PR 30 decides what damage means for a JSON index);
+- changes to `openKv`, `getKv`, `kvOp` or the existing cases in `tests/unit/kv-damage.test.ts` (Task 1 adds one case for `openKeyValueStore`; PR 30 decides what damage means for a JSON index);
 - the deliberate `Deno.openKv` calls and other raw `Deno.*` fixtures in `tests/unit/kv-damage.test.ts`, `kv-damage-fixtures.ts`, `sass-cache.test.ts` and `project-cache.test.ts` (they build SQLite damage on purpose; PR 23 and PR 30 own them);
 - deleting older index and content files (older Quarto versions still use them);
 - changelog: the caches are internal, and the only visible effect is one recompilation after upgrading.
@@ -113,8 +113,10 @@ export interface KeyValueStore {
  * must exist. The backend chooses the file inside `dir`. Several handles and
  * processes may use one store at once: a set resolved in one is visible to
  * the others, and concurrent sets of different keys all persist.
- * A damaged store file rejects with KvDamagedError, here and in every later
- * call; any other failure is an Error whose message ends with the file. */
+ * Opening the store rejects with KvDamagedError if it encounters file
+ * damage. Operations that encounter file damage report the same error.
+ * Any other failure is an Error whose message ends with
+ * (Quarto cache: <file>). */
 export function openKeyValueStore(dir: string, name: string): Promise<KeyValueStore>;
 ```
 
@@ -193,8 +195,8 @@ exit(0);
  *
  * Copyright (C) 2026 Posit Software, PBC
  *
- * Compatibility contract for src/deno_ral/kv.ts: every implementation of
- * KeyValueStore keeps this file green.
+ * These tests define the contract every KeyValueStore implementation
+ * must satisfy.
  */
 
 import { assert, assertEquals, assertRejects } from "../../asserts.ts";
@@ -214,7 +216,6 @@ const kImportMap = fromFileUrl(
 );
 const kPrefix = "quarto-kv-test";
 
-// The command line that runs kv-writer.ts with the current runtime.
 function writerCommand(childArgs: string[]): { cmd: string; args: string[] } {
   return {
     cmd: execPath(),
@@ -376,7 +377,7 @@ unitTest(
         await assertRejects(() => kv.get(["version"]), KvDamagedError);
         await assertRejects(async () => {
           for await (const _ of kv.list([])) {
-            // drain
+            // Consume the iterator so read errors surface.
           }
         }, KvDamagedError);
       } finally {
@@ -399,11 +400,11 @@ In `src/deno_ral/kv.ts`:
 Replace the two description lines of the header comment (`Deno KV access that tells …` and `Deno gives these errors no code, …`) with:
 
 ```ts
- * Small persistent key-value index used by the project cache and the Sass
- * cache, on Deno KV (needs --unstable-kv). Tells a damaged store apart from
- * other failures; Deno gives these errors no code, so classification is by
- * message. tests/unit/ral/kv.test.ts is the contract of KeyValueStore,
- * tests/unit/kv-damage.test.ts the contract of the damage mapping.
+ * Persistent key-value index for the project and Sass caches. Deno KV
+ * requires --unstable-kv. Deno does not provide error codes for these
+ * failures, so this module identifies store damage by matching error
+ * messages. See tests/unit/ral/kv.test.ts for the store contract and
+ * tests/unit/kv-damage.test.ts for damage classification.
 ```
 
 Change the path import to `import { dirname, join } from "./path.ts";`.
@@ -416,8 +417,10 @@ Append the declarations of `KvKey`, `KvEntry` and `KeyValueStore` exactly as in 
  * must exist. The backend chooses the file inside `dir`. Several handles and
  * processes may use one store at once: a set resolved in one is visible to
  * the others, and concurrent sets of different keys all persist.
- * A damaged store file rejects with KvDamagedError, here and in every later
- * call; any other failure is an Error whose message ends with the file. */
+ * Opening the store rejects with KvDamagedError if it encounters file
+ * damage. Operations that encounter file damage report the same error.
+ * Any other failure is an Error whose message ends with
+ * (Quarto cache: <file>). */
 export async function openKeyValueStore(
   dir: string,
   name: string,
@@ -685,7 +688,7 @@ Expected: `ok | 10 passed | 0 failed`.
 
 In `src/core/sass/cache.ts`:
 
-Header comment: `* A persistent cache for sass compilation based partly on a key-value index.`
+Header comment: `* Persistent Sass compilation cache. The key-value store indexes compiled CSS files.`
 
 Replace `import { getKv, kvOp, openKv } from "../../deno_ral/kv.ts";` with:
 
@@ -818,7 +821,6 @@ unitTest(
         assertEquals(readTextFileSync(fileA), "/* A */");
         assertEquals(await b.getFromHash(ID_HASH, INPUT_HASH_2), fileB);
         assertEquals(readTextFileSync(fileB), "/* B */");
-        // Replacing A's entry removes the file A's previous entry named.
         await a.setFromHash(ID_HASH, INPUT_HASH_2, "id", (out) => {
           writeTextFileSync(out, "/* B */");
           return Promise.resolve();
@@ -847,10 +849,8 @@ In `src/core/sass/cache.ts`:
 `class SassCache` becomes `export class SassCache`, and after the constructor add:
 
 ```ts
-  // Outputs are named by identifier and input hash: the directory is shared
-  // by every installed Quarto with this V8 branch, more than one index can
-  // live in it, and a file must never be served for an input it was not
-  // compiled from.
+  // Include both hashes so separate indexes in the same V8-branch directory
+  // cannot serve CSS compiled from different inputs.
   outputPath(identifierHash: string, inputHash: string) {
     return join(this.path, `${identifierHash}-${inputHash}.css`);
   }
@@ -859,7 +859,7 @@ In `src/core/sass/cache.ts`:
 In `getFromHash`, replace ``const outputFilePath = join(this.path, `${hash}.css`);`` with:
 
 ```ts
-    // The file the entry was compiled to (the input's own when the hashes match).
+    // Use the input hash recorded in the index entry.
     const outputFilePath = this.outputPath(hash, v.hash);
 ```
 
@@ -1043,17 +1043,16 @@ If `deno fmt` rewraps lines of the two tool files that this task did not touch, 
 - `clear()` no longer wraps a failure of `safeRemoveSync` with the cache file name (it was inside the `kvOp` callback); store errors are still wrapped.
 - Rollback: revert the five commits; the older index files were never touched, so the previous behaviour resumes with its caches intact.
 
-## Decisions needed
+## Decisions
 
-1. **Is the Sass rename (`sass-index`, `<identifierHash>-<inputHash>.css`) still wanted?** Decider: maintainer, before Task 4.
-   **Decided 2026-12-10: option A.** Option B is kept below as the record of what was not chosen.
+1. **Sass cache rename (maintainer decision, 2026-12-10):** Task 4 implements option A. Option B is retained for reference.
    The rename was designed when the Deno index (`sass.kv`) and PR 30's JSON index were going to sit in one directory and name the same `<identifierHash>.css` files.
    Since the 2026-11-17 decision the Deno backend's files live in a caller-owned `v8-<branch>` directory and PR 30 places `<name>.json` outside it, so inside this PR nothing collides either way.
-   - **A (recommended; Task 4 as written):** keep the rename.
+   - **A (chosen):** keep the rename.
      `SassCache` is then safe in any directory that holds more than one index, wherever PR 30 puts its store, including the untagged directory that Quarto versions from before #15180 still write `<identifierHash>.css` into; PR 30 stays a backend swap.
      Cost: one Sass recompilation per theme after upgrading, a second index next to 1.11's in the shared `v8-<branch>` directory, and the test edits of Task 4.
      It is also what README "Decisions and conventions" records ("Sass cache `sass-index`").
-   - **B:** skip Task 4.
+   - **B (not chosen):** skip Task 4.
      The store stays `sass` (`sass.kv`), outputs stay `<identifierHash>.css`, 1.11 and 1.12 keep sharing one index as today, and nothing changes on disk.
      Cost: PR 30 must then either keep its Sass store and CSS in a directory no KV-indexed Quarto writes to, or do the output rename itself; README "Store names after PR 18", the acceptance line above and PR 30's Context need the matching edit.
 

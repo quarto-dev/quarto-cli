@@ -17,7 +17,7 @@ This README is the execution index.
   Their outcomes set constants in PRs 28, 29, 31, 33 and 37.
 - `spike/`: the throwaway tooling that ran the unmodified CLI on Node 22.
   It is the reference for PR 26.
-- `OPEN-DECISIONS.md`: decisions that still need a named person, and corrections to plans that have not run yet, grouped by plan; each plan's step 0 reads its subsection plus "Several plans" and "Any plan".
+- `OPEN-DECISIONS.md`: open choices, settled decisions, and corrections to plans that have not run yet. Follow its reading order at step 0.
 - `_TEMPLATE.md`: plan structure and the normative shared vocabulary for `src/deno_ral/`; every plan uses these names and signatures.
 - `NN-*.md`: one plan per PR.
   Each is self-contained: spec, files, tasks with checkbox steps, verification commands, review checklist, risks, and a suggested executor (Opus or Sonnet; the "Difficulty" column of the sequence) with a size estimate.
@@ -170,23 +170,22 @@ Change it in its owner.
 
 ## How to execute a plan
 
-Step 0, before the plan is executed (coordinator): start with the preflight.
+At step 0, the coordinator runs preflight from the repository root with one plan file. For example:
 
 ```bash
-quarto run tools/plan-preflight.ts dev-docs/runtime-migration/NN-*.md   # or: node tools/plan-preflight.ts dev-docs/runtime-migration/NN-*.md
+quarto run tools/plan-preflight.ts dev-docs/runtime-migration/18-ral-kv.md   # or: node tools/plan-preflight.ts dev-docs/runtime-migration/18-ral-kv.md
 ```
 
-It re-checks every `path:line` the plan cites (the plans were written against `main` at `b86f98d`), flags `Deno.*` calls the layer already covers, comments that name a PR and wrong commands in the plan's code blocks, and prints the plan's `OPEN-DECISIONS.md` rows.
-Record each blocking finding, and each warning acted on, in the execution log before Task 1.
-It compiles nothing and runs nothing, so the manual checks below stay.
+Preflight flags potential issues with citations, code examples, and commands. It also lists potentially relevant decision rows. It does not type-check or run the examples.
+Record each blocking finding and each warning you act on in the execution log before Task 1.
 
-Then check each "assumes PR xx landed with ..." against `main`, check the plan's `**Depends on:**` PRs are merged (as corrected by its `OPEN-DECISIONS.md` rows), and read those rows: `OPEN-DECISIONS.md` has one subsection per plan under "Open choices", "Settled decisions" and "Step-0 corrections", plus "Several plans" and "Any plan".
+Follow the step-0 reading order in [OPEN-DECISIONS.md](OPEN-DECISIONS.md). Check each plan assumption against `main` and verify that all prerequisites in `**Depends on:**` are merged, applying any corrections to that list. Then complete the manual checks below.
 The PR branch does not edit status in this file or in `HANDOFF.md` (decided 2026-12-10, `AGENTS.md`): the open PR is the record that the plan is in progress, and a plan's own status edit, if it has one, is skipped (the rest of that step, such as other files it commits, still runs).
 The coordinator sets the row to `merged` during [post-merge closeout](#after-a-pr-merges).
 
 The executor follows the corrections in `OPEN-DECISIONS.md` and the execution log wherever they override the plan. Leave the original instructions unchanged (`AGENTS.md`).
 
-At step 0, also audit the plan's code blocks. For each issue you find, record the corrected instructions in the execution log before Task 1 (the preflight reports the second, third and fourth points; the commands are kept for a hit it leaves unclear):
+At step 0, also audit the plan's code blocks. For each issue you find, record the corrected instructions in the execution log before Task 1 (use the commands below to follow up on preflight findings or check what it does not cover):
 
 - Every function the plan's code defines (`rg -n 'function \w+' <plan>`) is searched for in `tests/utils.ts`, `tests/verify.ts`, `tests/unit/**/utils.ts` and `src/`; an existing helper is reused, and a helper two new test files need lives in one shared file.
 - No code outside `src/deno_ral/` reaches `Deno` indirectly to stay out of the ratchet count: through `globalThis`, `self` or `window`, by destructuring, or through an alias (`const d = Deno`) (`rg -nP '\bglobalThis\b|\bDeno\b(?!\??\.)' <plan>`; `typeof Deno` and prose hits are fine).
@@ -197,8 +196,7 @@ At step 0, also audit the plan's code blocks. For each issue you find, record th
   Keep the layer import the file has on `main` (`rg -n 'Deno\.[a-zA-Z.]+' <plan>`, then compare each hit that lands in `src` or `package/src` with the file on `main`); a `tests` fixture that needs the raw call keeps it.
 - Every mechanical rewrite step (`sed`/`awk` over source files, a shell helper, a hand-written per-file transform; `rg -n '\b(sed|awk|perl)\s|^\w+\(\) \{' <plan>`, which also finds inline commands; skip the prose hits) is checked against the tools that landed since the plan was written (`ls tools/`, `git log --oneline <plan baseline>..main -- tools/`).
   When a tool covers it (the `process` rule of `tools/codemod-deno-ral.ts` for PR 08), compare the tool's dry run with the plan's file list: a match keeps the plan's steps and adds the dry run as a final check; a mismatch is a design gap for the Opus plan pass.
-- A caller or site list in the plan is complete, not only present: search for the symbol or command (`rg`, over `src`, `package`, `tests`, `tools` and the Lua and shell files, not only `.ts`) and compare with the plan's list.
-  The preflight proves that the cited sites exist, not that there is no other (PR 00c missed a Lua caller of `quarto run`).
+- Check that each caller or site list is complete. Search for the symbol or command with `rg` across `src`, `package`, `tests` and `tools`, including Lua and shell files, and compare the results with the plan's list. Preflight checks citations, not whether any callers are missing (PR 00c missed a Lua caller of `quarto run`).
 - For a plan that is not mechanical, trial each new code block on a scratch branch before Task 1: type-check it and run its test.
   Code blocks that did not compile caused every blocking stop so far.
 
@@ -279,7 +277,7 @@ record their progress in the plan file and commit it with the task.
 Startable now (2026-12-09; every dependency merged): 00b, 02b, 39, HL, 17, 18, 19, 20b.
 
 - 00b first: it is on the critical path and blocks 03–07, 20, 25 and 26.
-- HL before 20b; 20b after 19 (they share `src/deno_ral/fs.ts`, `src/core/log.ts` and the `resources` count).
+- 20b can start now, but merge it after HL and 19. The plans overlap in `src/deno_ral/fs.ts`, `src/core/log.ts` and the `resources` count.
 - 17, 18, 19 and 39 have disjoint code files and can run in parallel worktrees; each regenerates the ratchet baseline on rebase (rule 8).
 - 00c is in review (#15490, draft).
 

@@ -826,7 +826,7 @@ function createdByOtherPlans(
   const created: Record<string, string> = {};
   for (
     const name of readdirSync(dir).filter((n) =>
-      planId(n) !== "" && n !== basename(self)
+      planId(n) !== "" && n.endsWith(".md") && n !== basename(self)
     ).sort().reverse()
   ) {
     for (

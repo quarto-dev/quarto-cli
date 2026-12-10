@@ -415,9 +415,8 @@ export function isDeprecatedTool(key: string): boolean {
 ```
 with
 ```ts
-// The tools that are available to install. `chromium` was removed in v1.11;
-// installTool/updateOrInstallTool redirect it to chrome-headless-shell and
-// uninstallTool removes an old download (src/tools/impl/chromium-legacy.ts).
+// The legacy `chromium` name still redirects installs and updates to
+// `chrome-headless-shell`; uninstall removes the old download.
 const kInstallableTools: { [key: string]: InstallableTool } = {
   tinytex: tinyTexInstallable,
   "chrome-headless-shell": chromeHeadlessShellInstallable,

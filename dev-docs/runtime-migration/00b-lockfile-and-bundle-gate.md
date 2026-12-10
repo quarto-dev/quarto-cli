@@ -3,7 +3,7 @@
 > **For agentic workers:** execute this plan task by task as `AGENTS.md` says; any agent tool will do (superpowers:subagent-driven-development and superpowers:executing-plans are two options, neither is required).
 > Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Finish what #15259 started: the `quarto run` stdlib download runs with a frozen `deno_std.lock`, `tools/check-test-imports.ts` proves that every remote module the unlocked tests reach is inside the graph `deno.lock` pins, and a `Bundle Test` job proves on Linux, macOS and Windows that the release bundle builds from an empty Deno cache, imports no external `npm:`/`jsr:`/`http(s):` module, and runs from an empty `DENO_DIR` through `quarto check` and five renders.
+**Goal:** Build on #15259 by using a frozen `deno_std.lock` for the `quarto run` stdlib download. Add `tools/check-test-imports.ts` to check that every remote module reached by the test runner is also reachable from a lockfile entrypoint. On Linux, macOS and Windows, use `Bundle Test` to build the release bundle from an empty Deno cache, check for external `npm:`, `jsr:`, `http:` and `https:` imports, and run `quarto check` and five renders from an empty `DENO_DIR`.
 **Phase:** 0, before PR 03.
 **Depends on:** 02 and 00a (both merged), and #15259 (merged 2026-11-03), which landed the lockfile half of this plan.
 **Unblocks:** 03, 04, 05, 06, 07a (each changes `src/import_map.json` and updates `deno.lock` in the same PR; the gate is their release check), 20, 33.
@@ -106,7 +106,7 @@ export interface ExternalSpecifier { specifier: string; line: number; }
  * Lines are 1-based. */
 export function findExternalSpecifiers(code: string): ExternalSpecifier[];
 
-/** Specifiers allowed to stay external, each with the reason. Empty unless Task 2 Step 6 adds one. */
+/** Non-runtime scan matches to ignore, with a reason for each. */
 export const kAllowedExternalSpecifiers: ReadonlyMap<string, string>;
 ```
 
@@ -229,7 +229,7 @@ $env:QUARTO_DENO = (Resolve-Path package\dist\bin\tools\x86_64\deno.exe).Path
 cmd /c package\scripts\deno_std\download.bat; "exit=$LASTEXITCODE"
 git status --short src/resources/deno_std/
 ```
-Expected: the cache is rebuilt, `exit=0`, and `git status` prints nothing (the cache directory is git-ignored). Then skip Step 3.
+On the first run, expect the cache to be rebuilt, `exit=0`, and no output from `git status` (the cache directory is git-ignored). If those checks pass, skip Step 3.
 Measured on Windows on 2026-12-10 (Deno 2.9.8, `main` at `9230683`): `deno cache --frozen` with a copy of the version-3 `deno_std.lock` and an empty `DENO_DIR` exits 0 and leaves the lockfile byte-identical; the same run with one specifier removed from the copy fails with `The lockfile is out of date`.
 Linux and macOS run the same Deno version but were not measured.
 If the run fails with `The lockfile is out of date`, do Step 3.
@@ -238,7 +238,7 @@ Any other failure: stop and report it.
 - [ ] **Step 3: Only if Step 2 reported the lockfile out of date: rewrite its format**
 
 Run `package/scripts/deno_std/lock.sh` (Windows: `cmd /c package\scripts\deno_std\download.bat --update-lock`, with `QUARTO_DENO` set as in Step 2), then `git diff src/resources/deno_std/deno_std.lock`.
-Expected: the diff changes the lockfile format only. Confirm that every `jsr:@std/...` package keeps the version it had (compare the resolved versions before and after), then run Step 2 again: `exit=0` and `git status` lists only `deno_std.lock`.
+Expected: only the lockfile format changes. Compare the resolved versions of every `jsr:@std/...` package before and after the rewrite. If none changed, repeat the commands in Step 2. This time, expect `exit=0` and `git status` to list only `deno_std.lock`.
 If a resolved version moved, stop and report it: that is a dependency update of the `quarto run` stdlib, not part of this PR.
 
 - [ ] **Step 4: Commit**
@@ -443,8 +443,7 @@ Drops the unused deno.land imports from the bundler script."
 - Test: `tests/unit/tools/check-test-imports.test.ts`
 - Modify: `tests/smoke/inspect/inspect-code-cells.test.ts`, `inspect-extensions.test.ts`, `inspect-include.test.ts`, `inspect-recursive-include.test.ts`, `tools/runtime-boundary-baseline.json`
 
-The tests run `--no-lock` (Decisions, 1), so the lockfile pins what they import only while every remote module in their graph is also in the graph of the six entrypoints.
-This task adds the check that keeps it so, and fixes the one import that breaks it today.
+The tests keep `--no-lock` (Decision 1). This task checks that every remote module they reach is also reachable from one of the six lockfile entrypoints. It also replaces the import shared by the four inspect tests that currently falls outside that graph.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -546,11 +545,9 @@ Create `tools/check-test-imports.ts`:
 /*
  * check-test-imports.ts
  *
- * The tests run with --no-lock, so deno.lock pins what they import only while
- * every remote module in their graph is also reachable from the six lockfile
- * entrypoints (see dev-docs/add-typescript-dependency.md). This script
- * compares the two module graphs and names the importers of any module that
- * is not.
+ * Tests run with --no-lock. Compare their module graph with the graph of the
+ * six lockfile entrypoints and report the importers of any remote module found
+ * only in the test graph. See dev-docs/add-typescript-dependency.md.
  *
  *   quarto run --dev tools/check-test-imports.ts [--root <dir>]
  *
@@ -742,7 +739,7 @@ This is the cold-cache test-only dependency R20 describes.
 Not verified when this plan was written (no Deno on the planning machine): the exact list, and whether `deno info` accepts every flag. Copy the full output into the execution log, then:
 - if `deno info` rejects a flag, drop that flag from `denoInfo()` and record it (`info` builds the graph without executing, so the unstable flags are only there to match the launcher); keep `--allow-import`;
 - if `deno info` fails for another reason, stop and report its stderr;
-- each reported module that does not come from the four inspect tests is another test-only remote import: fix it in Step 4 the same way (an in-tree seam), or, when no in-tree replacement exists, import it in `tests/test-deps.ts` with a comment naming the test files, update `deno.lock` (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`) and stage both in Step 7. Do not add an exclusion to `kExcludedTestPaths` for a file the test runner runs.
+- For each reported module, follow the import chain. If only the four inspect tests reach the module, their import replacement in Step 4 covers it. If another test reaches it, fix that dependency in Step 4 too: use an existing in-tree module if available. Otherwise, add the import to `tests/test-deps.ts` with a comment naming the tests that need it, update `deno.lock` (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`), and stage both files in Step 7. Do not exclude a file that the test runner runs.
 
 - [ ] **Step 4: Move the four inspect tests to the assertion seam**
 
