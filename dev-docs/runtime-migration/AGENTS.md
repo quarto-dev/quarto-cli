@@ -22,9 +22,5 @@ Record a finding that changes another plan (a new blocker, a command that no lon
 The affected plan's coordinator reads its rows at step 0 (README "How to execute a plan"). The executor follows the corrections where they override the plan. Leave the original instructions unchanged.
 
 Step 0 starts with `quarto run tools/plan-preflight.ts dev-docs/runtime-migration/NN-*.md` (README "How to execute a plan").
-
-## Proposed changes (2026-12-09, to confirm)
-
-The rules above stay in force until the maintainer confirms each of these.
-
-- Wrap-up evidence (proposed 2026-12-09, to confirm): the wrap-up may reuse executor logs taken at the same `HEAD` instead of re-running those commands. The limit of one plan task per session stays (confirmed 2026-12-10: it keeps each session inside the executor's context window).
+The wrap-up may reuse executor logs taken at the same `HEAD` instead of re-running those commands (decided 2026-12-10).
+The limit of one plan task per session stays: it keeps each session inside the executor's context window (confirmed 2026-12-10).
