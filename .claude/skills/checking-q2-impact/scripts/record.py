@@ -350,6 +350,14 @@ def known_issues(row: Row) -> tuple[str | None, list[str]]:
     return saved, existing
 
 
+def consume_approval(report_path: str, report: Report) -> None:
+    """Clear and save the approved digests before the first write, so a retry
+    after a partial apply needs a new dry run even if its plan looks the same."""
+    for row in report.rows.values():
+        row.plan_digest = None
+    write_report(report_path, report)
+
+
 def _all_labels(repo: str) -> list[dict[str, Any]]:
     return gh_json(
         ["label", "list", "--repo", repo, "--limit", "1000", "--json", "name"]
@@ -510,6 +518,7 @@ def _record(args: Any) -> int:
     if not args.apply:
         return 0
 
+    consume_approval(args.report, report)
     try:
         for row, writes, _ in planned:
             draft = drafts[row.number]

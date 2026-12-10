@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from record import (
+    consume_approval,
     hide_local_paths,
     is_own_issue,
     known_issues,
@@ -15,7 +16,7 @@ from record import (
     saved_issue,
     unapproved_rows,
 )
-from report import Area, DocResult, Row, TestFailure
+from report import Area, DocResult, Report, Row, TestFailure, read_report
 from verdict import combine, resolve_areas
 
 
@@ -300,6 +301,24 @@ class ApprovedPlanTests(unittest.TestCase):
     def test_digest_is_stable_for_the_same_plan(self) -> None:
         row = make_row("gap", existing=["quarto-dev/q2#1485"])
         self.assertEqual(plan_digest(row, plan(row)), plan_digest(row, plan(row)))
+
+    def test_apply_consumes_the_saved_approval(self) -> None:
+        row = make_row("gap", plan_digest="aaa")
+        report = Report(
+            version=1,
+            created="2026-12-10T00:00:00Z",
+            q2_version="nightly",
+            q2_ref="0123abcd",
+            q2_bin=None,
+            strand_source=None,
+            rows={str(row.number): row},
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            path = str(Path(temp) / "report.json")
+            consume_approval(path, report)
+            saved = read_report(path).rows[str(row.number)]
+        self.assertIsNone(saved.plan_digest)
+        self.assertEqual(unapproved_rows([saved], {row.number: "aaa"}), [row.number])
 
     def test_unapproved_rows_lists_changed_and_missing_plans(self) -> None:
         same, changed, missing = make_row("gap"), make_row("gap"), make_row("gap")
