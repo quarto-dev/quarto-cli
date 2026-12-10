@@ -2,7 +2,7 @@
 
 Resolve only the areas the scripts could not decide. The default budget is **5 PRs per run**; the user may set a different budget. Count PRs, not areas or repros. Leave every PR beyond the budget unresolved so `record` combines it as `unclear`. The budget limits investigations; it never discards test evidence.
 
-Use one focused subagent per investigated PR. The controller remains responsible for checking its evidence and writing the verdict through `set-verdict`.
+When several PRs are queued, use one focused subagent per investigated PR; the controller checks its evidence and writes the verdict through `set-verdict`. For a single PR, the controller may investigate directly: follow the brief below as its own instructions, keep the repro and both outputs in a fresh scratch directory, and record what it ran and read as the brief asks.
 
 ## Choose the work
 
@@ -48,6 +48,11 @@ the behavior under test).
 Compare the relevant output, not just exit codes. Use source reading to explain
 reachability or locate a counterpart, not as a substitute for the behavioral
 comparison. Inspect the vendored pin when the area is vendored.
+
+For each difference, check whether Quarto 1 already behaved that way before
+the PR: read the changed source at the merge commit's first parent, or render
+with a build that predates the merge. A difference that predates the PR is a
+side finding or a missing prerequisite, not evidence for this PR's gap.
 
 Return separately:
 1. RAN: every command, working directory, exit status, and observed output,
