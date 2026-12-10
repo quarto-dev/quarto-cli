@@ -5,7 +5,7 @@
 
 **Goal:** Delete the `deno compile` build of the standalone `tinitex` binary (`quarto-bld compile-quarto-latexmk`, its CI workflow and the standalone entry module), because `tinitex` is being rewritten in Rust as a separate project; the latexmk modules that `quarto render --to pdf` uses stay.
 **Phase:** 1, after PR 08 and before PR 25.
-**Depends on:** nothing functionally (PR 08 first, so that neither PR edits `quarto-latexmk.ts` after the other deleted it).
+**Depends on:** PR 02 (README "The sequence"); nothing else functionally. The ordering after PR 08 (so that neither PR edits `quarto-latexmk.ts` after the other deleted it) is met: PR 08 merged as #15435.
 **Unblocks:** PR 25 (its `src` and `package/src` zero needs `quarto-latexmk.ts`'s `Deno.args` and `compile-quarto-latexmk.ts`'s `Deno.build.target` gone: row 5 of PR 25's runtime residue table), PR 37 (which stops downloading Deno; this PR removes the last `deno compile`).
 **Branch:** `rt/39-remove-quarto-latexmk-compile`.
 **Suggested executor:** Sonnet.

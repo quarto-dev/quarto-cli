@@ -5,7 +5,7 @@
 
 **Goal:** Put the test harness's single `Deno.test` call behind `tests/harness.ts` (`registerTest`), convert the three test files that call `Deno.test` directly, move every process/fs/env/platform `Deno.*` call in `tests/` onto `src/deno_ral/` (by hand for `Deno.Command`/`Deno.kill`, by codemod for the rest), keep the `deno test` self-invocations behind `runHarness()` in `tests/utils.ts`, migrate the test tree's assertion and std imports to `tests/asserts.ts` and `src/deno_ral/`, and replace the removed `Deno.run` in `tests/run-parallel-tests.ts` (which stays a `quarto run` script for the installed Quarto that CI uses).
 **Phase:** 1.
-**Depends on:** PR 08 (`process.ts`), PR 09 (codemod tool `tools/codemod-deno-ral.ts`, `fs.ts`/`temp.ts`/`errors.ts`), PR 14 (`env.ts`), PR 19 (`platform.ts`), PR 02 (`tests/asserts.ts`; the `tests` ratchet scope).
+**Depends on:** PR 08 (`process.ts`), PR 09 (codemod tool `tools/codemod-deno-ral.ts`, `fs.ts`/`temp.ts`/`errors.ts`), PR 14 (`env.ts`), PR 19 (`platform.ts`), PR 02 (`tests/asserts.ts`; the `tests` ratchet scope), PR HL (the sanitizer defaults of `tests/test.ts` that `tests/harness.ts` carries through).
 Uses PR 22's `tools/rewrite-import-specifier.sh` and seams (PR 22 lands right after PR 08).
 **Unblocks:** PR 25, PR 26 (its Node run of `tests/unit/ral` uses `tests/harness.ts`), PR 31.
 **Branch:** `rt/23-codemod-tests`.
