@@ -52,9 +52,10 @@ comparison. Inspect the vendored pin when the area is vendored.
 For each difference, check whether Quarto 1 already behaved that way before
 the PR, at the PR's base: the merge commit's first parent for a merge or squash
 merge. A rebase merge puts each PR commit on `main`, so the merge commit's first
-parent may already hold part of the PR; compare `git log --oneline` before the
-merge commit with the PR's commit titles and use the parent of the oldest PR
-commit. Read the changed source at that base, or render with a build of it. An
+parent may already hold part of the PR. List `git log --first-parent --oneline`
+from the merge commit down, match it in order against the PR's commits, and use
+the parent of the oldest matched commit; when titles do not line up, compare the
+patches or record the baseline as unresolved. Read the changed source at that base, or render with a build of it. An
 older build is a valid baseline only after checking that no commit between it
 and the base changes the behavior. A difference that predates the PR is a side
 finding or a missing prerequisite, not evidence for this PR's gap.
