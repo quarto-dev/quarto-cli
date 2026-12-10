@@ -115,8 +115,7 @@ export interface KeyValueStore {
  * the others, and concurrent sets of different keys all persist.
  * Opening the store rejects with KvDamagedError if it encounters file
  * damage. Operations that encounter file damage report the same error.
- * Any other failure is an Error whose message ends with
- * (Quarto cache: <file>). */
+ * Any other failure is an Error whose message names the store file. */
 export function openKeyValueStore(dir: string, name: string): Promise<KeyValueStore>;
 ```
 
@@ -419,8 +418,7 @@ Append the declarations of `KvKey`, `KvEntry` and `KeyValueStore` exactly as in 
  * the others, and concurrent sets of different keys all persist.
  * Opening the store rejects with KvDamagedError if it encounters file
  * damage. Operations that encounter file damage report the same error.
- * Any other failure is an Error whose message ends with
- * (Quarto cache: <file>). */
+ * Any other failure is an Error whose message names the store file. */
 export async function openKeyValueStore(
   dir: string,
   name: string,

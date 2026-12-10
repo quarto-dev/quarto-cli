@@ -131,11 +131,11 @@ The original month estimates from `00-assessment.md` section 7 are retained belo
 | Flip shipped in a prerelease | PR 33 merged, first 1.13 prerelease on Node | September 2027; 1.13 | `v1.13` branch cut: _date to confirm_ |
 | Deno removed | PR 37 merged | 1.14 | after the 1.13 soak and stable release |
 
-PR 00c shipped its notice with the "Starting with Quarto 1.13" text (#15490).
+PR 00c merged its notice for 1.12 with the "Starting with Quarto 1.13" text (#15490).
 Apply the release correction row of `OPEN-DECISIONS.md` to PRs 33–37.
 Revisit these targets if the confirmed cut dates cannot accommodate the gates.
 
-Note of 2026-12-10: Phase 0 has six PRs left (the 00b remainder, 03–07; 00c merged as #15490, 01 is closed) and 00b has not started, so "end of 2026" for Phase 0 is at risk.
+Note of 2026-12-10: Phase 0 has six plan rows left (the 00b remainder, 03–07, with 07 landing as two PRs; 00c merged as #15490, 01 is closed) and 00b has not started, so "end of 2026" for Phase 0 is at risk.
 The cut dates are still to confirm.
 
 ### Open decisions with an owner (besides A9–A11 above)
