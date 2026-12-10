@@ -1,0 +1,5 @@
+---
+title: Home
+---
+
+`logo-href` sets the target of both the logo and the title, so they are still one link. The author's `logo-alt` is kept (#15442).

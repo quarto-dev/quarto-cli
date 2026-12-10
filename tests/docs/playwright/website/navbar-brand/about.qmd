@@ -1,0 +1,5 @@
+---
+title: About
+---
+
+A second page, so the navbar has a link after the brand.

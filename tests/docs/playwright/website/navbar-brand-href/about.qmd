@@ -1,0 +1,5 @@
+---
+title: About
+---
+
+The page `logo-href` points to.
