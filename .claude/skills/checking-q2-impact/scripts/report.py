@@ -124,6 +124,7 @@ class Row:
     existing: list[str] = field(default_factory=list)
     q2_issue: str | None = None
     q2_issue_kind: str | None = None
+    plan_digest: str | None = None
     prerequisite: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -157,6 +158,7 @@ class Row:
             existing=list(data.get("existing", [])),
             q2_issue=data.get("q2_issue"),
             q2_issue_kind=data.get("q2_issue_kind"),
+            plan_digest=data.get("plan_digest"),
             prerequisite=data.get("prerequisite"),
         )
 

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -322,6 +323,22 @@ class Deduper:
         return own_issue, candidates
 
 
+def plan_digest(row: Row, writes: list[Write]) -> str:
+    """Fingerprint what the user approves in a dry run: every write, with the
+    issue title and body, and the dedupe candidates."""
+    payload = {
+        "writes": [asdict(write) for write in writes],
+        "candidates": sorted(row.existing),
+    }
+    text = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def unapproved_rows(rows: list[Row], digests: dict[int, str]) -> list[int]:
+    """PRs whose plan differs from the last dry run, or that never had one."""
+    return [row.number for row in rows if row.plan_digest != digests[row.number]]
+
+
 def _all_labels(repo: str) -> list[dict[str, Any]]:
     return gh_json(
         ["label", "list", "--repo", repo, "--limit", "1000", "--json", "name"]
@@ -422,7 +439,7 @@ def _record(args: Any) -> int:
         )
         q2_label_exists = q2_gap_label in q2_labels
         file_anyway = set(args.file_anyway)
-        planned: list[tuple[Row, list[Write], list[Candidate], Path | None]] = []
+        planned: list[tuple[Row, list[Write], list[Candidate]]] = []
 
         for row in report.rows.values():
             own_issue: str | None = None
@@ -440,14 +457,34 @@ def _record(args: Any) -> int:
                 file_anyway=row.number in file_anyway,
                 own_issue=own_issue,
             )
-            draft = _write_draft(args.report, row, writes)
-            planned.append((row, writes, candidates, draft))
+            planned.append((row, writes, candidates))
     except (GhError, RuntimeError, ValueError) as error:
         print(str(error), file=sys.stderr)
         return 2 if isinstance(error, ValueError) else 1
 
+    digests = {row.number: plan_digest(row, writes) for row, writes, _ in planned}
+    if args.apply:
+        changed = unapproved_rows([row for row, _, _ in planned], digests)
+        if changed:
+            numbers = ", ".join(f"#{number}" for number in changed)
+            print(
+                f"The plan for PR {numbers} differs from the last dry run of this "
+                "report. Rerun record without --apply, get the user's approval "
+                "for that plan, then apply with the same options.",
+                file=sys.stderr,
+            )
+            return 2
+    else:
+        for row, _, _ in planned:
+            row.plan_digest = digests[row.number]
+
+    drafts = {
+        row.number: _write_draft(args.report, row, writes)
+        for row, writes, _ in planned
+    }
     write_report(args.report, report)
-    for row, writes, candidates, draft in planned:
+    for row, writes, candidates in planned:
+        draft = drafts[row.number]
         print(f"PR #{row.number}: {row.verdict} ({row.action})")
         for candidate in candidates:
             print(f"  candidate: {candidate.ref} [{candidate.state}] {candidate.title}")
@@ -463,7 +500,8 @@ def _record(args: Any) -> int:
         return 0
 
     try:
-        for row, writes, _, draft in planned:
+        for row, writes, _ in planned:
+            draft = drafts[row.number]
             for write in writes:
                 if write.kind == "issue-create":
                     if draft is None:

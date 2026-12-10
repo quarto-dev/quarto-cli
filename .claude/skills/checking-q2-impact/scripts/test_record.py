@@ -9,8 +9,10 @@ from record import (
     hide_local_paths,
     is_own_issue,
     plan_writes,
+    plan_digest,
     require_steps,
     saved_issue,
+    unapproved_rows,
 )
 from report import Area, DocResult, Row, TestFailure
 from verdict import combine, resolve_areas
@@ -270,6 +272,32 @@ class PlanWritesTests(unittest.TestCase):
                 for write in writes:
                     if write.repo == "quarto-dev/quarto-cli":
                         self.assertTrue(write.kind.startswith("label-"))
+
+
+class ApprovedPlanTests(unittest.TestCase):
+    def test_digest_changes_with_a_new_candidate(self) -> None:
+        row = make_row("gap", existing=["quarto-dev/q2#1485"])
+        writes = plan(row, file_anyway=True)
+        approved = plan_digest(row, writes)
+        row.existing.append("quarto-dev/q2#1600")
+        self.assertNotEqual(plan_digest(row, plan(row, file_anyway=True)), approved)
+
+    def test_digest_changes_with_issue_text(self) -> None:
+        row = make_row("gap")
+        approved = plan_digest(row, plan(row))
+        row.evidence = ["a different agent finding"]
+        self.assertNotEqual(plan_digest(row, plan(row)), approved)
+
+    def test_digest_is_stable_for_the_same_plan(self) -> None:
+        row = make_row("gap", existing=["quarto-dev/q2#1485"])
+        self.assertEqual(plan_digest(row, plan(row)), plan_digest(row, plan(row)))
+
+    def test_unapproved_rows_lists_changed_and_missing_plans(self) -> None:
+        same, changed, missing = make_row("gap"), make_row("gap"), make_row("gap")
+        same.number, changed.number, missing.number = 1, 2, 3
+        same.plan_digest, changed.plan_digest = "aaa", "bbb"
+        digests = {1: "aaa", 2: "ccc", 3: "ddd"}
+        self.assertEqual(unapproved_rows([same, changed, missing], digests), [2, 3])
 
 
 if __name__ == "__main__":

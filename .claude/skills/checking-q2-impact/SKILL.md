@@ -51,7 +51,7 @@ Choose one report path in a scratch directory and use it for every step. The exa
    python3 .claude/skills/checking-q2-impact/scripts/main.py record --report <report.json> --apply
    ```
 
-   Repeat every `--file-anyway N` option from the approved dry run on this apply command.
+   Repeat every `--file-anyway N` option from the approved dry run on this apply command. The dry run saves each row's plan in the report; `--apply` stops before any write when a row's writes, issue text, or dedupe candidates differ from that last dry run, including after a partial apply. Then rerun the dry run and get approval again.
 
 ## Check the merged backlog
 
