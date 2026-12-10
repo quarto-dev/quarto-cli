@@ -181,6 +181,20 @@ else
 fi
 
 
+# The bundled Dart Sass runtime needs macOS 14 or newer (#15486, #14890); on older
+# macOS it crashes later with an obscure error. Keep the minimum in sync with
+# package/scripts/macos/distribution.xml.
+if [ "$(uname)" = "Darwin" ] && [ "$QUARTO_SKIP_MACOS_VERSION_CHECK" == "" ]; then
+  MACOS_VERSION="$(sw_vers -productVersion 2>/dev/null)"
+  MACOS_MAJOR="${MACOS_VERSION%%.*}"
+  if [[ $MACOS_MAJOR =~ ^[0-9]+$ ]] && [ "$MACOS_MAJOR" -lt 14 ]; then
+    echo "ERROR: Quarto requires macOS 14 (Sonoma) or newer, but this Mac runs macOS ${MACOS_VERSION}." >&2
+    echo "Quarto 1.9 is the last release that runs on older macOS: https://github.com/quarto-dev/quarto-cli/releases/tag/v1.9.38" >&2
+    echo "Set QUARTO_SKIP_MACOS_VERSION_CHECK=1 to run anyway." >&2
+    exit 1
+  fi
+fi
+
 if [ "$QUARTO_DENO" == "" ]; then
   DENO_ARCH_DIR=$ARCH_DIR
   export QUARTO_DENO="${SCRIPT_PATH}/tools/${DENO_ARCH_DIR}/deno"

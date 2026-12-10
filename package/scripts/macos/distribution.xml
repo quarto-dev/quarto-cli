@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <installer-script minSpecVersion="1.000000">
   <title>Quarto</title>
+  <!-- The bundled Dart Sass runtime needs macOS 14 or newer (#15486, #14890).
+       Keep in sync with the check in package/scripts/common/quarto. -->
+  <allowed-os-versions>
+    <os-version min="14.0" />
+  </allowed-os-versions>
   <!--
   <background mime-type="image/png" file="banner.png" scaling="proportional" />
   <background-darkAqua mime-type="image/png" file="banner.png" scaling="proportional" />
