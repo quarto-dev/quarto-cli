@@ -51,7 +51,9 @@ comparison. Inspect the vendored pin when the area is vendored.
 
 For each difference, check whether Quarto 1 already behaved that way before
 the PR: read the changed source at the merge commit's first parent, or render
-with a build that predates the merge. A difference that predates the PR is a
+with a build of that first parent. An older build is a valid baseline only
+after checking that no commit between it and the first parent changes the
+behavior. A difference that predates the PR is a
 side finding or a missing prerequisite, not evidence for this PR's gap.
 
 Return separately:

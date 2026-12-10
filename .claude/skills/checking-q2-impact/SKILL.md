@@ -9,7 +9,7 @@ Check merged quarto-cli PRs against the q2 nightly, preserve evidence in a JSON 
 
 ## Run the scripts
 
-Run from the quarto-cli repository root with Python 3.11.4 or later and an authenticated `gh`. Python 3.11.4 added the tarfile extraction filter used by the scripts. Use `python3` below, `python` on Windows, or replace `python3` with `uv run --no-project`. The agent step also needs a Quarto 1 build that contains the PR's merge commit: a development build of `main` at or after it, or a release tagged after it.
+Run from the quarto-cli repository root with Python 3.11.4 or later and an authenticated `gh`. Python 3.11.4 added the tarfile extraction filter used by the scripts. Use `python3` below, `python` on Windows, or replace `python3` with `uv run --no-project`. The agent step also needs a Quarto 1 build that contains the PR's merge commit: a development build of `main` at or after it, or a release whose tag contains it.
 
 Choose one report path in a scratch directory and use it for every step. The examples write it as `<report.json>`. Selection records the q2 nightly version and build ref; `test` downloads and caches that nightly, then prints the cached binary path needed for agent repros. To pin a local q2 build instead, pass both `--q2 <bin>` and `--q2-ref <sha>` to `select`.
 
@@ -17,12 +17,12 @@ Choose one report path in a scratch directory and use it for every step. The exa
 
 To check several named PRs, give each its own report path: `select` takes one PR and overwrites the report, and the agent budget applies per report.
 
-1. Select the PR, classify every changed path against the routing table and q2's vendored pins, then run the PR's changed smoke-all `.qmd` documents with q2. Run the three commands in order and stop at the first failure:
+1. Select the PR, classify every changed path against the routing table and q2's vendored pins, then run the PR's changed smoke-all `.qmd` documents with q2.:
 
    ```bash
-   python3 .claude/skills/checking-q2-impact/scripts/main.py select N --report <report.json>
-   python3 .claude/skills/checking-q2-impact/scripts/main.py classify --report <report.json>
-   python3 .claude/skills/checking-q2-impact/scripts/main.py test --report <report.json>
+   python3 .claude/skills/checking-q2-impact/scripts/main.py select N --report <report.json> &&
+     python3 .claude/skills/checking-q2-impact/scripts/main.py classify --report <report.json> &&
+     python3 .claude/skills/checking-q2-impact/scripts/main.py test --report <report.json>
    ```
 
    `test` downloads and caches the nightly when needed. It runs only `.qmd` smoke documents; list any changed smoke-all `.md` or `.ipynb` documents for the agent instead. Keep the printed q2 binary path and follow the printed agent queue. Read the report's areas, reasons, and test results. For unresolved areas, follow [references/agent-step.md](references/agent-step.md); use [references/q2-map.md](references/q2-map.md) to locate the counterpart.
