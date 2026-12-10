@@ -101,10 +101,24 @@ def _needs_q2_issue(row: Row) -> bool:
     )
 
 
-def _issue_prefix(row: Row) -> str:
+def issue_kind(row: Row) -> str:
+    """The kind of q2 issue the row's verdict plans: prerequisite or port."""
     if row.verdict == "unclear" and row.prerequisite is not None:
+        return "prerequisite"
+    return "port"
+
+
+def _issue_prefix(row: Row) -> str:
+    if issue_kind(row) == "prerequisite":
         return "Prerequisite for Quarto 1 port: "
     return "Port from Quarto 1: "
+
+
+def saved_issue(row: Row) -> str | None:
+    """The issue already filed for this row, if it is of the kind now planned."""
+    if row.q2_issue and row.q2_issue_kind == issue_kind(row):
+        return row.q2_issue
+    return None
 
 
 def is_own_issue(row: Row, title: str, body: str) -> bool:
@@ -131,7 +145,7 @@ def plan_writes(
         Write(kind="label-create", repo=CLI_REPO, labels=[label])
         for label in missing_labels
     ]
-    own_issue = own_issue or row.q2_issue
+    own_issue = own_issue or saved_issue(row)
     should_file = (
         _needs_q2_issue(row)
         and own_issue is None
@@ -286,11 +300,12 @@ class Deduper:
 
     def run(self, row: Row) -> tuple[str | None, list[Candidate]]:
         existing = list(row.existing)
-        if row.q2_issue:
-            if row.q2_issue not in existing:
-                existing.insert(0, row.q2_issue)
+        saved = saved_issue(row)
+        if saved:
+            if saved not in existing:
+                existing.insert(0, saved)
             row.existing = existing
-            return row.q2_issue, []
+            return saved, []
 
         issues, own_issue = self._issues(row)
         strands = self._strands(row)
@@ -303,6 +318,7 @@ class Deduper:
         row.existing = existing
         if own_issue:
             row.q2_issue = own_issue
+            row.q2_issue_kind = issue_kind(row)
         return own_issue, candidates
 
 
@@ -469,6 +485,7 @@ def _record(args: Any) -> int:
                     row.q2_issue = (
                         f"{Q2_REPO}#{match.group(1)}" if match else output
                     )
+                    row.q2_issue_kind = issue_kind(row)
                     write_report(args.report, report)
                     continue
 

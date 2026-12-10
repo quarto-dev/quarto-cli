@@ -5,7 +5,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from record import hide_local_paths, is_own_issue, plan_writes, require_steps
+from record import (
+    hide_local_paths,
+    is_own_issue,
+    plan_writes,
+    require_steps,
+    saved_issue,
+)
 from report import Area, DocResult, Row, TestFailure
 from verdict import combine, resolve_areas
 
@@ -228,9 +234,25 @@ class PlanWritesTests(unittest.TestCase):
         self.assertEqual([write.kind for write in writes], ["issue-create", "label-add"])
 
     def test_own_issue_from_partial_failure_is_reused(self) -> None:
-        row = make_row("gap", q2_issue="quarto-dev/q2#2000")
+        row = make_row("gap", q2_issue="quarto-dev/q2#2000", q2_issue_kind="port")
         writes = plan(row)
         self.assertEqual([write.kind for write in writes], ["label-add"])
+
+    def test_saved_prerequisite_issue_does_not_stand_in_for_gap(self) -> None:
+        row = make_row(
+            "gap",
+            q2_issue="quarto-dev/q2#2000",
+            q2_issue_kind="prerequisite",
+            existing=["quarto-dev/q2#2000"],
+        )
+        self.assertIsNone(saved_issue(row))
+        self.assertEqual(plan(row)[0].kind, "label-add")
+        self.assertEqual(row.action, "link-existing")
+        writes = plan(row, file_anyway=True)
+        self.assertEqual([write.kind for write in writes], ["issue-create", "label-add"])
+
+    def test_saved_issue_without_kind_is_not_trusted(self) -> None:
+        self.assertIsNone(saved_issue(make_row("gap", q2_issue="quarto-dev/q2#2000")))
 
     def test_file_anyway_overrides_ambiguous_hit_only(self) -> None:
         row = make_row("gap", existing=["quarto-dev/q2#1485"])
