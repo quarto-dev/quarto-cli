@@ -56,6 +56,9 @@ async function runLauncher(
       QUARTO_DENO: join(root, "fakebin", "deno"),
       // The test runner exports its own share path; the launcher must use the fake install's.
       QUARTO_SHARE_PATH: join(root, "share"),
+      // Ignore a bypass or forced version exported by the developer's shell.
+      QUARTO_SKIP_MACOS_VERSION_CHECK: "",
+      QUARTO_FORCE_VERSION: "",
       ...env,
     },
   });
