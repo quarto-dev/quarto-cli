@@ -83,4 +83,5 @@ python3 .claude/skills/checking-q2-impact/scripts/main.py summary --since YYYY-M
 ## Approval gates
 
 - Run `record --apply` only after the user has approved the exact dry run, including its labels and issue drafts, and repeat every approved `--file-anyway N` option.
-- File a q2 issue only when dedupe returned no candidates, or the user explicitly rejected every candidate and approved a new dry run using `--file-anyway`.
+- File a q2 issue that `record` plans only when dedupe returned no candidates, or the user explicitly rejected every candidate and approved a new dry run using `--file-anyway`.
+- File a side-finding draft only as described under "Side findings" in [references/agent-step.md](references/agent-step.md): reuse a confirmed candidate, otherwise file after the user dismisses every candidate and approves the draft.
