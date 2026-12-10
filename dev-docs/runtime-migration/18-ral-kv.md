@@ -120,6 +120,7 @@ export function openKeyValueStore(dir: string, name: string): Promise<KeyValueSt
 
 Differences from `Deno.Kv` that the two callers absorb: `get` returns the value directly (not `{ value, versionstamp }`); `set` returns `void` and throws on failure (not `{ ok }`); `list` takes a bare prefix (not `{ prefix }`); `KvEntry` has no `versionstamp`.
 The store knows its own file, so callers no longer pass a file to `kvOp`/`getKv`: `ProjectCacheImpl.indexFile` and `SassCache.kvFile` (with the third constructor argument) are removed.
+This overrides the retired `OPEN-DECISIONS.md` row "PR 18 Tasks 2–3", which kept the three-argument constructor: `sassCache()` is its only caller, and `kvFile` named the store's own file only in warnings and errors.
 
 `src/core/sass/cache.ts`: `SassCache` is `constructor(kv: KeyValueStore, path: string)`; `cleanup(temp, registryKey)` is unchanged.
 `checkVersion(kv, path)` receives `storeDir`, so its three messages name the folder instead of the index file (no test asserts them).
@@ -144,8 +145,8 @@ Task 4 adds `export class SassCache` (for the test) and `outputPath(identifierHa
 - `rg -n 'Deno\.' tests/unit/ral/kv.test.ts tests/unit/ral/kv-writer.ts` prints nothing.
 - `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/kv.test.ts unit/kv-damage.test.ts unit/project-cache.test.ts unit/sass-cache.test.ts unit/tools/check-runtime-boundary.test.ts` passes.
 - `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/check/check-project-config-only.test.ts smoke/render/render-html.test.ts smoke/project/` passes (project cache creation, Sass cache hits during HTML render).
-- After two renders of `tests/docs/website-image-base`, its `.quarto/project-cache/v8-<branch>/` contains `index.kv`, and the Sass cache's `v8-<branch>/` directory contains `sass-index.kv` and `<32 hex>-<32 hex>.css` files, with any `sass.kv`/`<32 hex>.css` already there untouched (Decision 1 option B: `sass.kv` and `<32 hex>.css`, as before).
-- Baseline, relative to the branch base: `src.denoCalls` −5, `src.stdImportFiles` −1 (`cache.ts` no longer imports `testing/asserts`), `tests` unchanged, committed.
+- After two renders of `tests/docs/website-image-base`, its `.quarto/project-cache/v8-<branch>/` contains `index.kv`, and the Sass cache's `v8-<branch>/` directory contains `sass-index.kv` and `<32 hex>-<32 hex>.css` files, with any `sass.kv`/`<32 hex>.css` already there untouched.
+- Baseline, relative to the branch base: `src.denoCalls` −5, `src.stdImportFiles` −1 (`cache.ts` no longer imports `testing/asserts`), `tests.denoCalls` −1 (Task 2's rewritten project-cache test reads the legacy file with the layer's `readTextFileSync`, where `main` has `Deno.readTextFileSync`), committed.
 
 ## Plan
 
@@ -982,8 +983,8 @@ Run the test of Step 1 again. Expected: `0 failed`.
 - [ ] **Step 3: Update the baseline**
 
 Run: `package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts --update-baseline`, then `git diff tools/runtime-boundary-baseline.json`.
-Expected: `src.denoCalls` lower by 5 (85 → 80 if no other PR moved it), `src.stdImportFiles` lower by 1 (8 → 7), nothing else changed.
-If `tests.denoCalls` moved, a test edit added or removed a raw `Deno.` access: find it with `git diff upstream/main...HEAD -- tests | rg '^[-+].*Deno\.'` and replace an added one with the layer call.
+Expected: `src.denoCalls` lower by 5 (85 → 80 if no other PR moved it), `src.stdImportFiles` lower by 1 (8 → 7), `tests.denoCalls` lower by 1 (775 → 774: Task 2's project-cache test), nothing else changed.
+If `tests.denoCalls` moved by anything else, a test edit added or removed a raw `Deno.` access: find it with `git diff upstream/main...HEAD -- tests | rg '^[-+].*Deno\.'` and replace an added one with the layer call.
 
 - [ ] **Step 4: Rules doc**
 
@@ -1005,7 +1006,7 @@ If `deno fmt` rewraps lines of the two tool files that this task did not touch, 
 
 ## Verification
 
-- `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/kv.test.ts unit/kv-damage.test.ts unit/project-cache.test.ts unit/sass-cache.test.ts unit/tools/check-runtime-boundary.test.ts` → `0 failed`; 8 + 8 + 6 + 11 cases in the first four files (10 Sass cases under Decision 1 option B).
+- `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/kv.test.ts unit/kv-damage.test.ts unit/project-cache.test.ts unit/sass-cache.test.ts unit/tools/check-runtime-boundary.test.ts` → `0 failed`; 8 + 8 + 6 + 11 cases in the first four files.
 - `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/check/check-project-config-only.test.ts smoke/render/render-html.test.ts smoke/project/` → `0 failed`.
 - `cd src && ../package/dist/bin/tools/x86_64/deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts` → exit 0.
 - `package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts` → passes at the new baseline.

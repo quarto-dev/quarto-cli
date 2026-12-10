@@ -90,7 +90,7 @@ Out:
 - `.github/workflows/test-smokes-built.yml`.
 - The remaining `deno.land` and CDN entries of `src/import_map.json` and `src/vendor_deps.ts` (PRs 03–07).
 - Changelog: no user-visible change (build scripts, CI and developer tooling only).
-- The PR's row in README "The sequence": step 0 sets it (`AGENTS.md`); no task of this plan edits `README.md`.
+- The PR's row in README "The sequence": the PR branch does not edit `README.md` or `HANDOFF.md` (`AGENTS.md`); the post-merge closeout updates the row.
 
 ### Interfaces
 
@@ -173,7 +173,8 @@ On Windows, run them in Git Bash and use `package/dist/bin/quarto.cmd`, `package
 The Deno binary is `package/dist/bin/tools/x86_64/deno` (Apple Silicon: `tools/aarch64/deno`).
 Stage by path; never `git add -A`.
 Format only the files a task creates (`<deno> fmt <files>`; if it reports no target files because `deno.jsonc` limits `fmt` to `src/`, add `--no-config`); do not reformat the files a task edits by one line.
-Keep any output a later step reads out of `/tmp`: use `package/pkg-working/` (git-ignored) and record the path in the execution log.
+Keep any output a later step reads out of `/tmp` and out of `package/pkg-working/`, which every `prepare-dist` deletes (`package/src/common/prepare-dist.ts`): copy it into the execution log.
+`package/pkg-working/` is fine for output read only in the step that produced it.
 A step marked "measured" states an outcome this plan could not verify in advance; copy the real output into the execution log and follow the branch the step gives.
 
 ### Task 1: The `quarto run` stdlib lockfile
@@ -229,7 +230,9 @@ cmd /c package\scripts\deno_std\download.bat; "exit=$LASTEXITCODE"
 git status --short src/resources/deno_std/
 ```
 Expected: the cache is rebuilt, `exit=0`, and `git status` prints nothing (the cache directory is git-ignored). Then skip Step 3.
-Not verified when this plan was written: whether Deno 2.9 accepts the version-3 `deno_std.lock` under `--frozen`. If the run fails with `The lockfile is out of date`, do Step 3.
+Measured on Windows on 2026-12-10 (Deno 2.9.8, `main` at `9230683`): `deno cache --frozen` with a copy of the version-3 `deno_std.lock` and an empty `DENO_DIR` exits 0 and leaves the lockfile byte-identical; the same run with one specifier removed from the copy fails with `The lockfile is out of date`.
+Linux and macOS run the same Deno version but were not measured.
+If the run fails with `The lockfile is out of date`, do Step 3.
 Any other failure: stop and report it.
 
 - [ ] **Step 3: Only if Step 2 reported the lockfile out of date: rewrite its format**
@@ -652,7 +655,9 @@ async function denoInfo(root: string, aggregate: string): Promise<Graph> {
       "--unstable-kv",
       "--unstable-ffi",
       `--importmap=${join(root, "src", "import_map.json")}`,
-      aggregate,
+      // A file URL: deno info reads an absolute Windows path's drive letter as a URL scheme
+      // and reports the module as external, with no dependencies.
+      toFileUrl(aggregate).href,
     ],
   });
   if (!out.success) {
@@ -710,6 +715,12 @@ if (import.meta.main) {
     }
     console.log(
       "Fix: import the module from an in-tree seam (tests/asserts.ts, src/) or add it to tests/test-deps.ts, then update deno.lock (QUARTO_UPDATE_DENO_LOCK=1 with configure, see dev-docs/add-typescript-dependency.md).",
+    );
+    exit(1);
+  }
+  if (remote === 0) {
+    console.log(
+      "::error::deno info found no remote module in the tests' graph: the check would pass without checking anything.",
     );
     exit(1);
   }
@@ -972,7 +983,7 @@ mkdir -p "$RUNNER_TEMP"
 then paste the body of the "Run the bundle from an empty DENO_DIR" step into a subshell (`( ... )`), so that its `exit 1` and `export` lines do not affect the session.
 Afterwards, even when a render failed, restore the entry point and check it: `mv src/quarto1.ts src/quarto.ts && git status --short src/quarto.ts src/quarto1.ts` prints nothing.
 Expected: each group prints the tail of its log and the five `test -f` lines pass.
-Not verified when this plan was written: the five renders from the bundle with an empty `DENO_DIR`, on any OS. A failure here is a finding, not a plan error: record the log (`package/pkg-working/gate-tmp/bundle-logs/<name>.log`) and apply the triage rules of Task 6 Step 4.
+Not verified when this plan was written: the five renders from the bundle with an empty `DENO_DIR`, on any OS. A failure here is a finding, not a plan error: copy the log (`package/pkg-working/gate-tmp/bundle-logs/<name>.log`) into the execution log before any later `prepare-dist` deletes it, and apply the triage rules of Task 6 Step 4.
 Remove the render outputs afterwards: run `git clean -ndx tests/docs/callouts.html tests/docs/callouts_files tests/docs/website-image-base/_site tests/docs/ojs tests/docs/smoke-all/2026/02/12 tests/docs/manuscript/base`, check that only render outputs are listed, then run the same command with `-fdx`.
 
 - [ ] **Step 6: Commit**
