@@ -1,0 +1,5 @@
+project:
+  type: default
+  output-dir: _output
+  pre-render: pre.ts
+  post-render: post.ts
