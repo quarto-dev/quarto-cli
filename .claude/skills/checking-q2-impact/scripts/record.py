@@ -300,11 +300,8 @@ class Deduper:
         return candidates
 
     def run(self, row: Row) -> tuple[str | None, list[Candidate]]:
-        existing = list(row.existing)
-        saved = saved_issue(row)
+        saved, existing = known_issues(row)
         if saved:
-            if saved not in existing:
-                existing.insert(0, saved)
             row.existing = existing
             return saved, []
 
@@ -337,6 +334,20 @@ def plan_digest(row: Row, writes: list[Write]) -> str:
 def unapproved_rows(rows: list[Row], digests: dict[int, str]) -> list[int]:
     """PRs whose plan differs from the last dry run, or that never had one."""
     return [row.number for row in rows if row.plan_digest != digests[row.number]]
+
+
+def known_issues(row: Row) -> tuple[str | None, list[str]]:
+    """The saved issue when it matches the planned kind, and the row's candidate
+    refs. A saved issue of the other kind stays a candidate, since search may not
+    index a just-created issue yet."""
+    existing = list(row.existing)
+    saved = saved_issue(row)
+    if row.q2_issue and row.q2_issue not in existing:
+        if saved:
+            existing.insert(0, saved)
+        else:
+            existing.append(row.q2_issue)
+    return saved, existing
 
 
 def _all_labels(repo: str) -> list[dict[str, Any]]:

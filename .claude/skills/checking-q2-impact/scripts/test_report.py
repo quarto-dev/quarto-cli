@@ -42,6 +42,9 @@ def make_report() -> Report:
             )
         ],
         prerequisite="per-assertion test output",
+        q2_issue="quarto-dev/q2#2000",
+        q2_issue_kind="prerequisite",
+        plan_digest="0123abcd",
     )
     return Report(
         version=1,
@@ -67,6 +70,8 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(row.areas[0].notes, "callout.lua is carried without patches")
         self.assertEqual(row.areas[0].last_reviewed, "2026-12-08")
         self.assertEqual(row.tests[0].status, "passed-or-skipped")
+        self.assertEqual(row.q2_issue_kind, "prerequisite")
+        self.assertEqual(row.plan_digest, "0123abcd")
 
     def test_old_report_loads_with_defaults(self) -> None:
         data = make_report().to_dict()

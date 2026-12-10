@@ -8,6 +8,7 @@ from pathlib import Path
 from record import (
     hide_local_paths,
     is_own_issue,
+    known_issues,
     plan_writes,
     plan_digest,
     require_steps,
@@ -252,6 +253,14 @@ class PlanWritesTests(unittest.TestCase):
         self.assertEqual(row.action, "link-existing")
         writes = plan(row, file_anyway=True)
         self.assertEqual([write.kind for write in writes], ["issue-create", "label-add"])
+
+    def test_saved_issue_of_another_kind_stays_a_candidate(self) -> None:
+        row = make_row(
+            "gap", q2_issue="quarto-dev/q2#2000", q2_issue_kind="prerequisite"
+        )
+        saved, existing = known_issues(row)
+        self.assertIsNone(saved)
+        self.assertIn("quarto-dev/q2#2000", existing)
 
     def test_saved_issue_without_kind_is_not_trusted(self) -> None:
         self.assertIsNone(saved_issue(make_row("gap", q2_issue="quarto-dev/q2#2000")))
