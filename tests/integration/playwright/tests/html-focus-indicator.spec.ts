@@ -70,6 +70,24 @@ test("sidebar search input shows the focus ring on its form", async ({
   await expect(input).toHaveCSS("outline-style", "none");
 });
 
+// The back to top button is revealed on keyboard focus and draws the same
+// ring as every other control (#15187).
+test("back to top button shows the focus ring", async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 400 });
+  await page.goto(getUrl("website/focus-indicator/_site/index.html"), {
+    waitUntil: "load",
+  });
+  await page.evaluate(() => window.scrollTo({ top: 200, behavior: "instant" }));
+
+  const button = page.locator("#quarto-back-to-top");
+  expect(await tabUntilFocused(page, browserName, button, 40)).toBe(true);
+  await expect(button).toHaveCSS("opacity", "1");
+  await expectFocusRing(button);
+});
+
 // Regression tests for #14774: these buttons carry Bootstrap's `btn` class
 // with no `btn-*` variant, so Bootstrap's own .btn:focus-visible left them
 // with no indicator.

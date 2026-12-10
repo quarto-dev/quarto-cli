@@ -1,0 +1,10 @@
+---
+title: "Back to top keyboard access"
+---
+
+Fixture for keyboard access to the back to top button (#15187).
+The page is long and has no headings or links in its body, so the only focusable controls are the navbar, the button and the footer link.
+
+<div style="height: 300vh;"></div>
+
+End of page.
