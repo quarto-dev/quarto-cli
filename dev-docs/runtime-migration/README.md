@@ -131,11 +131,11 @@ The original month estimates from `00-assessment.md` section 7 are retained belo
 | Flip shipped in a prerelease | PR 33 merged, first 1.13 prerelease on Node | September 2027; 1.13 | `v1.13` branch cut: _date to confirm_ |
 | Deno removed | PR 37 merged | 1.14 | after the 1.13 soak and stable release |
 
-PR 00c's old "Starting with Quarto 1.12" text must become "Starting with Quarto 1.13" when executed.
-Apply the release correction row of `OPEN-DECISIONS.md` to its tests, migration page and changelog, and to PRs 33–37.
+PR 00c shipped its notice with the "Starting with Quarto 1.13" text (#15490).
+Apply the release correction row of `OPEN-DECISIONS.md` to PRs 33–37.
 Revisit these targets if the confirmed cut dates cannot accommodate the gates.
 
-Note of 2026-12-09: Phase 0 has seven PRs left (the 00b remainder, 00c in review, 03–07; 01 is closed) and 00b has not started, so "end of 2026" for Phase 0 is at risk.
+Note of 2026-12-10: Phase 0 has six PRs left (the 00b remainder, 03–07; 00c merged as #15490, 01 is closed) and 00b has not started, so "end of 2026" for Phase 0 is at risk.
 The cut dates are still to confirm.
 
 ### Open decisions with an owner (besides A9–A11 above)
@@ -274,12 +274,11 @@ record their progress in the plan file and commit it with the task.
 
 ## The sequence
 
-Startable now (2026-12-09; every dependency merged): 00b, 02b, 39, HL, 17, 18, 19, 20b.
+Startable now (2026-12-10; every dependency merged): 00b, 02b, 39, HL, 17, 18, 19, 20b.
 
 - 00b first: it is on the critical path and blocks 03–07, 20, 25 and 26.
 - 20b can start now, but merge it after HL and 19. The plans overlap in `src/deno_ral/fs.ts`, `src/core/log.ts` and the `resources` count.
 - 17, 18, 19 and 39 have disjoint code files and can run in parallel worktrees; each regenerates the ratchet baseline on rebase (rule 8).
-- 00c is in review (#15490, draft).
 
 The post-merge closeout rebuilds this list from the tables (step 3 of "After a PR merges"); the tables govern if the two disagree.
 
@@ -297,7 +296,7 @@ Every PR that changes a count lands after 02c; preparing it earlier is fine.
 | 02d | [02d-ratchet-counts-indirect-deno.md](02d-ratchet-counts-indirect-deno.md) | The ratchet also counts `Deno?.x`, `globalThis["Deno"]` and a bare `globalThis.Deno` | 02c | standard | S | merged |
 | 00a | [00a-deno-bump.md](00a-deno-bump.md) | Deno 2.9.8 security bump (#15186), shipped in Quarto 1.11.9 | 02 | standard | S | merged |
 | 00b | [00b-lockfile-and-bundle-gate.md](00b-lockfile-and-bundle-gate.md) | Committed `deno.lock` with `--frozen` (six entrypoints); `tools/check-test-imports.ts` keeps the unlocked tests inside that graph; three-OS bundle gate (cold cache, external-specifier grep, five renders); the lockfile half landed via #15259 and the plan, rewritten on 2026-12-09, covers only the remainder (frozen `deno_std.lock`, the two checks, the gate) | 02, 00a | hard | M | planned (partly landed via #15259) |
-| 00c | [00c-quarto-run-deprecation-notice.md](00c-quarto-run-deprecation-notice.md) | One-time notice when `quarto run` or a pre/post-render `.ts` script runs on Deno; `QUARTO_RUN_DENO_NOTICE=0` | 02 | standard | S | in progress (#15490 draft) |
+| 00c | [00c-quarto-run-deprecation-notice.md](00c-quarto-run-deprecation-notice.md) | One-time notice when `quarto run` or a pre/post-render `.ts` script runs on Deno; `QUARTO_RUN_DENO_NOTICE=0`; merged as #15490 | 02 | standard | S | merged |
 | 01 | [01-quick-fixes-from-spike.md](01-quick-fixes-from-spike.md) | Closed, no PR: the `assert`→`with` half landed with PR 00a, the sorted bslib order with PR 12 (#15426), and `tests/unit/ral/fs.test.ts` ("readDirSync and readDir are sorted by name") pins the sorted `readDirSync` that `bslibComponentRules` calls | 02, 00a | standard | S | closed |
 | 03 | [03-deps-skypack-to-npm.md](03-deps-skypack-to-npm.md) | Replace every `cdn.skypack.dev` import-map entry with `npm:`; CommonJS bundling proof | 02, 00b | standard | M | planned |
 | 04 | [04-deps-deno-land-x-small.md](04-deps-deno-land-x-small.md) | Replace semver, media_types, xmlp, xml, cache, events; cookie jar on tough-cookie | 02, 00b | hard | M | planned |
@@ -418,6 +417,7 @@ Baseline on `main` after #15427 (`c3e91773a`, 2026-11-26): `src` 384 / 49 (123 f
 Baseline on `main` after #15429 (`6c6123b94`, 2026-11-27): `src` 219 / 49 (165 fewer Deno calls); the other scopes are unchanged.
 Baseline on `main` after #15435 (`b234c0c17`, 2026-12-01): `src` 85 / 49 (134 fewer Deno calls), `package/src` 207 / 3 (34 fewer), `tests` 775 / 176 (one more: the accepted `launcher-arguments` fixture that keeps a direct `windowsRawArguments` call); `src-js` and `resources` are unchanged.
 Baseline on `main` after #15448 (`b48cdac30`, 2026-12-02): `src` 85 / 8 (41 fewer std-import files), `package/src` 207 / 0 (3 fewer); the other scopes are unchanged.
+Baseline on `main` after #15490 (`61b9d4e18`, 2026-12-10): `src` 87 / 8 (two more), `tests` 776 / 176 (one more): the boundary check counts the prose `Deno.` in PR 00c's notice strings and its unit test (`OPEN-DECISIONS.md`, PR 25 row); the other scopes are unchanged.
 
 The std column counts files with a direct std import that the std boundary rule does not allow-list (PR 02); 13 `src` files and 1 `package/src` file import allow-listed seams only and are not counted.
 Zero in `src`, `src-js` and `package/src`, and an explicit allow-list for `resources`, is the exit criterion of Phase 1 (PR 25).

@@ -19,15 +19,15 @@ Both derive from the files here; the files are canonical.
 
 Earlier state, the per-merge log and the planning-era notes are in [HANDOFF-HISTORY.md](HANDOFF-HISTORY.md); nothing there is needed to resume.
 
-## State (2026-12-09)
+## State (2026-12-10)
 
 - The plans merged to `main` as #15133 on 2026-10-20. Quarto 1.11.9 shipped on Deno 2.9.8 on 2026-10-30; `main` targets 1.12.
 - Corrected release targets: boundary work and the script notice in 1.12 on Deno, Node in 1.13, bundled-Deno removal in 1.14. The release correction row of `OPEN-DECISIONS.md` governs old version promises, compatibility windows, rollback and changelog paths at plan step 0.
-- Merged, 13 of 45 PRs: 02 (#15135), 02c (#15153), 02d (#15218), 00a (#15186), 09 (#15223), 10 (#15418), 11 (#15423), 12 (#15426), 13 (#15427), 14 (#15429), 08 (#15435), 22 (#15448), 14b (#15453).
+- Merged, 14 of 45 PRs: 02 (#15135), 02c (#15153), 02d (#15218), 00a (#15186), 09 (#15223), 10 (#15418), 11 (#15423), 12 (#15426), 13 (#15427), 14 (#15429), 08 (#15435), 22 (#15448), 14b (#15453), 00c (#15490).
   #15259 landed the lockfile half of PR 00b. PR 01 is closed without a PR (README row 01).
-- In progress: PR 00c, upstream draft #15490. Every task is ticked; it waits on the CI read, the quarto-web page and `gh pr ready`.
+- PR 00c (#15490, `61b9d4e18`): `.ts`/`.js` scripts run by `quarto run`, project `pre-render`/`post-render` or `ipynb-filters` print a one-time notice that they move to Node in Quarto 1.13 (`src/core/run/deno-notice.ts`); `QUARTO_RUN_DENO_NOTICE=0` silences it, and the test runners and the VS Code "Run Quarto test" configuration set it. `--dev` runs and Quarto's own scripts under `resourcePath()` print nothing. The notice links to `https://quarto.org/docs/projects/scripts-deno-to-node.html`, which the quarto-web author must publish before 1.12 ships. PR 35 removes the notice (its step-0 row lists the files).
 - Nothing else has started.
-- Ratchet baseline (`tools/runtime-boundary-baseline.json`, `Deno.*` calls / std-import files): `src` 85 / 8, `src-js` 7 / 0, `resources` 12 / 1, `package/src` 207 / 0, `tests` 775 / 176.
+- Ratchet baseline (`tools/runtime-boundary-baseline.json`, `Deno.*` calls / std-import files): `src` 87 / 8, `src-js` 7 / 0, `resources` 12 / 1, `package/src` 207 / 0, `tests` 776 / 176. The `src` and `tests` counts include the prose `Deno.` in PR 00c's notice (`OPEN-DECISIONS.md`, PR 25 row).
 - On `main`: `src/deno_ral/fs.ts`, `temp.ts`, `errors.ts`, `env.ts`, `process.ts`, `colors.ts`, `flags.ts`, `encoding.ts`, with contract tests under `tests/unit/ral/`; `tools/codemod-deno-ral.ts`; the end-to-end preview, Jupyter daemon, `inspect` pipe and process-group tests of PR 14b.
 - Left on Deno on purpose, each with its owner:
   - the ratchet's `src` exclusions, standalone TS under `src/resources` and `src/webui`, and `src/core/lib` (bundled for the browser): skipped by the codemods of PRs 10–14;
@@ -40,7 +40,7 @@ Earlier state, the per-merge log and the planning-era notes are in [HANDOFF-HIST
 
 1. Work from an up-to-date `main`: the plans are there.
 2. Read `README.md`, then `00-assessment.md` sections 10 and 11, then `_TEMPLATE.md`.
-3. PR 00c is in review (#15490, draft): what is left is the maintainer's (CI read, the quarto-web page, `gh pr ready`), then the post-merge closeout. Prioritize it for the `v1.12` branch cut.
+3. PR 00c is merged (#15490). Before 1.12 ships, the quarto-web author publishes the migration page its notice links to (`docs/projects/scripts-deno-to-node.qmd`).
 4. Start PR 00b from its plan, rewritten on 2026-12-09 to cover only what #15259 left (there is no overlap row to read any more). It blocks PRs 03–07, which in turn block PR 25.
 5. The harness leak repair has a plan (`HL-test-harness-leak-repair.md`); PRs 15, 16, 23 and 31 wait for it.
 6. What else can start, and in what order, is the "Startable now" list at the top of README "The sequence".

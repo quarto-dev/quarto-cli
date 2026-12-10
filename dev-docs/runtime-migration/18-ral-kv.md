@@ -983,7 +983,7 @@ Run the test of Step 1 again. Expected: `0 failed`.
 - [ ] **Step 3: Update the baseline**
 
 Run: `package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts --update-baseline`, then `git diff tools/runtime-boundary-baseline.json`.
-Expected: `src.denoCalls` lower by 5 (85 → 80 if no other PR moved it), `src.stdImportFiles` lower by 1 (8 → 7), `tests.denoCalls` lower by 1 (775 → 774: Task 2's project-cache test), nothing else changed.
+Expected: `src.denoCalls` lower by 5 (87 → 82 if no other PR moved it), `src.stdImportFiles` lower by 1 (8 → 7), `tests.denoCalls` lower by 1 (776 → 775: Task 2's project-cache test), nothing else changed.
 If `tests.denoCalls` moved by anything else, a test edit added or removed a raw `Deno.` access: find it with `git diff upstream/main...HEAD -- tests | rg '^[-+].*Deno\.'` and replace an added one with the layer call.
 
 - [ ] **Step 4: Rules doc**

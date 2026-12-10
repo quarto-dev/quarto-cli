@@ -724,7 +724,7 @@ git commit -m "Add parseHtml timing script and workflow (native baseline for the
 - [ ] **Step 1: Update the baseline**
 
 Run: `package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts --update-baseline`, then `git diff tools/runtime-boundary-baseline.json`.
-Expected: `src.denoCalls` falls by 1 (`Deno.dlopen` moved into the package; 85 → 84 if no other PR moved it); nothing else changes.
+Expected: `src.denoCalls` falls by 1 (`Deno.dlopen` moved into the package; 87 → 86 if no other PR moved it); nothing else changes.
 If `src` did not fall, or the tool reports a covered API, a listing restored a direct call the layer replaces: `rg -n 'Deno\.' src/core/deno-dom.ts` must print nothing.
 
 - [ ] **Step 2: Commit**
