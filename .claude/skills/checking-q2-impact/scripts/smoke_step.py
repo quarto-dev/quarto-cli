@@ -106,9 +106,15 @@ def doc_source(row: Row) -> tuple[str, str]:
     return "quarto-dev/quarto-cli", row.merge_commit
 
 
-def cli(args: Any) -> int:
+def finish_tested_row(row: Row) -> None:
+    """Mark the row tested and rebuild its reasons from the new results."""
     from verdict import combine  # verdict imports this module
 
+    row.tested = True
+    _, row.reasons = combine(row)
+
+
+def cli(args: Any) -> int:
     report = read_report(args.report)
     q2_bin = report.q2_bin or ensure_nightly(report.q2_version, args.cache_dir or "")
 
@@ -139,8 +145,7 @@ def cli(args: Any) -> int:
                     [posixpath.basename(doc) for doc in docs],
                 )
                 row.tests.extend(parse_call_test(output, docs))
-        row.tested = True
-        _, row.reasons = combine(row)
+        finish_tested_row(row)
 
     write_report(args.report, report)
     print(q2_bin)

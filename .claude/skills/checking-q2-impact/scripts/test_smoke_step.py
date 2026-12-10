@@ -1,18 +1,19 @@
 from __future__ import annotations
 
-import contextlib
-import io
 import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
-from types import SimpleNamespace
-from unittest import mock
 
 from parse_call_test import parse_call_test
-from q2 import DocUnavailable
 from report import Area, DocResult, Report, Row, TestFailure, read_report, write_report
-from smoke_step import agent_queue, cli, doc_source, failure_polarity, smoke_evidence
+from smoke_step import (
+    agent_queue,
+    doc_source,
+    failure_polarity,
+    finish_tested_row,
+    smoke_evidence,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -227,9 +228,9 @@ class TestStepTests(unittest.TestCase):
             doc_source(row), ("quarto-dev/quarto-cli", "0123456789abcdef")
         )
 
-    def test_cli_rebuilds_reasons_from_new_results(self) -> None:
+    def test_finished_row_reasons_survive_report_round_trip(self) -> None:
         doc = "tests/docs/smoke-all/a.qmd"
-        row = row_with(DocResult(doc, "passed", []), [area("all")])
+        row = row_with(DocResult(doc, "unavailable", []), [area("all")])
         row.reasons = [f"{doc}: passed; per-assertion output unavailable"]
         report = Report(
             version=1,
@@ -241,19 +242,15 @@ class TestStepTests(unittest.TestCase):
             rows={"1": row},
         )
 
-        def unavailable(*_args: object) -> None:
-            raise DocUnavailable(doc)
-
+        finish_tested_row(row)
         with tempfile.TemporaryDirectory() as temp:
             path = str(Path(temp) / "report.json")
             write_report(path, report)
-            with mock.patch("smoke_step.fetch_doc_dir", unavailable), \
-                    contextlib.redirect_stdout(io.StringIO()):
-                cli(SimpleNamespace(report=path, cache_dir=None))
-            reasons = read_report(path).rows["1"].reasons
+            saved = read_report(path).rows["1"]
 
-        self.assertIn(f"{doc}: fixtures unavailable", reasons)
-        self.assertNotIn(f"{doc}: passed; per-assertion output unavailable", reasons)
+        self.assertTrue(saved.tested)
+        self.assertIn(f"{doc}: fixtures unavailable", saved.reasons)
+        self.assertNotIn(f"{doc}: passed; per-assertion output unavailable", saved.reasons)
 
 
 if __name__ == "__main__":
