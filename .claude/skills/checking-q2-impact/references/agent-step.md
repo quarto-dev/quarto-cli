@@ -50,11 +50,14 @@ reachability or locate a counterpart, not as a substitute for the behavioral
 comparison. Inspect the vendored pin when the area is vendored.
 
 For each difference, check whether Quarto 1 already behaved that way before
-the PR: read the changed source at the merge commit's first parent, or render
-with a build of that first parent. An older build is a valid baseline only
-after checking that no commit between it and the first parent changes the
-behavior. A difference that predates the PR is a
-side finding or a missing prerequisite, not evidence for this PR's gap.
+the PR, at the PR's base: the merge commit's first parent for a merge or squash
+merge. A rebase merge puts each PR commit on `main`, so the merge commit's first
+parent may already hold part of the PR; compare `git log --oneline` before the
+merge commit with the PR's commit titles and use the parent of the oldest PR
+commit. Read the changed source at that base, or render with a build of it. An
+older build is a valid baseline only after checking that no commit between it
+and the base changes the behavior. A difference that predates the PR is a side
+finding or a missing prerequisite, not evidence for this PR's gap.
 
 Return separately:
 1. RAN: every command, working directory, exit status, and observed output,
