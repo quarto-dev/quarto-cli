@@ -68,7 +68,7 @@ local proof_theme_colors = {
 
 -- A proof is numbered only when its identifier is a crossref id (`prf-`,
 -- `rem-` or `sol-`).
-local function is_numbered_proof(identifier)
+function is_numbered_proof(identifier)
   local ref = identifier and refType(identifier)
   return ref ~= nil and crossref.categories.by_ref_type[ref] ~= nil
 end
@@ -127,9 +127,11 @@ end, function(proof_tbl)
     local preamble = pandoc.List()
     local env = proof.env
 
-    local has_ref = refType(proof_tbl.identifier) ~= nil
+    local has_ref = is_numbered_proof(proof_tbl.identifier)
     if has_ref then
       env = "ref" .. env
+    elseif proof_tbl.identifier and proof_tbl.identifier ~= "" then
+      el.identifier = proof_tbl.identifier
     end
 
     preamble:insert(pandoc.RawInline("latex", "\\begin{" .. env .. "}"))
@@ -209,7 +211,7 @@ end, function(proof_tbl)
     local span_title = pandoc.Emph(pandoc.Str(envTitle(proof.env, proof.title)))
     local entry = crossref.index.entries[proof_tbl.identifier]
     local type = refType(proof_tbl.identifier)
-    if type then
+    if proof_tbl.identifier and proof_tbl.identifier ~= "" then
       el.identifier = proof_tbl.identifier
     end
     if entry then
