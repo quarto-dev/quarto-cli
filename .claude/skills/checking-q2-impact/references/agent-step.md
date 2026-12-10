@@ -106,3 +106,9 @@ For PRs outside the budget, or investigations without decisive evidence and no n
 ## Side findings
 
 A q2-only bug found during investigation is separate from the source PR's gap verdict. Draft a separate q2 issue with its own minimal repro and evidence, show that draft to the user, and file it only after explicit approval. Do not attach it automatically to the source PR's planned issue or label write.
+
+`record` neither dedupes nor files side findings, so the agent does both by hand:
+
+- Write each draft to `drafts/side-<pr>-<slug>.md` beside the report, where `<pr>` is the PR whose investigation found it and `<slug>` names the problem in a few words. One draft per problem: when another PR shows the same problem, mention it in the existing draft. Cite public references only, as for `set-verdict` evidence.
+- Before showing the draft, search open and closed `quarto-dev/q2` issues and the q2 strands (`braid search` in a q2 checkout, or `.braid/snapshot.jsonl` at the report's q2 ref) for the problem's terms.
+- End the draft with a `## Dedupe notes (for the reviewer, remove before filing)` section listing the searches, any candidate matches, and the PRs that revealed the problem.
