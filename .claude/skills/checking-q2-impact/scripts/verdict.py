@@ -11,18 +11,26 @@ _AGENT_STATUSES = {"needs-check", "gap", "handled", "unclear"}
 
 
 def combine(row: Row) -> tuple[str, list[str]]:
-    """Fold area statuses, attaching smoke results as evidence only."""
-    reasons, row.test_evidence = smoke_evidence(row)
+    """Fold area statuses and rebuild the reasons from the current row state.
+
+    Reasons name every area the agent decides or still has to decide. Test
+    notes and the Quarto 1 CI hint are agent inputs, so they are listed only
+    while an area is still needs-check.
+    """
+    test_notes, row.test_evidence = smoke_evidence(row)
+    reasons: list[str] = []
     statuses: list[str] = []
 
     for area in row.areas:
-        status = area.status
-        if status == "needs-check":
-            status = "unclear"
+        if area.status in _AGENT_STATUSES:
             reason = f"{area.area}: {area.reason}"
             if reason not in reasons:
                 reasons.append(reason)
-        statuses.append(status)
+        statuses.append("unclear" if area.status == "needs-check" else area.status)
+
+    if any(area.status == "needs-check" for area in row.areas):
+        reasons.extend(note for note in test_notes if note not in reasons)
+        reasons.append(f"Quarto 1 CI hint: {'green' if row.ci_green else 'not green'}")
 
     if not statuses:
         statuses.append("unclear")

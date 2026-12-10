@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from parse_call_test import parse_call_test
 from q2 import DocUnavailable, ensure_nightly, fetch_doc_dir, run_call_test
-from report import Report, Row, TestFailure, read_report, write_report
+from report import DocResult, Report, Row, TestFailure, read_report, write_report
 
 _POSITIVE_MARKERS = (
     "Required pattern not found:",
@@ -39,18 +39,19 @@ def _first_detail(f: TestFailure) -> str:
 
 
 def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
-    reasons = list(row.reasons)
+    """Return notes on inconclusive test results, and failure evidence lines."""
+    reasons: list[str] = []
     evidence: list[str] = []
 
     def add_reason(reason: str) -> None:
         if reason not in reasons:
             reasons.append(reason)
 
-    add_reason(f"Quarto 1 CI hint: {'green' if row.ci_green else 'not green'}")
-
     for doc in row.tests:
         if doc.status == "passed":
-            add_reason("passed; per-assertion output unavailable")
+            add_reason(f"{doc.file}: passed; per-assertion output unavailable")
+        elif doc.status == "unavailable":
+            add_reason(f"{doc.file}: fixtures unavailable")
         elif doc.status == "skipped":
             add_reason(f"{doc.file}: q2 skipped it")
         elif doc.status == "passed-or-skipped":
@@ -126,10 +127,7 @@ def cli(args: Any) -> int:
                 try:
                     fetch_doc_dir(repo, sha, docs[0], temp)
                 except DocUnavailable:
-                    for doc in docs:
-                        reason = f"{doc}: fixtures unavailable"
-                        if reason not in row.reasons:
-                            row.reasons.append(reason)
+                    row.tests.extend(DocResult(doc, "unavailable", []) for doc in docs)
                     continue
 
                 local_dir = Path(temp) / Path(*directory.split("/"))

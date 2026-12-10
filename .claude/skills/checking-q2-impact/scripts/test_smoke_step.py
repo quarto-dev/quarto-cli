@@ -110,14 +110,10 @@ class TestStepTests(unittest.TestCase):
         self.assertEqual(len(evidence), 2)
         self.assertTrue(all("] negative:" in item for item in evidence))
 
-    def test_ci_greenness_is_only_a_hint_reason(self) -> None:
+    def test_ci_greenness_does_not_change_evidence(self) -> None:
         green = row_with(parsed_fixture("call-test-neg.txt", "neg.qmd"), [area("native")])
         not_green = replace(green, ci_green=False)
-        green_reasons, green_evidence = smoke_evidence(green)
-        other_reasons, other_evidence = smoke_evidence(not_green)
-        self.assertIn("Quarto 1 CI hint: green", green_reasons)
-        self.assertIn("Quarto 1 CI hint: not green", other_reasons)
-        self.assertEqual(green_evidence, other_evidence)
+        self.assertEqual(smoke_evidence(green), smoke_evidence(not_green))
 
     def test_every_render_error_is_evidence(self) -> None:
         row = row_with(
@@ -148,7 +144,7 @@ class TestStepTests(unittest.TestCase):
     def test_pass_reason_notes_missing_per_assertion_output(self) -> None:
         row = row_with(parsed_fixture("call-test-pass-setup.txt", "pass.qmd"), [area("all")])
         reasons, evidence = smoke_evidence(row)
-        self.assertIn("passed; per-assertion output unavailable", reasons)
+        self.assertIn("pass.qmd: passed; per-assertion output unavailable", reasons)
         self.assertEqual(evidence, [])
 
     def test_docs_without_assertions_get_a_reason(self) -> None:
@@ -158,6 +154,7 @@ class TestStepTests(unittest.TestCase):
                 "doc.qmd: q2 passed or skipped it; text output does not say which"
             ),
             "unreported": "doc.qmd: q2 reported no result for it",
+            "unavailable": "doc.qmd: fixtures unavailable",
         }
         for status, reason in expected.items():
             with self.subTest(status=status):

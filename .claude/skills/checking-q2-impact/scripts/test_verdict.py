@@ -123,6 +123,50 @@ class CombineTests(unittest.TestCase):
         self.assertEqual(combine(row)[0], "not-applicable")
 
 
+class CombineReasonTests(unittest.TestCase):
+    def unresolved_row(self) -> Row:
+        passed = DocResult("tests/docs/smoke-all/a.qmd", "passed", [])
+        return make_row([area("render", "needs-check")], tests=[passed], tested=True)
+
+    def test_unresolved_row_lists_ci_hint_last(self) -> None:
+        row = self.unresolved_row()
+        _, reasons = combine(row)
+        self.assertEqual(reasons[0], "render: test area")
+        self.assertEqual(reasons[-1], "Quarto 1 CI hint: green")
+
+    def test_agent_decision_replaces_pre_agent_reasons(self) -> None:
+        row = self.unresolved_row()
+        row.verdict, row.reasons = combine(row)
+        resolve_areas(row, "handled", None, ["q2 renders the same output"])
+        _, reasons = combine(row)
+        self.assertEqual(reasons, ["render: agent: q2 renders the same output"])
+
+    def test_gap_row_states_the_agent_reason(self) -> None:
+        row = self.unresolved_row()
+        resolve_areas(row, "gap", None, ["q2 drops the callout title"])
+        verdict, reasons = combine(row)
+        self.assertEqual(verdict, "gap")
+        self.assertIn("render: agent: q2 drops the callout title", reasons)
+
+    def test_prerequisite_reason_survives_recompute(self) -> None:
+        row = self.unresolved_row()
+        resolve_areas(
+            row, "unclear", None, ["needs citations"], prerequisite="citation elements"
+        )
+        row.verdict, row.reasons = combine(row)
+        _, reasons = combine(row)
+        self.assertIn(
+            "render: blocked by missing q2 prerequisite: citation elements", reasons
+        )
+
+    def test_unavailable_fixture_reason_survives_recompute(self) -> None:
+        missing = DocResult("tests/docs/smoke-all/a.qmd", "unavailable", [])
+        row = make_row([area("render", "needs-check")], tests=[missing], tested=True)
+        row.verdict, row.reasons = combine(row)
+        _, reasons = combine(row)
+        self.assertIn("tests/docs/smoke-all/a.qmd: fixtures unavailable", reasons)
+
+
 class DedupeTests(unittest.TestCase):
     def test_queries_include_marker_pr_and_linked_issues(self) -> None:
         queries = dedupe_queries(make_row([area("render", "gap")]))
