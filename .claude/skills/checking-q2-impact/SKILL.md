@@ -17,7 +17,7 @@ Choose one report path in a scratch directory and use it for every step. The exa
 
 To check several named PRs, give each its own report path: `select` takes one PR and overwrites the report, and the agent budget applies per report.
 
-1. Select the PR, classify every changed path against the routing table and q2's vendored pins, then run the PR's changed smoke-all `.qmd` documents with q2.:
+1. Select the PR, classify every changed path against the routing table and q2's vendored pins, then run the PR's changed smoke-all `.qmd` documents with q2:
 
    ```bash
    python3 .claude/skills/checking-q2-impact/scripts/main.py select N --report <report.json> &&
