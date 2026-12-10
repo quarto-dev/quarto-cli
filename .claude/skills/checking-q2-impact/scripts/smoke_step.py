@@ -107,6 +107,8 @@ def doc_source(row: Row) -> tuple[str, str]:
 
 
 def cli(args: Any) -> int:
+    from verdict import combine  # verdict imports this module
+
     report = read_report(args.report)
     q2_bin = report.q2_bin or ensure_nightly(report.q2_version, args.cache_dir or "")
 
@@ -138,6 +140,7 @@ def cli(args: Any) -> int:
                 )
                 row.tests.extend(parse_call_test(output, docs))
         row.tested = True
+        _, row.reasons = combine(row)
 
     write_report(args.report, report)
     print(q2_bin)
