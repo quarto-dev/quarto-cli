@@ -4,8 +4,8 @@
 > Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Delete the `deno compile` build of the standalone `tinitex` binary (`quarto-bld compile-quarto-latexmk`, its CI workflow and the standalone entry module), because `tinitex` is being rewritten in Rust as a separate project; the latexmk modules that `quarto render --to pdf` uses stay.
-**Phase:** 1, after PR 08 and before PR 25.
-**Depends on:** nothing functionally (PR 08 first, so that neither PR edits `quarto-latexmk.ts` after the other deleted it).
+**Phase:** 1, before PR 25.
+**Depends on:** PR 02 (README "The sequence").
 **Unblocks:** PR 25 (its `src` and `package/src` zero needs `quarto-latexmk.ts`'s `Deno.args` and `compile-quarto-latexmk.ts`'s `Deno.build.target` gone: row 5 of PR 25's runtime residue table), PR 37 (which stops downloading Deno; this PR removes the last `deno compile`).
 **Branch:** `rt/39-remove-quarto-latexmk-compile`.
 **Suggested executor:** Sonnet.
@@ -42,12 +42,10 @@ They become runtime-neutral through the Phase 1 codemods like the rest of `src/`
 
 ### When to land
 
-In Phase 1, after PR 08 and before PR 25 (README order; `REVIEW-2026-10-16.md` R02).
-It touches nothing the runtime migration changes except files it deletes, and PR 25 assumes the files are gone (no conditional allow-list entry exists for them).
-The plans below still carry conditional lines for the window between PR 08 and this PR; once it lands, the coordinator removes those lines from the ones that have not executed yet:
+Merge before PR 25, which assumes these files are gone and does not allow-list them. PR 08 is not a prerequisite (see "PR 39, order and inventory" in [OPEN-DECISIONS.md](OPEN-DECISIONS.md#settled-decisions)).
+After PR 39 merges, the coordinator removes the lines below from plans that have not executed yet:
 
 - PR 06: the `src/command/render/latexmk/quarto-latexmk.ts` Cliffy edits and the `deno check ... quarto-latexmk.ts` commands.
-- PR 08: `Deno.args` at `quarto-latexmk.ts:130` (if PR 08 has not landed yet; otherwise it already edited the file this PR deletes).
 - PR 11: the `quarto-latexmk.ts` row of its table.
 - PR 19: `import.meta.main` at `quarto-latexmk.ts:128` and `Deno.build.target` at `compile-quarto-latexmk.ts:58,107` (its Task 5).
 - PR 22: `quarto-latexmk.ts` in the `flags` seam list.
