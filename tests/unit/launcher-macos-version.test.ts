@@ -13,10 +13,22 @@ import { unitTest } from "../test.ts";
 import { assert, assertEquals, assertStringIncludes } from "../asserts.ts";
 import { isWindows } from "../../src/deno_ral/platform.ts";
 import { dirname, fromFileUrl, join } from "../../src/deno_ral/path.ts";
-import { chmodSync, copySync, ensureDirSync } from "../../src/deno_ral/fs.ts";
+import {
+  copySync,
+  ensureDirSync,
+  safeChmodSync,
+} from "../../src/deno_ral/fs.ts";
 import { execProcess } from "../../src/core/process.ts";
 import { getenv } from "../../src/core/env.ts";
-import { withTempDir, writeFixture } from "../utils.ts";
+import { withTempDir } from "../utils.ts";
+
+// Write contents at the slash-separated path rel under root, creating any
+// missing parent directories.
+function writeFixture(root: string, rel: string, contents: string) {
+  const parts = rel.split("/");
+  ensureDirSync(join(root, ...parts.slice(0, -1)));
+  Deno.writeTextFileSync(join(root, ...parts), contents);
+}
 
 const repoRoot = join(dirname(fromFileUrl(import.meta.url)), "..", "..");
 const launcherSource = join(repoRoot, "package", "scripts", "common", "quarto");
@@ -36,7 +48,7 @@ function createFakeInstall(root: string, macosVersion: string) {
   };
   for (const [name, contents] of Object.entries(fakes)) {
     writeFixture(root, `fakebin/${name}`, contents);
-    chmodSync(join(root, "fakebin", name), 0o755);
+    safeChmodSync(join(root, "fakebin", name), 0o755);
   }
 }
 
