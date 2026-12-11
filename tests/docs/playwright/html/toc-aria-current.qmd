@@ -1,0 +1,22 @@
+---
+title: "TOC marks the entry for the section in view with aria-current (#15438)"
+format:
+  html:
+    toc: true
+---
+
+## First section {#first-section}
+
+{{< lipsum 3 >}}
+
+## Second section {#second-section}
+
+{{< lipsum 3 >}}
+
+### Second subsection {#second-subsection}
+
+{{< lipsum 3 >}}
+
+## Last section {#last-section}
+
+{{< lipsum 20 >}}
