@@ -814,6 +814,8 @@ export async function openKeyValueStore(dir: string, name: string): Promise<KeyV
 
 - [ ] **Step 2: Run the tests on both runtimes**
 
+First convert `writerCommand` in `tests/unit/ral/kv.test.ts` to `layerScriptCommand` (as `kv-json.test.ts` does), keeping its cross-process assertions.
+
 Run:
 ```bash
 cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/kv.test.ts unit/ral/kv-json.test.ts unit/sass-cache.test.ts; cd ..
@@ -826,7 +828,7 @@ The Deno run is also the check that Deno's `node:process` accepts `process.kill(
 - [ ] **Step 3: Commit**
 
 ```bash
-git add src/deno_ral/kv.ts
+git add src/deno_ral/kv.ts tests/unit/ral/kv.test.ts
 git commit -m "deno_ral/kv: locked JSON index <name>.json instead of Deno.Kv"
 ```
 
