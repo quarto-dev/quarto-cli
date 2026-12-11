@@ -183,7 +183,7 @@ A step marked "measured" states an outcome this plan could not verify in advance
 - Modify: `package/scripts/deno_std/download.sh`, `package/scripts/deno_std/download.bat`, `package/scripts/deno_std/lock.sh`, `configure.cmd`
 - Modify, only if Step 3 says so: `src/resources/deno_std/deno_std.lock`
 
-- [ ] **Step 1: Frozen by default, `--update-lock` to update**
+- [x] **Step 1: Frozen by default, `--update-lock` to update**
 
 In `package/scripts/deno_std/download.sh` replace the last line (the `"$QUARTO_DENO" cache ...` command) with:
 ```bash
@@ -214,7 +214,7 @@ In `configure.cmd`, after the line `CALL !QUARTO_PACKAGE_PATH!\scripts\deno_std\
 IF ERRORLEVEL 1 EXIT /B 1
 ```
 
-- [ ] **Step 2: Run the frozen download (measured)**
+- [x] **Step 2: Run the frozen download (measured)**
 
 Run (Linux, macOS):
 ```bash
@@ -235,13 +235,13 @@ Linux and macOS run the same Deno version but were not measured.
 If the run fails with `The lockfile is out of date`, do Step 3.
 Any other failure: stop and report it.
 
-- [ ] **Step 3: Only if Step 2 reported the lockfile out of date: rewrite its format**
+- [x] **Step 3: Only if Step 2 reported the lockfile out of date: rewrite its format**
 
 Run `package/scripts/deno_std/lock.sh` (Windows: `cmd /c package\scripts\deno_std\download.bat --update-lock`, with `QUARTO_DENO` set as in Step 2), then `git diff src/resources/deno_std/deno_std.lock`.
 Expected: only the lockfile format changes. Compare the resolved versions of every `jsr:@std/...` package before and after the rewrite. If none changed, repeat the commands in Step 2. This time, expect `exit=0` and `git status` to list only `deno_std.lock`.
 If a resolved version moved, stop and report it: that is a dependency update of the `quarto run` stdlib, not part of this PR.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add package/scripts/deno_std/download.sh package/scripts/deno_std/download.bat package/scripts/deno_std/lock.sh configure.cmd dev-docs/runtime-migration/00b-lockfile-and-bundle-gate.md
@@ -1142,3 +1142,16 @@ Review items closed here: S9 (bundle self-containment never checked; the lockfil
 - Windows (REVIEW-2026-10-21-windows.md): W17 (`IF ERRORLEVEL 1 EXIT /B 1`, `download.bat` path) is in the plan text (line 214, 225); W03 does not apply, since the plan creates no shell script; W35 (CRLF `deno.lock` under `--frozen`) is measured clean here: `configure.cmd` ran frozen on Windows with `core.autocrlf=true` and `git status --short deno.lock` is empty.
 - Gate: G1 no open `Plan defect:` bead for 00b (`quarto-cli-81ld.55` is closed and folded in); G2 only same; G3 verbatim code and tests for the judgement areas, no open decision without a recommendation; G4 no design-needing amendment; G5 Chris runs the Windows check and the three-OS reading of Task 6; G6 Deno `2.9.8` as the plan states; G7 past outcome to name for the reviewer: a whole-file `deno fmt` reverted in PR 22.
 - Corrections to the plan: none. No README or `HANDOFF.md` edit (`AGENTS.md`, decided 2026-12-10).
+
+### Task 1: The `quarto run` stdlib lockfile
+
+- Step 1 changed `download.sh`, `download.bat`, `lock.sh` and `configure.cmd` exactly as planned. `git diff --check -- package/scripts/deno_std/download.sh package/scripts/deno_std/download.bat package/scripts/deno_std/lock.sh configure.cmd` printed nothing, and `git grep -n -e '--lock-write' -- package/scripts` found no match.
+- Step 2 (Windows, measured): removed `src/resources/deno_std/cache`, set `QUARTO_DENO` to the bundled Deno, then ran `cmd /c package\scripts\deno_std\download.bat`. The cache was rebuilt from the pinned JSR packages; trimmed output:
+  ```text
+  + jsr:@std/yaml 0.224.3
+  + jsr:@std/yaml 1.0.5
+  exit=0
+  ```
+  `git status --short src/resources/deno_std/` printed nothing. The version-3 `deno_std.lock` did not need rewriting under `--frozen`, so Step 3 was skipped as directed.
+- Outstanding steps: Tasks 2–5, then the maintainer-gated three-OS CI work in Task 6.
+- Deviations: none.
