@@ -50,7 +50,7 @@ Review findings on the earlier draft (blockers B1, B2; S12), all addressed:
 | `tests/asserts.ts` on `@std/assert` 1.x | yes | |
 | `tests/run-tests-node.sh`/`.ps1`: argument contract, environment, binary mode, timing format, `--agent` | yes | the one function that invokes the runner (`run_test_files`) |
 | `tests/run-parallel-tests.mjs` (bucketing from timing files) | yes | |
-| Self-spawning tests (`chrome-launch*`, `harness-failure-reporting`) | yes | |
+| Self-spawning tests (`chrome-launch*`, `harness-failure-reporting`; `harness-leaks` stays Deno-only, Task 7 step 3) | yes | |
 | How `registerTest` reaches the runner (`node:test` `test()` or Vitest `test()`) | | Task 3 (Variant N) or Task 4 (Variant V) |
 | Module resolution of import-map names on Node | | Variant N: `module.register` hook; Variant V: `resolve.alias` from the import map |
 | Leak guarantees: `runChecked()` (handle check and exit guard) around every test, `sanitize` mapped onto it | yes (Task 2; the Node branches of Tasks 3 and 4 call it) | |
@@ -131,7 +131,7 @@ The tests that own files and client connections close them explicitly, as PR 16'
 - Create (Variant V): `tests/vitest.config.mjs`; modify `package.json` (`devDependencies.vitest`)
 - Create: `tests/run-tests-node.sh`, `tests/run-tests-node.ps1`, `tests/run-parallel-tests.mjs`
 - Delete: `tests/run-parallel-tests.ts`; modify `tests/run-parallel-tests.sh`, `.github/workflows/test-smokes-parallel.yml` (`jobs-matrix`)
-- Modify: `tests/unit/chrome-launch-fixtures.ts`, `tests/unit/chrome-launch.test.ts`, `tests/unit/chrome-launch-flags.test.ts`, `tests/unit/harness-failure-reporting.test.ts`
+- Modify: `tests/unit/chrome-launch-fixtures.ts`, `tests/unit/chrome-launch.test.ts`, `tests/unit/chrome-launch-flags.test.ts`, `tests/unit/harness-failure-reporting.test.ts`, `tests/unit/harness-leaks.test.ts`
 - Modify: `.github/workflows/test-node-bundle.yml` (`node-unit` job), `tests/README.md`
 - Test: `tests/unit/harness-node.test.ts` (new)
 
@@ -617,9 +617,12 @@ In `tests/utils.ts`, the Node branch of PR 23's `runHarness` (the Deno branch is
       ...(options.junitPath ? ["--test-reporter=junit", `--test-reporter-destination=${options.junitPath}`] : []),
       options.file,
     ];
-    const childEnv: Record<string, string> = { ...(options.env ?? {}) };
+    // A nested `node --test` that inherits the parent's NODE_TEST_CONTEXT reports nothing
+    // on stdout and exits 0 (26-node-build-job.md, Task 6 step 5): start from a copy without it.
+    const childEnv: Record<string, string> = { ...(process.env as Record<string, string>), ...(options.env ?? {}) };
+    delete childEnv.NODE_TEST_CONTEXT;
     if (options.args && options.args.length > 0) childEnv.QUARTO_TEST_ARGS = options.args.join("\n");
-    const result = await exec(execPath(), { args: cmdArgs, cwd: options.cwd, env: childEnv, stdout: "piped", stderr: "piped" });
+    const result = await exec(execPath(), { args: cmdArgs, cwd: options.cwd, env: childEnv, clearEnv: true, stdout: "piped", stderr: "piped" });
     const decoder = new TextDecoder();
     return { stdout: decoder.decode(result.stdout), stderr: decoder.decode(result.stderr), code: result.code };
   }
@@ -690,7 +693,9 @@ export default defineConfig({
   plugins: [importMapPlugin],
   test: {
     root: path.join(root, "tests"),
-    include: ["**/*.test.ts"],
+    // runHarness sets QUARTO_TEST_CHILD_FILE so a child file that is not a
+    // `*.test.ts` (`unit/harness-reporting-fixture.ts`) is discovered; the normal suite never sets it.
+    include: process.env.QUARTO_TEST_CHILD_FILE ? [process.env.QUARTO_TEST_CHILD_FILE] : ["**/*.test.ts"],
     exclude: ["integration/playwright/**", ".venv/**", "node_modules/**", "docs/**"],
     pool: "forks",
     poolOptions: {
@@ -776,7 +781,7 @@ In `tests/utils.ts`, the Node branch of `runHarness`:
       ...(options.junitPath ? ["--reporter=junit", `--outputFile.junit=${options.junitPath}`] : []),
       file,
     ];
-    const childEnv: Record<string, string> = { ...(options.env ?? {}) };
+    const childEnv: Record<string, string> = { ...(options.env ?? {}), QUARTO_TEST_CHILD_FILE: file };
     if (options.args && options.args.length > 0) childEnv.QUARTO_TEST_ARGS = options.args.join("\n");
     const result = await exec(execPath(), { args: cmdArgs, cwd: options.cwd, env: childEnv, stdout: "piped", stderr: "piped" });
     const decoder = new TextDecoder();
@@ -784,7 +789,8 @@ In `tests/utils.ts`, the Node branch of `runHarness`:
   }
 ```
 
-(`flags` are runtime flags for the Deno command line; Vitest takes its Node flags from `poolOptions.forks.execArgv`, so they are not forwarded.
+(`QUARTO_TEST_CHILD_FILE` narrows discovery to the one child file, so a `*-fixture.ts` runs; the `harness-failure-reporting` run on Node is the check that Vitest matches an absolute `include` path: if it does not, use the child file's basename (relative to the `--dir` directory) as the literal pattern.
+`flags` are runtime flags for the Deno command line; Vitest takes its Node flags from `poolOptions.forks.execArgv`, so they are not forwarded.
 `resolve` comes from `../src/deno_ral/path.ts`.)
 
 - [ ] **Step 4: Run on Node**
@@ -1376,7 +1382,7 @@ git commit -m "tests: run-parallel-tests on Node (was Deno-only), same buckets"
 ### Task 7: Self-spawning tests on both runtimes
 
 **Files:**
-- Modify: `tests/unit/chrome-launch-fixtures.ts`, `tests/unit/chrome-launch.test.ts`, `tests/unit/chrome-launch-flags.test.ts`, `tests/unit/harness-failure-reporting.test.ts`
+- Modify: `tests/unit/chrome-launch-fixtures.ts`, `tests/unit/chrome-launch.test.ts`, `tests/unit/chrome-launch-flags.test.ts`, `tests/unit/harness-failure-reporting.test.ts`, `tests/unit/harness-leaks.test.ts`
 
 - [ ] **Step 1: Fake executables are `.mjs` scripts**
 
@@ -1438,6 +1444,10 @@ Assertions that read Deno's `ERRORS` section (`denoErrorsSection(...)`) describe
 The `::error` annotations and the step-summary rows are produced by `tests/test.ts` and stay unconditional.
 The `run.summary.includes("harness-reporting-fixture.ts:25")` line-number assertion depends only on the fixture file and stays.
 
+`tests/unit/harness-leaks.test.ts` (PR HL) checks Deno's sanitizers by running `deno test` children; on Node `execPath()` is `node`, so wrap the body of both of its tests in `if (runtime().name === "deno") { … }`, as above.
+Not `ignore`: a test that passes on Deno and is skipped on Node fails PR 32's parity comparison, whose allowlist takes Julia tests only.
+Node leak detection is `harness-node.test.ts`.
+
 - [ ] **Step 4: Run on both runtimes**
 
 Run:
@@ -1451,7 +1461,7 @@ Expected: green on both.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add tests/unit/chrome-launch-fixtures.ts tests/unit/chrome-launch.test.ts tests/unit/chrome-launch-flags.test.ts tests/unit/harness-failure-reporting.test.ts tools/runtime-boundary-baseline.json
+git add tests/unit/chrome-launch-fixtures.ts tests/unit/chrome-launch.test.ts tests/unit/chrome-launch-flags.test.ts tests/unit/harness-failure-reporting.test.ts tests/unit/harness-leaks.test.ts tools/runtime-boundary-baseline.json
 git commit -m "tests: runtime-neutral fake executables; guard Deno-reporter assertions"
 ```
 

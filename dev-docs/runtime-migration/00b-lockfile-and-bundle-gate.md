@@ -627,12 +627,14 @@ export function unlockedImports(
   const importers = new Map<string, Set<string>>();
   for (const m of testGraph.modules) {
     for (const d of m.dependencies ?? []) {
-      const target = d.code?.specifier ?? d.type?.specifier;
-      if (!target) continue;
-      const t = resolved(testGraph, target);
-      if (!isRemote(t) || locked.has(t)) continue;
-      if (!importers.has(t)) importers.set(t, new Set());
-      importers.get(t)!.add(repoRelative(rootUrl, m.specifier));
+      // Check the runtime and the declaration target independently: the type checker reaches both.
+      for (const target of [d.code?.specifier, d.type?.specifier]) {
+        if (!target) continue;
+        const t = resolved(testGraph, target);
+        if (!isRemote(t) || locked.has(t)) continue;
+        if (!importers.has(t)) importers.set(t, new Set());
+        importers.get(t)!.add(repoRelative(rootUrl, m.specifier));
+      }
     }
   }
   return [...importers.keys()].sort().map((specifier) => ({
@@ -974,7 +976,9 @@ GitHub parses both YAML files for the first time in Task 6; a syntax error shows
 
 After Task 2's `prepare-dist`, from the repository root, in bash (Git Bash on Windows, with `RUNNER_OS=Windows`):
 ```bash
-export RUNNER_TEMP="$PWD/package/pkg-working/gate-tmp" RUNNER_OS="$(uname)"
+export RUNNER_TEMP="$PWD/package/pkg-working/gate-tmp"
+# Linux, macOS or Windows (what the workflow compares against); on Windows `uname` says MINGW64_NT-*.
+case "$(uname)" in Linux) export RUNNER_OS=Linux;; Darwin) export RUNNER_OS=macOS;; *) export RUNNER_OS=Windows;; esac
 mkdir -p "$RUNNER_TEMP"
 ```
 then paste the body of the "Run the bundle from an empty DENO_DIR" step into a subshell (`( ... )`), so that its `exit 1` and `export` lines do not affect the session.

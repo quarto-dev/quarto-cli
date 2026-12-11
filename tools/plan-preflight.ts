@@ -47,6 +47,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import process from "node:process";
+import { scopesOf } from "./runtime-boundary-scopes.ts";
 
 export type Severity = "blocking" | "warning" | "info";
 export interface Finding {
@@ -193,15 +194,8 @@ function destFromNames(text: string, taskFiles: string[]): string {
 /** The ratchet scope a path counts in: "layer" is src/deno_ral (exempt), "other" is not a code scope. */
 export function scopeOf(path: string): string {
   if (path === "") return "unknown";
-  if (path.startsWith("src/deno_ral/")) return "layer";
-  if (path.startsWith("package/src/")) return "package/src";
-  if (path.startsWith("tests/") && !path.startsWith("tests/docs/")) {
-    return "tests";
-  }
-  if (
-    path.startsWith("src/") && !/^src\/(resources|vendor|webui)\//.test(path)
-  ) return "src";
-  return "other";
+  return scopesOf(path)[0] ??
+    (path.startsWith("src/deno_ral/") ? "layer" : "other");
 }
 
 // ---- 1. citations --------------------------------------------------------------------------
@@ -902,5 +896,6 @@ const isMain = (import.meta as { main?: boolean }).main ??
   (process.argv[1] !== undefined &&
     import.meta.url.endsWith(resolve(process.argv[1]).replace(/\\/g, "/")));
 if (isMain) {
-  process.exit(main(process.argv.slice(2)));
+  // exitCode, not exit(): on Node, exit() can cut off piped stdout before it drains.
+  process.exitCode = main(process.argv.slice(2));
 }
