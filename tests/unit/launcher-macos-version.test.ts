@@ -72,6 +72,7 @@ async function runLauncher(
       // Ignore a bypass or forced version exported by the developer's shell.
       QUARTO_SKIP_MACOS_VERSION_CHECK: "",
       QUARTO_FORCE_VERSION: "",
+      QUARTO_DART_SASS: "",
       ...env,
     },
   });
@@ -119,12 +120,29 @@ unitTest(
   async () => {
     await withTempDir(async (root) => {
       createFakeInstall(root, "13.6.1");
+      writeFixture(root, "fakebin/sass", "#!/bin/sh\n");
+      safeChmodSync(join(root, "fakebin", "sass"), 0o755);
       const { result, details } = await runLauncher(root, ["check"], {
         QUARTO_DART_SASS: join(root, "fakebin", "sass"),
       });
       assert(result.success, details);
       assertStringIncludes(result.stdout ?? "", denoRan, details);
       assertEquals(result.stderr ?? "", "", details);
+    });
+  },
+  { ignore: isWindows },
+);
+
+unitTest(
+  "launcher - still warns on macOS 13 when QUARTO_DART_SASS does not exist",
+  async () => {
+    await withTempDir(async (root) => {
+      createFakeInstall(root, "13.6.1");
+      const { result, details } = await runLauncher(root, ["check"], {
+        QUARTO_DART_SASS: join(root, "fakebin", "missing-sass"),
+      });
+      assert(result.success, details);
+      assertStringIncludes(result.stderr ?? "", "macOS 14", details);
     });
   },
   { ignore: isWindows },

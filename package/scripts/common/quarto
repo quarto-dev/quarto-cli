@@ -176,7 +176,7 @@ fi
 # The bundled Dart Sass runtime needs macOS 14 or newer (#15486, #14890). Below
 # macOS 12 Quarto does not run, so stop with an explanation. On macOS 12 and 13
 # everything but Sass compilation (HTML and other themed output) still works, so
-# only warn, unless QUARTO_DART_SASS replaces the bundled Sass compiler. Keep the minimum in sync with package/scripts/macos/distribution.xml.
+# only warn, unless QUARTO_DART_SASS points to an existing compiler that replaces the bundled one. Keep the minimum in sync with package/scripts/macos/distribution.xml.
 if [ "$(uname)" = "Darwin" ] && [ "$QUARTO_SKIP_MACOS_VERSION_CHECK" == "" ]; then
   MACOS_VERSION="$(sw_vers -productVersion 2>/dev/null)"
   MACOS_MAJOR="${MACOS_VERSION%%.*}"
@@ -186,7 +186,7 @@ if [ "$(uname)" = "Darwin" ] && [ "$QUARTO_SKIP_MACOS_VERSION_CHECK" == "" ]; th
       echo "Quarto 1.9 is the last release that runs on older macOS: https://github.com/quarto-dev/quarto-cli/releases/tag/v1.9.38" >&2
       echo "Set QUARTO_SKIP_MACOS_VERSION_CHECK=1 to run anyway." >&2
       exit 1
-    elif [ "$MACOS_MAJOR" -lt 14 ] && [ "$QUARTO_DART_SASS" == "" ]; then
+    elif [ "$MACOS_MAJOR" -lt 14 ] && { [ "$QUARTO_DART_SASS" == "" ] || [ ! -e "$QUARTO_DART_SASS" ]; }; then
       echo "WARNING: Quarto needs macOS 14 (Sonoma) or newer to compile Sass, but this Mac runs macOS ${MACOS_VERSION}." >&2
       echo "Rendering that needs Sass, such as HTML output, will fail. Quarto 1.9 is the last release that supports it: https://github.com/quarto-dev/quarto-cli/releases/tag/v1.9.38" >&2
       echo "Set QUARTO_SKIP_MACOS_VERSION_CHECK=1 to silence this warning." >&2
