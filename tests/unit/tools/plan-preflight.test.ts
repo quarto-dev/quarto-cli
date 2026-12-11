@@ -74,6 +74,7 @@ unitTest(
   async () => {
     assertEquals(scopeOf("src/core/a.ts"), "src");
     assertEquals(scopeOf("src/deno_ral/fs.ts"), "layer");
+    assertEquals(scopeOf("src/deno_ral/x.js"), "src-js");
     assertEquals(scopeOf("package/src/bld.ts"), "package/src");
     assertEquals(scopeOf("tests/unit/a.test.ts"), "tests");
     assertEquals(scopeOf("src/resources/scripts/a.ts"), "resources");

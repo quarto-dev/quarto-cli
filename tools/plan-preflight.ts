@@ -194,8 +194,8 @@ function destFromNames(text: string, taskFiles: string[]): string {
 /** The ratchet scope a path counts in: "layer" is src/deno_ral (exempt), "other" is not a code scope. */
 export function scopeOf(path: string): string {
   if (path === "") return "unknown";
-  if (path.startsWith("src/deno_ral/")) return "layer";
-  return scopesOf(path)[0] ?? "other";
+  return scopesOf(path)[0] ??
+    (path.startsWith("src/deno_ral/") ? "layer" : "other");
 }
 
 // ---- 1. citations --------------------------------------------------------------------------
