@@ -46,6 +46,7 @@ All changes included in 1.12:
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix `link-external-newwindow` overriding a `target` set explicitly on a link. (author: @mcanouil)
 - ([#15296](https://github.com/quarto-dev/quarto-cli/issues/15296)): Fix pages failing to work when the browser blocks site storage: the announcement now shows, and colour scheme, tabset and reader mode choices last for the page view. (author: @mcanouil)
 - ([#15297](https://github.com/quarto-dev/quarto-cli/issues/15297)): Fix the table of contents highlight not following the scroll position when a heading id contains a `%` or a `:`. (author: @chenyangsu)
+- ([#15304](https://github.com/quarto-dev/quarto-cli/issues/15304)): Fix theme compilation failing when a theme declares `$body-bg` or `$body-color` as `null`. (author: @SAMARTHJAISWAL)
 - ([#15320](https://github.com/quarto-dev/quarto-cli/pull/15320)): Update `theme: pandoc` to Pandoc 3.13's styles:
   - Links inherit the text color unless `linkcolor` is set, and horizontal rules and table borders follow the text color.
   - Printed output drops backgrounds and uses the 11pt print size of the other Quarto HTML themes.
