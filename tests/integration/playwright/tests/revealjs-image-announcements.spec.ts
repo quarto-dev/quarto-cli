@@ -14,7 +14,7 @@ test.describe('revealjs image announcements (#15033)', () => {
   ];
 
   for (const { slide, expected } of cases) {
-    test(slide, async ({ page, browserName }) => {
+    test(slide, async ({ page }) => {
       await page.goto('./revealjs/image-announcements.html');
       await expect(page.locator('.reveal.ready')).toBeAttached();
       // Mermaid is rendered asynchronously. Enter its slide only after the SVG
@@ -26,12 +26,7 @@ test.describe('revealjs image announcements (#15033)', () => {
         reveal.slide(indices.h, indices.v);
       }, slide);
       await expect(page.locator('section.slide.present')).toHaveId(slide);
-      // WebKit hides SVG title elements by default; keep the existing
-      // computed-display filtering rather than changing that browser's output.
-      const expectedText = browserName === 'webkit' && slide === 'svg-titles'
-        ? 'SVG titles Start End'
-        : expected;
-      await expect(page.locator('.aria-status')).toHaveText(expectedText);
+      await expect(page.locator('.aria-status')).toHaveText(expected);
     });
   }
 });
