@@ -1,4 +1,4 @@
-if NOT DEFINED WIN_CONFIG_TRANSLATED call %~dp0\..\store_win_configuration.bat
+if NOT DEFINED WIN_CONFIG_TRANSLATED call %~dp0\..\..\src\store_win_configuration.bat
 call %~dp0\..\..\..\win_configuration.bat
 
 if NOT DEFINED QUARTO_DENO (
