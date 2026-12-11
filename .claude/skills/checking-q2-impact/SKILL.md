@@ -1,0 +1,79 @@
+---
+name: checking-q2-impact
+description: Use when checking q2 impact for a quarto-cli PR or branch, reviewing a backlog of merged PRs, or answering "does q2 have this" for a quarto-cli change.
+---
+
+# Check q2 impact
+
+Check merged quarto-cli PRs against the q2 nightly, preserve evidence in a JSON report, and dry-run every GitHub write for user approval. For a branch, find its merged PR; the pipeline does not check open or closed-unmerged changes. Smoke-test results are evidence for the agent step, never a verdict: only the agent step decides `gap` or `handled`.
+
+## Run the scripts
+
+Run from the quarto-cli repository root with Python 3.11.4 or later and an authenticated `gh`. Python 3.11.4 added the tarfile extraction filter used by the scripts. Use `python3` below, `python` on Windows, or replace `python3` with `uv run --no-project`. The agent step also needs a Quarto 1 build that contains the PR's merge commit: a development build of `main` at or after it, or a release whose tag contains it.
+
+Choose one report path in a scratch directory and use it for every step. The examples write it as `<report.json>`. Selection records the q2 nightly version and build ref; `test` downloads and caches that nightly, then prints the cached binary path needed for agent repros. To pin a local q2 build instead, pass both `--q2 <bin>` and `--q2-ref <sha>` to `select`.
+
+## Check one merged PR
+
+To check several named PRs, give each its own report path: `select` takes one PR and overwrites the report, and the agent budget applies per report.
+
+1. Select the PR, classify every changed path against the routing table and q2's vendored pins, then run the PR's changed smoke-all `.qmd` documents with q2:
+
+   ```bash
+   python3 .claude/skills/checking-q2-impact/scripts/main.py select N --report <report.json> &&
+     python3 .claude/skills/checking-q2-impact/scripts/main.py classify --report <report.json> &&
+     python3 .claude/skills/checking-q2-impact/scripts/main.py test --report <report.json>
+   ```
+
+   `test` downloads and caches the nightly when needed. It runs only `.qmd` smoke documents; list any changed smoke-all `.md` or `.ipynb` documents for the agent instead. Keep the printed q2 binary path and follow the printed agent queue. Read the report's areas, reasons, and test results. For unresolved areas, follow [references/agent-step.md](references/agent-step.md); use [references/q2-map.md](references/q2-map.md) to locate the counterpart.
+
+2. Build the dry run:
+
+   ```bash
+   python3 .claude/skills/checking-q2-impact/scripts/main.py record --report <report.json>
+   ```
+
+   This combines the verdict, searches for existing q2 work, prints every planned write, and writes any q2 issue draft under `drafts/` beside the report. Read [references/verdicts.md](references/verdicts.md) before interpreting the result.
+
+3. Show the user each verdict, its reasons and evidence, every dedupe candidate, and every issue draft. A candidate is a possible match, not automatic proof of coverage. If the user rejects every candidate for PR N, repeat the dry run with `--file-anyway N`; an exact issue created by this skill is always reused.
+
+4. Only after the user approves that dry run, apply it:
+
+   ```bash
+   python3 .claude/skills/checking-q2-impact/scripts/main.py record --report <report.json> --apply
+   ```
+
+   Repeat every `--file-anyway N` option from the approved dry run on this apply command. The dry run saves each row's plan in the report; `--apply` stops before any write when a row's writes, issue text, or dedupe candidates differ from that last dry run, including after a partial apply. Then rerun the dry run and get approval again.
+
+## Check the merged backlog
+
+Start with the backlog selector, then run the same `classify` → `test` → agent step → dry-run `record` sequence for the whole report:
+
+```bash
+python3 .claude/skills/checking-q2-impact/scripts/main.py select --backlog --report <report.json>
+```
+
+The default window starts at `v1.11.6` and selects 20 eligible PRs. Use `--since <tag|YYYY-MM-DD>`, `--limit N`, or `--recheck` when requested. Unchecked PRs are considered before recurring `unclear` rows. Apply writes only after the user approves every row in the dry run.
+
+For fresher strand dedupe when a q2 checkout is available, pass `--q2-checkout <dir>` to `record` or set `Q2_CHECKOUT`. Otherwise `record` uses the snapshot at the report's q2 ref and records that source.
+
+## Summarize recorded verdicts
+
+```bash
+python3 .claude/skills/checking-q2-impact/scripts/main.py summary
+python3 .claude/skills/checking-q2-impact/scripts/main.py summary --since YYYY-MM-DD --json
+```
+
+`summary` is read-only and groups PRs by their `q2-impact:*` label.
+
+## Load references when needed
+
+- [references/verdicts.md](references/verdicts.md): before deciding, explaining, or approving a verdict; when a test passes or fails unexpectedly; and before resolving dedupe candidates.
+- [references/agent-step.md](references/agent-step.md): whenever areas remain `needs-check`, a row has no decisive smoke-test evidence, or an agent repro is needed.
+- [references/q2-map.md](references/q2-map.md): when locating q2 code, distinguishing native from hybrid formats, checking vendored coverage, or assessing re-vendor reachability.
+
+## Approval gates
+
+- Run `record --apply` only after the user has approved the exact dry run, including its labels and issue drafts, and repeat every approved `--file-anyway N` option.
+- File a q2 issue that `record` plans only when dedupe returned no candidates, or the user explicitly rejected every candidate and approved a new dry run using `--file-anyway`.
+- File a side-finding draft only as described under "Side findings" in [references/agent-step.md](references/agent-step.md): reuse a confirmed candidate, otherwise file after the user dismisses every candidate and approves the draft.

@@ -1,0 +1,30 @@
+Running tests for 3 file(s)...
+
+Discovering imports in callout-numeric-prefix-crossref.typ...
+Skipping @preview/fontawesome:0.5.0 (cached)
+Discovering imports in callout-quoted-title-crossref.typ...
+Skipping @preview/fontawesome:0.5.0 (cached)
+Discovering imports in callout-untitled-appearance.typ...
+Skipping @preview/marginalia:0.3.1 (cached)
+Skipping @preview/fontawesome:0.5.0 (cached)
+FAIL: callout-numeric-prefix-crossref.qmd
+  typst [ensureTypstFileRegexMatches]: 1 regex mismatch(es) in <dir>\callout-numeric-prefix-crossref.typ:
+  - Required pattern not found: supplement:\s*"123"
+
+FAIL: callout-quoted-title-crossref.qmd
+  typst [ensureTypstFileRegexMatches]: 2 regex mismatch(es) in <dir>\callout-quoted-title-crossref.typ:
+  - Required pattern not found: kind:\s*"quarto-callout-Say \\"hi\\""
+  - Required pattern not found: supplement:\s*"Re \\"mark\\""
+
+FAIL: callout-untitled-appearance.qmd
+  typst [ensureTypstFileRegexMatches]: 4 regex mismatch(es) in <dir>\callout-untitled-appearance.typ:
+  - Required pattern not found: Plain callout\.\s*\]\s*,\s*title:\s*none\s*,
+  - Required pattern not found: Margin callout\.\s*\]\s*,\s*title:\s*none\s*,
+  - Required pattern not found: Simple warning\.\s*\]\s*,\s*title:\s*none\s*,
+  - Required pattern not found: Minimal tip\.\s*\]\s*,\s*title:\s*none\s*,
+  typst [ensurePdfTextPositions]: PDF position assertions failed in <dir>\callout-untitled-appearance.pdf:
+  1. Position assertion failed (page 1): "\u{f071}" is NOT LeftOf "Simple warning.". Subject.Right=148.5, Object.Left=137.5
+  2. Negative assertion failed (page 1): "\u{f071}" IS Above "Simple warning." (expected NOT to be). Subject.Bottom=404.4, Object.Top=418.7, difference=14.2pt
+
+Results: 0 passed, 3 failed, 0 skipped
+Error: 3 test(s) failed

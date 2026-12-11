@@ -1,0 +1,39 @@
+[
+  {"glob": "news/**", "area": "news", "q2": "none", "formats": "none"},
+  {"glob": ".github/**", "area": "github", "q2": "none", "formats": "none"},
+  {"glob": "package/**", "area": "package", "q2": "none", "formats": "none"},
+  {"glob": "src/deno_ral/**", "area": "deno-ral", "q2": "none", "formats": "none"},
+  {"glob": "tests/**", "area": "tests", "q2": "none", "formats": "none"},
+  {"glob": ".claude/**", "area": "agent-config", "q2": "none", "formats": "none"},
+  {"glob": "dev-docs/**", "area": "dev-docs", "q2": "none", "formats": "none"},
+  {"glob": "llm-docs/**", "area": "llm-docs", "q2": "none", "formats": "none"},
+  {"glob": "**/*.lock", "area": "lockfiles", "q2": "none", "formats": "none"},
+  {"glob": "deno.jsonc", "area": "deno-config", "q2": "none", "formats": "none"},
+  {"glob": "configuration", "area": "configure", "q2": "none", "formats": "none"},
+  {"glob": "configure.*", "area": "configure", "q2": "none", "formats": "none"},
+  {"glob": "src/vendor/**", "area": "source-vendor", "q2": "none", "formats": "none"},
+  {"glob": "src/resources/vendor/**", "area": "resource-vendor", "q2": "none", "formats": "none"},
+
+  {"glob": "src/resources/formats/pdf/**", "area": "pdf", "q2": "none", "formats": "none"},
+  {"glob": "src/resources/formats/beamer/**", "area": "beamer", "q2": "none", "formats": "none"},
+  {"glob": "src/command/render/latexmk/**", "area": "latexmk", "q2": "none", "formats": "none"},
+  {"glob": "src/resources/filters/**/latex*.lua", "area": "latex-filters", "q2": "none", "formats": "none"},
+  {"glob": "src/resources/filters/**/pdf*.lua", "area": "pdf-filters", "q2": "none", "formats": "none"},
+
+  {"glob": "src/resources/filters/**/typst*.lua", "area": "typst-filters", "q2": "vendored", "formats": "hybrid"},
+  {"glob": "src/resources/filters/**/docx*.lua", "area": "docx-filters", "q2": "vendored", "formats": "hybrid"},
+  {"glob": "src/resources/filters/**/pptx*.lua", "area": "pptx-filters", "q2": "vendored", "formats": "hybrid"},
+  {"glob": "src/resources/formats/typst/**", "area": "typst-templates", "q2": "vendored", "formats": "hybrid"},
+  {"glob": "src/resources/pandoc/datadir/**", "area": "pandoc-datadir", "q2": "vendored", "formats": "hybrid"},
+
+  {"glob": "src/resources/filters/**", "area": "filters", "q2": "vendored", "formats": "all"},
+  {"glob": "src/resources/language/**", "area": "language", "q2": "vendored", "formats": "all"},
+  {"glob": "src/resources/formats/html/**/*.scss", "area": "html-styles", "q2": "vendored", "formats": "all"},
+  {"glob": "src/resources/extensions/quarto/**", "area": "quarto-extensions", "q2": "vendored", "formats": "all"},
+
+  {"glob": "src/command/render/**", "area": "render", "q2": "rust", "formats": "all"},
+  {"glob": "src/format/**", "area": "format", "q2": "rust", "formats": "all"},
+  {"glob": "src/core/**", "area": "core", "q2": "rust", "formats": "all"},
+  {"glob": "src/project/**", "area": "project", "q2": "rust", "formats": "all"},
+  {"glob": "src/resources/schema/**", "area": "schema", "q2": "rust", "formats": "all"}
+]

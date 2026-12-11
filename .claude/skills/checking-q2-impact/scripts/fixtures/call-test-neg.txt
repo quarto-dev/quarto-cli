@@ -1,0 +1,10 @@
+Running tests for 1 file(s)...
+
+FAIL: neg.qmd
+  html [ensureFileRegexMatches]: 1 regex mismatch(es) in <dir>\neg.html:
+  - Illegal pattern found: Hello
+  html [ensureHtmlElements]: 1 HTML element check(s) failed in <dir>\neg.html:
+  - Expected selector NOT to match: p
+
+Results: 0 passed, 1 failed, 0 skipped
+Error: 1 test(s) failed
