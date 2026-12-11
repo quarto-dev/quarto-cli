@@ -183,7 +183,7 @@ A step marked "measured" states an outcome this plan could not verify in advance
 - Modify: `package/scripts/deno_std/download.sh`, `package/scripts/deno_std/download.bat`, `package/scripts/deno_std/lock.sh`, `configure.cmd`
 - Modify, only if Step 3 says so: `src/resources/deno_std/deno_std.lock`
 
-- [ ] **Step 1: Frozen by default, `--update-lock` to update**
+- [x] **Step 1: Frozen by default, `--update-lock` to update**
 
 In `package/scripts/deno_std/download.sh` replace the last line (the `"$QUARTO_DENO" cache ...` command) with:
 ```bash
@@ -214,7 +214,7 @@ In `configure.cmd`, after the line `CALL !QUARTO_PACKAGE_PATH!\scripts\deno_std\
 IF ERRORLEVEL 1 EXIT /B 1
 ```
 
-- [ ] **Step 2: Run the frozen download (measured)**
+- [x] **Step 2: Run the frozen download (measured)**
 
 Run (Linux, macOS):
 ```bash
@@ -235,13 +235,13 @@ Linux and macOS run the same Deno version but were not measured.
 If the run fails with `The lockfile is out of date`, do Step 3.
 Any other failure: stop and report it.
 
-- [ ] **Step 3: Only if Step 2 reported the lockfile out of date: rewrite its format**
+- [x] **Step 3: Only if Step 2 reported the lockfile out of date: rewrite its format**
 
 Run `package/scripts/deno_std/lock.sh` (Windows: `cmd /c package\scripts\deno_std\download.bat --update-lock`, with `QUARTO_DENO` set as in Step 2), then `git diff src/resources/deno_std/deno_std.lock`.
 Expected: only the lockfile format changes. Compare the resolved versions of every `jsr:@std/...` package before and after the rewrite. If none changed, repeat the commands in Step 2. This time, expect `exit=0` and `git status` to list only `deno_std.lock`.
 If a resolved version moved, stop and report it: that is a dependency update of the `quarto run` stdlib, not part of this PR.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add package/scripts/deno_std/download.sh package/scripts/deno_std/download.bat package/scripts/deno_std/lock.sh configure.cmd dev-docs/runtime-migration/00b-lockfile-and-bundle-gate.md
@@ -256,7 +256,7 @@ If Step 3 ran, also `git add src/resources/deno_std/deno_std.lock` before the co
 - Test: `tests/unit/tools/check-bundle-externals.test.ts`
 - Modify: `tools/deno-esbuild-bundle.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/unit/tools/check-bundle-externals.test.ts`:
 
@@ -313,12 +313,12 @@ unitTest("check-bundle-externals - several on one line", async () => {
 });
 ```
 
-- [ ] **Step 2: Run it and see it fail**
+- [x] **Step 2: Run it and see it fail**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/tools/check-bundle-externals.test.ts`
 Expected: FAIL at type-check time, `Module not found ".../tools/check-bundle-externals.ts"`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `tools/check-bundle-externals.ts`:
 
@@ -386,13 +386,13 @@ if (import.meta.main) {
 
 `tools/` is not a ratchet scope, so the layer imports are a choice, not a requirement: they keep the file out of the later `tools/` clean-up.
 
-- [ ] **Step 4: Run the tests and format the two new files**
+- [x] **Step 4: Run the tests and format the two new files**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/tools/check-bundle-externals.test.ts`
 Expected: `ok | 3 passed | 0 failed`.
 Run: `package/dist/bin/tools/x86_64/deno fmt tools/check-bundle-externals.ts tests/unit/tools/check-bundle-externals.test.ts`, then the test again.
 
-- [ ] **Step 5: Drop the `deno.land` lines of the bundler script and rebuild the bundle (measured)**
+- [x] **Step 5: Drop the `deno.land` lines of the bundler script and rebuild the bundle (measured)**
 
 In `tools/deno-esbuild-bundle.ts` delete these four lines:
 ```ts
@@ -419,7 +419,7 @@ git status --short deno.lock
 Expected: `exit=0`, `package/pkg-working/bin/quarto.js` exists, and `deno.lock` is unchanged (the bundle step runs frozen).
 Not verified when this plan was written: that the frozen bundle step accepts a lockfile with entries the bundler script no longer reaches. If it fails with `The lockfile is out of date`, update the lock (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`, see "Already on main"), check with `git diff deno.lock` what changed, stage `deno.lock` in Step 7 and record the diff summary in the execution log.
 
-- [ ] **Step 6: Scan the bundle (measured)**
+- [x] **Step 6: Scan the bundle (measured)**
 
 Run: `package/dist/bin/quarto run --dev tools/check-bundle-externals.ts package/pkg-working/bin/quarto.js; echo "exit=$?"`
 Expected: `OK: no external module specifiers in package/pkg-working/bin/quarto.js` and `exit=0`.
@@ -427,7 +427,7 @@ If a finding is reported, read its context (`sed -n '<line>p' package/pkg-workin
 - an import Deno would execute is a real bundling bug: stop and report it (it ships broken today);
 - an `import` inside a string that Quarto writes into an HTML page for the browser, which Deno never executes, goes into `kAllowedExternalSpecifiers` with its source file as the reason, in this commit.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add tools/check-bundle-externals.ts tests/unit/tools/check-bundle-externals.test.ts tools/deno-esbuild-bundle.ts dev-docs/runtime-migration/00b-lockfile-and-bundle-gate.md
@@ -445,7 +445,7 @@ Drops the unused deno.land imports from the bundler script."
 
 The tests keep `--no-lock` (Decision 1). This task checks that every remote module they reach is also reachable from one of the six lockfile entrypoints. It also replaces the import shared by the four inspect tests that currently falls outside that graph.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/unit/tools/check-test-imports.test.ts`:
 
@@ -537,7 +537,7 @@ The test file has no `Deno.` access (the repository root comes from `import.meta
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/tools/check-test-imports.test.ts`
 Expected: fails to resolve `../../../tools/check-test-imports.ts`.
 
-- [ ] **Step 2: Write the check**
+- [x] **Step 2: Write the check**
 
 Create `tools/check-test-imports.ts`:
 
@@ -733,7 +733,7 @@ Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/tools/
 Expected: `ok | 3 passed | 0 failed`.
 Run: `package/dist/bin/tools/x86_64/deno fmt tools/check-test-imports.ts tests/unit/tools/check-test-imports.test.ts`, then the test again.
 
-- [ ] **Step 3: Run the check on the current tree (measured)**
+- [x] **Step 3: Run the check on the current tree (measured)**
 
 Run: `package/dist/bin/quarto run --dev tools/check-test-imports.ts; echo "exit=$?"`
 Expected: `::error::https://deno.land/std@0.217.0/assert/assert_object_match.ts is imported by tests but not pinned by deno.lock`, four `imported by tests/smoke/inspect/...` lines, possibly the std 0.217 modules it pulls in that the lock does not hold (imported by `assert_object_match.ts` itself), the `Fix:` line and `exit=1`.
@@ -743,7 +743,7 @@ Not verified when this plan was written (no Deno on the planning machine): the e
 - if `deno info` fails for another reason, stop and report its stderr;
 - For each reported module, follow the import chain. If only the four inspect tests reach the module, their import replacement in Step 4 covers it. If another test reaches it, fix that dependency in Step 4 too: use an existing in-tree module if available. Otherwise, add the import to `tests/test-deps.ts` with a comment naming the tests that need it, update `deno.lock` (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`), and stage both files in Step 7. Do not exclude a file that the test runner runs.
 
-- [ ] **Step 4: Move the four inspect tests to the assertion seam**
+- [x] **Step 4: Move the four inspect tests to the assertion seam**
 
 In `tests/smoke/inspect/inspect-code-cells.test.ts`, `inspect-extensions.test.ts`, `inspect-include.test.ts` and `inspect-recursive-include.test.ts` replace
 ```ts
@@ -757,7 +757,7 @@ import { assertObjectMatch } from "../../asserts.ts";
 `inspect-extensions.test.ts` also imports `assert, assertEquals` from `"testing/asserts"`; leave that line alone (PR 23 moves it).
 Change nothing else in the four files and do not run `deno fmt` on them.
 
-- [ ] **Step 5: Run the check, the inspect tests and the ratchet**
+- [x] **Step 5: Run the check, the inspect tests and the ratchet**
 
 Run:
 ```bash
@@ -769,7 +769,7 @@ git diff tools/runtime-boundary-baseline.json
 Expected: `OK: every remote module the tests reach is in the locked graph (...)` and `exit=0`; the four inspect tests pass; the ratchet reports the lower `tests` std-file count and rewrites the baseline; the diff changes one number, `tests.stdImportFiles`, by −3 (176 → 173 on `main` at `9230683`: three of the four files had no other std import, the fourth still imports `"testing/asserts"`).
 If `tests.denoCalls` or any other count moved, stop: a new file added a `Deno.` access the plan did not intend.
 
-- [ ] **Step 6: Prove the check catches a new unlocked import (the failing test of this task)**
+- [x] **Step 6: Prove the check catches a new unlocked import (the failing test of this task)**
 
 Run:
 ```bash
@@ -781,7 +781,7 @@ git status --short tests/smoke/inspect/inspect-cleanup.test.ts
 Expected: `::error::https://deno.land/std@0.224.0/assert/assert_exists.ts is imported by tests but not pinned by deno.lock`, `  imported by tests/smoke/inspect/inspect-cleanup.test.ts`, `exit=1`; after the restore, `git status` prints nothing.
 (`deno.lock` has no entry for that module on `main` at `9230683`.)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add tools/check-test-imports.ts tests/unit/tools/check-test-imports.test.ts \
@@ -803,7 +803,7 @@ a module nothing else reaches; they use tests/asserts.ts now."
 - Modify: `.github/workflows/test-bundle.yml`
 - Modify: `dev-docs/ci-deno-caching.md`
 
-- [ ] **Step 1: Add the `deno-cache` input**
+- [x] **Step 1: Add the `deno-cache` input**
 
 In `.github/workflows/actions/quarto-dev/action.yml`, between the `description:` line and `runs:`, add:
 ```yaml
@@ -820,7 +820,7 @@ and add this line to both cache steps, `Cache deno std deps` and `Cache Deno dev
 ```
 Change nothing else: the cache keys already hash `deno.lock`, and the configure steps keep `QUARTO_SKIP_DENO_CACHE_WIPE: "1"` (with no restored cache, there is nothing to wipe).
 
-- [ ] **Step 2: Rewrite the bundle workflow**
+- [x] **Step 2: Rewrite the bundle workflow**
 
 Replace `.github/workflows/test-bundle.yml` with:
 
@@ -956,7 +956,7 @@ jobs:
 The job id stays `test-bundle` (`llm-docs/lua-filter-bundle-local-limit.md` names it); `actions/upload-artifact@v7` is the version every other workflow in the repository uses; all five render inputs exist on `main`.
 The check name changes from `test-bundle` to `Bundle Test (<os>)`: see Risks.
 
-- [ ] **Step 3: Document the input**
+- [x] **Step 3: Document the input**
 
 At the end of `dev-docs/ci-deno-caching.md` add:
 ```markdown
@@ -966,13 +966,13 @@ At the end of `dev-docs/ci-deno-caching.md` add:
 The `quarto-dev` action takes `deno-cache: "false"` to skip both cache steps. `Bundle Test` uses it so that the release bundle is built from what `deno.lock` resolves, not from a restored superset cache (`restore-keys` would otherwise restore modules that the current import map no longer references, hiding a missing download).
 ```
 
-- [ ] **Step 4: Check the files locally**
+- [x] **Step 4: Check the files locally**
 
 Run: `git diff --check -- .github/workflows dev-docs/ci-deno-caching.md` and `git diff --stat -- .github/workflows/actions/quarto-dev/action.yml`
 Expected: no whitespace error; the action diff is the `inputs:` block and two `if:` lines (8 added lines, none removed).
 GitHub parses both YAML files for the first time in Task 6; a syntax error shows there as a workflow that does not start.
 
-- [ ] **Step 5: Run the bundle step locally (measured)**
+- [x] **Step 5: Run the bundle step locally (measured)**
 
 After Task 2's `prepare-dist`, from the repository root, in bash (Git Bash on Windows, with `RUNNER_OS=Windows`):
 ```bash
@@ -987,7 +987,7 @@ Expected: each group prints the tail of its log and the five `test -f` lines pas
 Not verified when this plan was written: the five renders from the bundle with an empty `DENO_DIR`, on any OS. A failure here is a finding, not a plan error: copy the log (`package/pkg-working/gate-tmp/bundle-logs/<name>.log`) into the execution log before any later `prepare-dist` deletes it, and apply the triage rules of Task 6 Step 4.
 Remove the render outputs afterwards: run `git clean -ndx tests/docs/callouts.html tests/docs/callouts_files tests/docs/website-image-base/_site tests/docs/ojs tests/docs/smoke-all/2026/02/12 tests/docs/manuscript/base`, check that only render outputs are listed, then run the same command with `-fdx`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add .github/workflows/actions/quarto-dev/action.yml .github/workflows/test-bundle.yml dev-docs/ci-deno-caching.md dev-docs/runtime-migration/00b-lockfile-and-bundle-gate.md
@@ -1004,7 +1004,7 @@ through check and five renders."
 **Files:**
 - Modify: `dev-docs/add-typescript-dependency.md`
 
-- [ ] **Step 1: Replace the stale first section**
+- [x] **Step 1: Replace the stale first section**
 
 In `dev-docs/add-typescript-dependency.md` replace everything from the first line down to, and not including, the heading `## The Deno lockfile` with:
 
@@ -1032,7 +1032,7 @@ Both scripts run locally with the same commands, the first one after `quarto-bld
 
 Leave "The Deno lockfile" section and everything after it unchanged.
 
-- [ ] **Step 2: Check and commit**
+- [x] **Step 2: Check and commit**
 
 Run: `git grep -n -e 'FIXME' -e 'update-lock.sh' -e 'QUARTO_DENO_LOCK' -- dev-docs/add-typescript-dependency.md dev-docs/ci-deno-caching.md`
 Expected: no output.
@@ -1133,3 +1133,183 @@ None is open. Two decisions of the original plan still apply:
 Review items closed here: S9 (bundle self-containment never checked; the lockfile part closed with #15259), Phase 0 cross-cutting 1 (gate), 3 (superset cache: `deno-cache: "false"` for the gate), 4 (partly: the `deno.land` import of `tools/deno-esbuild-bundle.ts`; the rest is PR 07's last task).
 
 ## Execution log
+
+### Step 0 (coordinator)
+
+- Base: `upstream/main` at `f69092d2c`. Dependencies 02 and 00a are merged; #15259 is on `main`.
+- Preflight (`quarto run tools/plan-preflight.ts dev-docs/runtime-migration/00b-lockfile-and-bundle-gate.md`): `0 blocking, 3 warning, 5 info; 132 citations (0 quotes same, 0 moved, 0 not found)`. The three warnings need no action: `tests/deno.lock` and `src/deno.lock` are git-ignored (`.gitignore:23-24`), and `tools/aarch64/deno` is the Apple Silicon path under `package/dist/bin/`.
+- "Already on main" commands rerun on this base: `deno.lock`, `vendor.cmd` and `vendor.sh` are tracked; `QUARTO_UPDATE_DENO_LOCK`, `--frozen`, `"lock": false` and `lockPath` each have hits; the `update-lock.sh` / `QUARTO_DENO_LOCK_MODE` / `QUARTO_DENO_LOCK_OPTIONS` grep prints nothing.
+- Drift since `9230683`: only #15490 touched files the plan names: `tools/runtime-boundary-baseline.json`, `tests/run-parallel-tests.sh` and the two test runners, which still pass `--no-lock` as the plan assumes; `tests.stdImportFiles` is still 176, as the acceptance criteria expect.
+- `OPEN-DECISIONS.md`: no row names PR 00b as a correction (plan 00b has its corrections folded in); the row at line 111 is PR 07's. General rows read: the `verbatimModuleSyntax` row applies (type-only imports in the new tool code need `type`; run `quarto run --dev tools/codemod-import-type.ts --check` on the changed `.ts` files before each commit).
+- Code-block audit: the plan defines no helper that exists in `tests/utils.ts`, `tests/verify.ts`, `tests/unit/**/utils.ts` or `src/`; no `Deno.*` access and no PR-naming comment in a code block; the only `sed` is a read-only inspection command; each `deno fmt` names files the task creates, and the plan (Task 3, line 756) forbids formatting the four inspect tests; every `git add` names paths.
+- Site list: the four `tests/smoke/inspect/*.test.ts` are the only importers of `assert_object_match` among `tests/`, `src/`, `tools/` and `package/` besides string mentions in `tools/check-runtime-boundary.ts` and its test; `tests/asserts.ts` exports `assertObjectMatch`. `git grep -n -e '--lock-write' -- package/scripts` finds `package/scripts/deno_std/lock.sh:3`, the line Task 1 fixes.
+- Windows (REVIEW-2026-10-21-windows.md): W17 (`IF ERRORLEVEL 1 EXIT /B 1`, `download.bat` path) is in the plan text (line 214, 225); W03 does not apply, since the plan creates no shell script; W35 (CRLF `deno.lock` under `--frozen`) is measured clean here: `configure.cmd` ran frozen on Windows with `core.autocrlf=true` and `git status --short deno.lock` is empty.
+- Gate: G1 no open plan defect for 00b (the earlier one is folded into the plan text); G2 only same; G3 verbatim code and tests for the judgement areas, no open decision without a recommendation; G4 no design-needing amendment; G5 Chris runs the Windows check and the three-OS reading of Task 6; G6 Deno `2.9.8` as the plan states; G7 past outcome to name for the reviewer: a whole-file `deno fmt` reverted in PR 22.
+- Corrections to the plan: none. No README or `HANDOFF.md` edit (`AGENTS.md`, decided 2026-12-10).
+
+### Task 1: The `quarto run` stdlib lockfile
+
+- Step 1 changed `download.sh`, `download.bat`, `lock.sh` and `configure.cmd` exactly as planned. `git diff --check -- package/scripts/deno_std/download.sh package/scripts/deno_std/download.bat package/scripts/deno_std/lock.sh configure.cmd` printed nothing, and `git grep -n -e '--lock-write' -- package/scripts` found no match.
+- Step 2 (Windows, measured): removed `src/resources/deno_std/cache`, set `QUARTO_DENO` to the bundled Deno, then ran `cmd /c package\scripts\deno_std\download.bat`. The cache was rebuilt from the pinned JSR packages; trimmed output:
+  ```text
+  + jsr:@std/yaml 0.224.3
+  + jsr:@std/yaml 1.0.5
+  exit=0
+  ```
+  `git status --short src/resources/deno_std/` printed nothing. The version-3 `deno_std.lock` did not need rewriting under `--frozen`, so Step 3 was skipped as directed.
+- Outstanding steps: Tasks 2–5, then the maintainer-gated three-OS CI work in Task 6.
+- Deviations: none.
+
+### Task 2: The external-specifier scan and the bundler script
+
+- Steps 1–3 wrote the planned test and implementation. The characterisation run failed at module load, before any behaviour test ran, as expected:
+  ```text
+  TS2307 [ERROR]: Cannot find module '.../tools/check-bundle-externals.ts'.
+  error: Type checking failed.
+  ```
+- Step 4 ran `run-tests.ps1 --agent unit/tools/check-bundle-externals.test.ts`: `ok | 3 passed | 0 failed (136ms)`. Formatting the two new files reported `Checked 2 files`; `git diff --shortstat` before and after was `1 file changed, 18 insertions(+), 2 deletions(-)` (the pre-existing `tests/.Renviron` change; the two new files were untracked). The test then passed again: `ok | 3 passed | 0 failed (157ms)`. After the Step 6 allow-list additions, the same test reported `ok | 3 passed | 0 failed (497ms)`, and `deno fmt --check` reported `Checked 2 files`, `exit=0`.
+- Step 5 (Windows, measured) removed only the four planned `deno.land` lines and ran `quarto-bld.cmd prepare-dist --set-version ...`: `exit=0`; `package/pkg-working/bin/quarto.js` exists, and `git status --short deno.lock` printed nothing.
+- Step 6 (measured) first stopped when the dev launcher requested reconfiguration. After the maintainer decision recorded below, the unfiltered scan reported three non-runtime matches outside Step 6's HTML-string case (a JSDoc comment and two strip-regexes), allow-listed as maintainer decision:
+  ```text
+  57834: http://${host}:${port}/json/version
+  183948: https:\/\/code\.jquery\.com\/jquery\-.*
+  183949: https:\/\/cdn\.datatables\.net\/.*\.mjs
+  ```
+  They are a Puppeteer JSDoc URL and two dashboard regular expressions, not imports Deno executes; `kAllowedExternalSpecifiers` records those sources and reasons. The planned command then printed:
+  ```text
+  OK: no external module specifiers in package/pkg-working/bin/quarto.js
+  exit=0
+  ```
+- `git diff --check -- tools/deno-esbuild-bundle.ts dev-docs/runtime-migration/00b-lockfile-and-bundle-gate.md` printed no whitespace error. `git grep -n 'deno\.land' -- tools/deno-esbuild-bundle.ts` found no match.
+- Outstanding steps: Tasks 3–5, then the maintainer-gated three-OS CI work in Task 6.
+- Deviations: maintainer decision: reconfigure the dev build after `prepare-dist`, then resume the stopped Step 6 bundle scan; maintainer decision: codemod-import-type check skipped: the OPEN-DECISIONS verbatimModuleSyntax row applies only after PR 02b, which is not merged; plan line 1139 applied it in error. Step 6 allowlist extended to a JSDoc comment and two regular expressions, none executed by Deno (maintainer decision).
+
+### Task 3: The test-import check
+
+- Step 1 wrote the planned contract test. Its characterisation run failed at module load, before any behaviour test ran, as expected:
+  ```text
+  TS2307 [ERROR]: Cannot find module '.../tools/check-test-imports.ts'.
+  error: Type checking failed.
+  ```
+- Step 2 wrote the planned check. `run-tests.ps1 --agent unit/tools/check-test-imports.test.ts` reported `ok | 3 passed | 0 failed (1s)`. Formatting only the two new files reported `Checked 2 files`; `git diff --shortstat` before and after was `2 files changed, 21 insertions(+), 5 deletions(-)` (the accepted pre-existing drift; the new files were untracked). The test then reported `ok | 3 passed | 0 failed (3s)`.
+- Step 3 (measured) ran `package/dist/bin/quarto run --dev tools/check-test-imports.ts`. After first-run dependency downloads, the complete diagnostic output was:
+  ```text
+  ::error::https://deno.land/std@0.217.0/assert/_constants.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/assert_equals.ts
+  ::error::https://deno.land/std@0.217.0/assert/_diff.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/assert_equals.ts
+  ::error::https://deno.land/std@0.217.0/assert/_format.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/assert_equals.ts
+  ::error::https://deno.land/std@0.217.0/assert/assert_equals.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/assert_object_match.ts
+  ::error::https://deno.land/std@0.217.0/assert/assert_object_match.ts is imported by tests but not pinned by deno.lock
+    imported by tests/smoke/inspect/inspect-code-cells.test.ts
+    imported by tests/smoke/inspect/inspect-extensions.test.ts
+    imported by tests/smoke/inspect/inspect-include.test.ts
+    imported by tests/smoke/inspect/inspect-recursive-include.test.ts
+  ::error::https://deno.land/std@0.217.0/assert/equal.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/assert_equals.ts
+  ::error::https://deno.land/std@0.217.0/fmt/colors.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/_diff.ts
+    imported by https://deno.land/std@0.217.0/assert/assert_equals.ts
+  ::error::npm:/pdfjs-dist@4.9.155 is imported by tests but not pinned by deno.lock
+    imported by tests/verify-pdf-metadata.ts
+    imported by tests/verify-pdf-text-position.ts
+  Fix: import the module from an in-tree seam (tests/asserts.ts, src/) or add it to tests/test-deps.ts, then update deno.lock (QUARTO_UPDATE_DENO_LOCK=1 with configure, see dev-docs/add-typescript-dependency.md).
+  exit=1
+  ```
+  The std 0.217 chain starts only at the four inspect imports. The additional `pdfjs-dist` finding starts at the two PDF verification helpers, so Step 4 applied the plan's other-test branch.
+- Step 4 changed only the four planned import lines and added `pdfjs-dist` to `tests/test-deps.ts`, with a comment naming `pdf-metadata.test.ts` and `pdf-text-position.test.ts`. `QUARTO_UPDATE_DENO_LOCK=1` with `configure.cmd` printed `exit=0`; `git diff --numstat -- deno.lock` reported `78  0  deno.lock` (additions only).
+- Step 5 reran the check and the four inspect files:
+  ```text
+  OK: every remote module the tests reach is in the locked graph (732 remote modules, 371 test files)
+  exit=0
+  ok | 5 passed | 0 failed (24s)
+  ```
+  `package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts --update-baseline` reported every count unchanged except `tests` std-import files, `173 (baseline 176)`, and wrote the baseline. Its diff changes only `tests.stdImportFiles` from 176 to 173.
+- Step 6 appended the planned probe to `inspect-cleanup.test.ts`; the check printed:
+  ```text
+  ::error::https://deno.land/std@0.224.0/assert/assert_exists.ts is imported by tests but not pinned by deno.lock
+    imported by tests/smoke/inspect/inspect-cleanup.test.ts
+  Fix: import the module from an in-tree seam (tests/asserts.ts, src/) or add it to tests/test-deps.ts, then update deno.lock (QUARTO_UPDATE_DENO_LOCK=1 with configure, see dev-docs/add-typescript-dependency.md).
+  exit=1
+  ```
+  After `git restore tests/smoke/inspect/inspect-cleanup.test.ts`, `git status --short tests/smoke/inspect/inspect-cleanup.test.ts` printed nothing. `git diff --check` on all Task 3 files printed no whitespace error.
+- Outstanding steps: Tasks 4–5, then the maintainer-gated three-OS CI work in Task 6.
+- Deviations: Step 3 also found `npm:/pdfjs-dist@4.9.155` outside the locked graph, so Step 4 added it to `tests/test-deps.ts` and `deno.lock` under the plan's other-test branch; maintainer decision: accept the pre-existing `src/resources/formats/html/esbuild-analysis-cache.json` drift in working-tree checks and never stage it; maintainer decision: codemod-import-type check skipped because PR 02b is not merged (carried forward from Task 2).
+
+### Task 4: The CI cache input and the three-OS bundle gate
+
+- Steps 1–3 added the `deno-cache` input and its two cache-step conditions, replaced `test-bundle.yml` with the planned three-OS gate, and appended the cache documentation.
+- Step 4 ran `git diff --check -- .github/workflows dev-docs/ci-deno-caching.md`: no whitespace error. `git diff --stat -- .github/workflows/actions/quarto-dev/action.yml` reported:
+  ```text
+   .github/workflows/actions/quarto-dev/action.yml | 8 ++++++++
+   1 file changed, 8 insertions(+)
+  ```
+  The action diff contains only the `inputs:` block and two `if:` lines.
+- Step 5 (Windows, measured) ran the bundle body in a subshell with `RUNNER_OS=Windows` and an empty `DENO_DIR` under `package/pkg-working/gate-tmp`. All six commands succeeded and all five `test -f` checks passed; trimmed group output:
+  ```text
+  ::group::check: quarto check
+  [NotebookContext]: Starting Cleanup
+  ::endgroup::
+  ::group::html: quarto render tests/docs/callouts.qmd --to html
+  Output created: callouts.html
+  ::endgroup::
+  ::group::website: quarto render tests/docs/website-image-base
+  Output created: _site\index.html
+  ::endgroup::
+  ::group::ojs: quarto render tests/docs/ojs/test-ojs.qmd --to html
+  Output created: test-ojs.html
+  ::endgroup::
+  ::group::mermaid: quarto render tests/docs/smoke-all/2026/02/12/mermaid-typst.qmd --to typst
+  Output created: mermaid-typst.pdf
+  ::endgroup::
+  ::group::manuscript: quarto render tests/docs/manuscript/base
+  Output created: _manuscript\index.html
+  ::endgroup::
+  gate_exit=0
+  ```
+  After restoring `src/quarto.ts`, `git status --short src/quarto.ts src/quarto1.ts` printed nothing. The dry-run clean listed only the render outputs; the forced clean removed them.
+- Reviewer HIGH-1 follow-up added the dev-configuration save/restore steps around the unchanged transcribed build steps. On Windows, the configuration was copied aside and the Windows build-step body reran:
+  ```text
+  Cleaning config
+  exit=0
+  package/dist/config is absent after prepare-dist
+  ```
+  With the configuration removed by `prepare-dist`, `quarto.cmd run --dev tools/check-test-imports.ts` produced the required reconfiguration failure:
+  ```text
+  ERROR: Quarto requires reconfiguration to install Deno version v2.9.8. Please run `./configure.cmd` command.
+  exit=1
+  ```
+  After the saved configuration was restored, both `quarto run --dev` check steps passed:
+  ```text
+  OK: no external module specifiers in package/pkg-working/bin/quarto.js
+  exit=0
+  OK: every remote module the tests reach is in the locked graph (732 remote modules, 371 test files)
+  exit=0
+  ```
+  `git diff --check -- .github/workflows` reported no whitespace error.
+- Outstanding steps: Task 5, then the maintainer-gated three-OS CI work in Task 6.
+- Deviations: maintainer decision: verify the post-build reconfiguration failure and recovery on Windows; save/restore of package/dist/config around prepare-dist added (maintainer decision, reviewer HIGH-1).
+
+### Task 5: The dependency guide
+
+- Step 1 replaced everything before `## The Deno lockfile` with the planned dependency workflow and CI-check documentation; that heading and the rest of the guide are unchanged.
+- Step 2 ran `git grep -n -e 'FIXME' -e 'update-lock.sh' -e 'QUARTO_DENO_LOCK' -- dev-docs/add-typescript-dependency.md dev-docs/ci-deno-caching.md`: no matching lines (`exit=1`, the expected no-match result). `git diff --check -- dev-docs/add-typescript-dependency.md` printed nothing. No code files changed, so no formatting or import-type codemod applied.
+- Outstanding steps: Task 6 Steps 1–2 are maintainer push and draft-PR steps; Steps 3–6 read and, if needed, fix the three-OS results after that; Step 7 is the maintainer ready step after wrap-up.
+- Deviations: maintainer decision: treat the Task 4 checkbox check as a known false failure because its awk stops at `## Configuring without the cache` inside Step 3's code block; all six Task 4 boxes are ticked.
+
+### Wrap-up
+
+- Local review of the branch found three inaccuracies, fixed in one commit:
+  - `download.bat` fell back to `package\dist\bin\tools\deno` when `QUARTO_DENO` is unset. `configure.cmd` installs `tools\x86_64\deno.exe`, so the standalone `download.bat --update-lock` that the guide documents failed with exit 1. It now falls back to the installed path.
+  - The guide now says that `prepare-dist` deletes `package/dist/config` before the local bundle scan, and that building the release bundle (not running it) is what fails on a stale `deno.lock`.
+  - The step-0 drift and gate lines above were corrected.
+- Stale `deno_std.lock`, measured on a scratch copy with one `packages.jsr` entry removed: `deno cache --frozen`, the command `download.bat` runs, exits 1 and leaves the lock unchanged; `--frozen=false` exits 0 and repairs it.
+- After merging `upstream/main` (which carries this plan's Task 3 correction from #15505), `unlockedImports()` checks the code and the declaration target of each dependency, as Step 2 now shows. A new unit case with both targets set failed before the change (actual `[]`, expected the unpinned `.d.ts`) and passes after it. The three unit files report `ok | 57 passed | 0 failed`. `check-test-imports` reports `OK: ... (732 remote modules, 372 test files)`, the same count of remote modules as before: today's graphs have no dependency whose declaration target differs from its code target.
+
+### Task 6: CI on three OSes
+
+- Round 1, head `12856f380` (run 48815855663): `Bundle Test` green on ubuntu-latest, macos-latest and windows-latest.
+- Round 2, head `41f83eec6` (run 48818784057, two attempts): ubuntu-latest and macos-latest green; windows-latest failed both times at the mermaid render with `ERROR: Timed out waiting for headless Chrome on port 9222 (The signal has been aborted)`, while Chrome reported `DevTools listening on ws://127.0.0.1:9222/...`. Nothing between the two heads touches the Windows Chrome path; the runner image moved from `windows-2025-vs2026` 20261129.326 to 20261207.335, which updates the system Chrome from 158.0.8127.89 to 158.0.8127.108. The Windows smoke buckets of the same PR pass on the same image: `test-smokes.yml` installs `chrome-headless-shell` first, while `Bundle Test` fell back to the system Chrome.
+- Step 4 rule applied ("A render fails because no browser is found (the mermaid leg)"): the workflow now runs `quarto install chrome-headless-shell --no-prompt` before "Run the bundle from an empty DENO_DIR". `detectBrowser()` (`src/core/puppeteer.ts`) prefers that install over the system Chrome. The system-Chrome failure itself is tracked outside this PR.

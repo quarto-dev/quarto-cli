@@ -105,3 +105,7 @@ involved in the regression) and leaves a clear audit trail in git history.
 
 ~150–200 MB per OS, three OSes → ~600 MB total repo cache usage, well under
 GitHub's 10 GB per-repo quota.
+
+## Configuring without the cache
+
+The `quarto-dev` action takes `deno-cache: "false"` to skip both cache steps. `Bundle Test` uses it so that the release bundle is built from what `deno.lock` resolves, not from a restored superset cache (`restore-keys` would otherwise restore modules that the current import map no longer references, hiding a missing download).

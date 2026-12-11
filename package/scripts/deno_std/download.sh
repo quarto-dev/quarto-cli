@@ -10,4 +10,11 @@ fi
 
 
 export DENO_DIR="$QUARTO_SRC_PATH/resources/deno_std/cache"
-"$QUARTO_DENO" cache --allow-import --no-config --unstable-ffi --lock "$QUARTO_SRC_PATH/resources/deno_std/deno_std.lock" "$@" "$QUARTO_PACKAGE_PATH/scripts/deno_std/deno_std.ts"
+# deno_std.lock is frozen: a stale lockfile fails the download instead of being
+# rewritten. package/scripts/deno_std/lock.sh updates it.
+FROZEN_FLAG="--frozen"
+if [ "$1" == "--update-lock" ]; then
+  FROZEN_FLAG="--frozen=false"
+  shift
+fi
+"$QUARTO_DENO" cache --allow-import --no-config --unstable-ffi --lock "$QUARTO_SRC_PATH/resources/deno_std/deno_std.lock" $FROZEN_FLAG "$@" "$QUARTO_PACKAGE_PATH/scripts/deno_std/deno_std.ts"

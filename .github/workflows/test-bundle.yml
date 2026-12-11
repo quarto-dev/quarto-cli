@@ -1,6 +1,9 @@
-# Tests whether Quarto can successfully bundle and run the bundled javascript.
-# If this test fails, the release version of Quarto will error when run since
-# bundling has failed.
+# Release-bundle gate. Builds quarto.js from an empty Deno cache with the
+# frozen deno.lock, checks that it imports no external module, then runs it the
+# way installed Quarto does (--cached-only, see the release launchers) from an
+# empty DENO_DIR and renders HTML, a website, OJS, mermaid and a manuscript.
+# If this fails, the release version of Quarto would fail on users' machines.
+# See dev-docs/ci-deno-caching.md and dev-docs/add-typescript-dependency.md.
 name: Bundle Test
 on:
   workflow_dispatch:
@@ -14,10 +17,18 @@ on:
     paths-ignore:
       - ".claude/**"
 
+permissions:
+  contents: read
+
 jobs:
   test-bundle:
-    runs-on: ubuntu-latest
+    name: Bundle Test (${{ matrix.os }})
     if: github.event_name != 'schedule' || (github.event_name == 'schedule' && github.repository == 'quarto-dev/quarto-cli')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
@@ -30,19 +41,98 @@ jobs:
         run: |
           echo "$HOME/bin" >> $GITHUB_PATH
 
-      - name: Configure Quarto
+      - name: Configure Quarto (empty Deno cache, frozen lockfile)
         uses: ./.github/workflows/actions/quarto-dev
+        with:
+          deno-cache: "false"
 
-      - name: Test Bundle
+      - name: Save the dev configuration (prepare-dist deletes package/dist/config)
+        shell: bash
+        run: cp -R package/dist/config "$RUNNER_TEMP/dist-config"
+
+      - name: Build bundle (Linux, macOS)
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           pushd package/src
           ./quarto-bld prepare-dist --set-version $(cat ../../version.txt)
-          mv ../../src/quarto.ts ../../src/quarto1.ts
-          pushd ../pkg-working/bin
-          ./quarto check
+
+      - name: Build bundle (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Push-Location package\src
+          .\quarto-bld.cmd prepare-dist --set-version (Get-Content ..\..\version.txt)
+
+      - name: Restore the dev configuration for quarto run --dev
+        shell: bash
+        run: rm -rf package/dist/config && cp -R "$RUNNER_TEMP/dist-config" package/dist/config
+
+      - name: No external module specifiers in quarto.js
+        shell: pwsh
+        run: |
+          quarto run --dev tools/check-bundle-externals.ts package/pkg-working/bin/quarto.js
+
+      - name: Every remote module the tests reach is pinned by deno.lock
+        shell: pwsh
+        run: |
+          quarto run --dev tools/check-test-imports.ts
+
+      # The mermaid render needs a browser. Use the one Quarto installs, as the
+      # smoke tests do, rather than the runner image's system Chrome.
+      - name: Install Chrome Headless Shell
+        run: quarto install chrome-headless-shell --no-prompt
+
+      - name: Run the bundle from an empty DENO_DIR
+        shell: bash
+        run: |
+          set -euo pipefail
+          # the launchers run dev sources while src/quarto.ts exists
+          mv src/quarto.ts src/quarto1.ts
+          export DENO_DIR="$RUNNER_TEMP/empty-deno-dir"
+          rm -rf "$DENO_DIR" && mkdir -p "$DENO_DIR"
+          export QUARTO_LOG_LEVEL=debug
+          LOGS="$RUNNER_TEMP/bundle-logs"
+          mkdir -p "$LOGS"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            Q="$PWD/package/pkg-working/bin/quarto.cmd"
+          else
+            Q="$PWD/package/pkg-working/bin/quarto"
+          fi
+          run() {
+            name="$1"; shift
+            echo "::group::$name: quarto $*"
+            if ! "$Q" "$@" > "$LOGS/$name.log" 2>&1; then
+              cat "$LOGS/$name.log"
+              echo "::endgroup::"
+              echo "::error::bundled quarto failed: $name (quarto $*)"
+              exit 1
+            fi
+            tail -n 5 "$LOGS/$name.log"
+            echo "::endgroup::"
+          }
+          run check check
+          run html render tests/docs/callouts.qmd --to html
+          run website render tests/docs/website-image-base
+          run ojs render tests/docs/ojs/test-ojs.qmd --to html
+          run mermaid render tests/docs/smoke-all/2026/02/12/mermaid-typst.qmd --to typst
+          run manuscript render tests/docs/manuscript/base
+          test -f tests/docs/callouts.html
+          test -f tests/docs/website-image-base/_site/index.html
+          test -f tests/docs/ojs/test-ojs.html
+          test -f tests/docs/smoke-all/2026/02/12/mermaid-typst.pdf
+          test -f tests/docs/manuscript/base/_manuscript/index.html
+
+      - name: Upload bundle logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bundle-logs-${{ matrix.os }}
+          path: ${{ runner.temp }}/bundle-logs
+          if-no-files-found: ignore
 
       - name: Validate Bundle
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           pushd package/src

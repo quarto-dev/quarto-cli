@@ -104,6 +104,7 @@ IF ERRORLEVEL 1 EXIT /B 1
 
 ECHO Downloading Deno Stdlib
 CALL !QUARTO_PACKAGE_PATH!\scripts\deno_std\download.bat
+IF ERRORLEVEL 1 EXIT /B 1
 
 IF EXIST !QUARTO_BIN_PATH!\quarto.cmd (
   SET QUARTO_DENO_EXTRA_OPTIONS=--reload
