@@ -1,16 +1,21 @@
-## Adding a new Typescript dependency to the project
+## Adding or updating a TypeScript dependency
 
-FIXME THIS ALL NEEDS UPDATING FOR 1.46.3 AND LATER
+We vendor all external dependencies to avoid downloads during the execution of quarto in installed environments.
 
-We vendor all external dependencies to avoid downloads during the execution of quarto in installed environments. To add a new dependency, edit the `./src/import_map.json` file.
+1. Add or change the entry in `src/import_map.json`. A new entry is an `npm:` or `jsr:` specifier pinned to an exact version, not a `deno.land` URL, a CDN URL (`cdn.skypack.dev`, `esm.sh`, `dev.jspm.io`) or a version range. If the dependency comes from the Deno standard library, match the version the import map already uses for it (otherwise two versions of the same module end up in the bundle).
+2. If only tests use it, also import it in `tests/test-deps.ts`. The tests run with `--no-lock`, so the lockfile covers a test dependency only while one of the vendored entrypoints reaches it.
+3. If scripts run with `quarto run` need it, add it to `package/scripts/deno_std/deno_std.ts` (notice the slightly different syntax there) and to `src/resources/deno_std/run_import_map.json`, then run `package/scripts/deno_std/lock.sh` (Windows: `package\scripts\deno_std\download.bat --update-lock`) and commit `src/resources/deno_std/deno_std.lock`. The download of that cache is frozen too.
+4. Update `deno.lock` as described below and commit it with the import-map change. `configure`, the development `quarto` launcher, `quarto-bld` and the release bundle fail with `The lockfile is out of date` until you do.
 
-- If the dependency comes from the Deno standard library, make sure you match the version number (otherwise we can end up with duplicate imports from different versions)
+## Checks in CI
 
-- If the dependency is used in our test suite, add an explicit import statement to `tests/test-deps.ts`. This file is combined with `quarto.ts` in the vendoring process described below, and ensures that the dependencies are visible without having to scan the entire test suite.
+The `Bundle Test` workflow (`.github/workflows/test-bundle.yml`) runs on Linux, macOS and Windows, from an empty Deno cache:
 
-- If the dependency is meant to be exposed to quarto typescript script (through `quarto run`), then add the import to `package/scripts/deno_std/deno_std.ts` as well (notice the slightly different syntax there, and adapt accordingly).
+- `quarto run --dev tools/check-bundle-externals.ts package/pkg-working/bin/quarto.js` fails when the release bundle still imports an `npm:`, `jsr:` or `http(s):` module at run time. Installed Quarto runs with `--cached-only`, so such an import fails on users' machines.
+- `quarto run --dev tools/check-test-imports.ts` fails when a test reaches a remote module that none of the vendored entrypoints reaches, and names the importing files. Fix it by importing through an in-tree module (`tests/asserts.ts`, `src/`) or by adding the import to `tests/test-deps.ts`.
+- The bundle then runs from an empty `DENO_DIR` through `quarto check` and five renders.
 
-Then, rerun `./configure.sh`, which calls the `./package/scripts/vendoring/vendor.sh` scripts to update the deno cache with the downloaded dependencies. 
+Both scripts run locally with the same commands, the first one after `quarto-bld prepare-dist`.
 
 ## The Deno lockfile
 

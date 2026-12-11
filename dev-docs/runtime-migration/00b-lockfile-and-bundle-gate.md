@@ -1000,7 +1000,7 @@ through check and five renders."
 **Files:**
 - Modify: `dev-docs/add-typescript-dependency.md`
 
-- [ ] **Step 1: Replace the stale first section**
+- [x] **Step 1: Replace the stale first section**
 
 In `dev-docs/add-typescript-dependency.md` replace everything from the first line down to, and not including, the heading `## The Deno lockfile` with:
 
@@ -1028,7 +1028,7 @@ Both scripts run locally with the same commands, the first one after `quarto-bld
 
 Leave "The Deno lockfile" section and everything after it unchanged.
 
-- [ ] **Step 2: Check and commit**
+- [x] **Step 2: Check and commit**
 
 Run: `git grep -n -e 'FIXME' -e 'update-lock.sh' -e 'QUARTO_DENO_LOCK' -- dev-docs/add-typescript-dependency.md dev-docs/ci-deno-caching.md`
 Expected: no output.
@@ -1287,3 +1287,10 @@ Review items closed here: S9 (bundle self-containment never checked; the lockfil
   `git diff --check -- .github/workflows` reported no whitespace error.
 - Outstanding steps: Task 5, then the maintainer-gated three-OS CI work in Task 6.
 - Deviations: maintainer decision: verify the post-build reconfiguration failure and recovery on Windows; save/restore of package/dist/config around prepare-dist added (maintainer decision, reviewer HIGH-1).
+
+### Task 5: The dependency guide
+
+- Step 1 replaced everything before `## The Deno lockfile` with the planned dependency workflow and CI-check documentation; that heading and the rest of the guide are unchanged.
+- Step 2 ran `git grep -n -e 'FIXME' -e 'update-lock.sh' -e 'QUARTO_DENO_LOCK' -- dev-docs/add-typescript-dependency.md dev-docs/ci-deno-caching.md`: no matching lines (`exit=1`, the expected no-match result). `git diff --check -- dev-docs/add-typescript-dependency.md` printed nothing. No code files changed, so no formatting or import-type codemod applied.
+- Outstanding steps: Task 6 Steps 1–2 are maintainer push and draft-PR steps; Steps 3–6 read and, if needed, fix the three-OS results after that; Step 7 is the maintainer ready step after wrap-up.
+- Deviations: maintainer decision: treat the Task 4 checkbox check as a known false failure because its awk stops at `## Configuring without the cache` inside Step 3's code block; all six Task 4 boxes are ticked.
