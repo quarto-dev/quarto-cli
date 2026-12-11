@@ -1,10 +1,6 @@
 import * as esbuild from "npm:esbuild@0.27.1";
-// Import the Wasm build on platforms where running subprocesses is not
-// permitted, such as Deno Deploy, or when running without `--allow-run`.
-// import * as esbuild from "https://deno.land/x/esbuild@0.20.2/wasm.js";
 
 import { denoPlugins } from "jsr:@luca/esbuild-deno-loader@^0.11.1";
-import { assert } from "https://deno.land/std@0.196.0/testing/asserts.ts";
 
 const importMapURL = `file://${Deno.cwd()}/import_map.json`;
 // The loader resolves modules in a `deno info` subprocess that doesn't pick up

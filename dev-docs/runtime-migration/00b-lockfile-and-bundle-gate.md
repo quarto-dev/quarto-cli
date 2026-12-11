@@ -256,7 +256,7 @@ If Step 3 ran, also `git add src/resources/deno_std/deno_std.lock` before the co
 - Test: `tests/unit/tools/check-bundle-externals.test.ts`
 - Modify: `tools/deno-esbuild-bundle.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/unit/tools/check-bundle-externals.test.ts`:
 
@@ -313,12 +313,12 @@ unitTest("check-bundle-externals - several on one line", async () => {
 });
 ```
 
-- [ ] **Step 2: Run it and see it fail**
+- [x] **Step 2: Run it and see it fail**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/tools/check-bundle-externals.test.ts`
 Expected: FAIL at type-check time, `Module not found ".../tools/check-bundle-externals.ts"`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `tools/check-bundle-externals.ts`:
 
@@ -386,13 +386,13 @@ if (import.meta.main) {
 
 `tools/` is not a ratchet scope, so the layer imports are a choice, not a requirement: they keep the file out of the later `tools/` clean-up.
 
-- [ ] **Step 4: Run the tests and format the two new files**
+- [x] **Step 4: Run the tests and format the two new files**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/tools/check-bundle-externals.test.ts`
 Expected: `ok | 3 passed | 0 failed`.
 Run: `package/dist/bin/tools/x86_64/deno fmt tools/check-bundle-externals.ts tests/unit/tools/check-bundle-externals.test.ts`, then the test again.
 
-- [ ] **Step 5: Drop the `deno.land` lines of the bundler script and rebuild the bundle (measured)**
+- [x] **Step 5: Drop the `deno.land` lines of the bundler script and rebuild the bundle (measured)**
 
 In `tools/deno-esbuild-bundle.ts` delete these four lines:
 ```ts
@@ -419,7 +419,7 @@ git status --short deno.lock
 Expected: `exit=0`, `package/pkg-working/bin/quarto.js` exists, and `deno.lock` is unchanged (the bundle step runs frozen).
 Not verified when this plan was written: that the frozen bundle step accepts a lockfile with entries the bundler script no longer reaches. If it fails with `The lockfile is out of date`, update the lock (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`, see "Already on main"), check with `git diff deno.lock` what changed, stage `deno.lock` in Step 7 and record the diff summary in the execution log.
 
-- [ ] **Step 6: Scan the bundle (measured)**
+- [x] **Step 6: Scan the bundle (measured)**
 
 Run: `package/dist/bin/quarto run --dev tools/check-bundle-externals.ts package/pkg-working/bin/quarto.js; echo "exit=$?"`
 Expected: `OK: no external module specifiers in package/pkg-working/bin/quarto.js` and `exit=0`.
@@ -427,7 +427,7 @@ If a finding is reported, read its context (`sed -n '<line>p' package/pkg-workin
 - an import Deno would execute is a real bundling bug: stop and report it (it ships broken today);
 - an `import` inside a string that Quarto writes into an HTML page for the browser, which Deno never executes, goes into `kAllowedExternalSpecifiers` with its source file as the reason, in this commit.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add tools/check-bundle-externals.ts tests/unit/tools/check-bundle-externals.test.ts tools/deno-esbuild-bundle.ts dev-docs/runtime-migration/00b-lockfile-and-bundle-gate.md
@@ -1155,3 +1155,27 @@ Review items closed here: S9 (bundle self-containment never checked; the lockfil
   `git status --short src/resources/deno_std/` printed nothing. The version-3 `deno_std.lock` did not need rewriting under `--frozen`, so Step 3 was skipped as directed.
 - Outstanding steps: Tasks 2–5, then the maintainer-gated three-OS CI work in Task 6.
 - Deviations: none.
+
+### Task 2: The external-specifier scan and the bundler script
+
+- Steps 1–3 wrote the planned test and implementation. The characterisation run failed at module load, before any behaviour test ran, as expected:
+  ```text
+  TS2307 [ERROR]: Cannot find module '.../tools/check-bundle-externals.ts'.
+  error: Type checking failed.
+  ```
+- Step 4 ran `run-tests.ps1 --agent unit/tools/check-bundle-externals.test.ts`: `ok | 3 passed | 0 failed (136ms)`. Formatting the two new files reported `Checked 2 files`; `git diff --shortstat` before and after was `1 file changed, 18 insertions(+), 2 deletions(-)` (the pre-existing `tests/.Renviron` change; the two new files were untracked). The test then passed again: `ok | 3 passed | 0 failed (157ms)`. After the Step 6 allow-list additions, the same test reported `ok | 3 passed | 0 failed (497ms)`, and `deno fmt --check` reported `Checked 2 files`, `exit=0`.
+- Step 5 (Windows, measured) removed only the four planned `deno.land` lines and ran `quarto-bld.cmd prepare-dist --set-version ...`: `exit=0`; `package/pkg-working/bin/quarto.js` exists, and `git status --short deno.lock` printed nothing.
+- Step 6 (measured) first stopped when the dev launcher requested reconfiguration. After the maintainer decision recorded below, the unfiltered scan reported the three non-runtime matches that Step 6 allows:
+  ```text
+  57834: http://${host}:${port}/json/version
+  183948: https:\/\/code\.jquery\.com\/jquery\-.*
+  183949: https:\/\/cdn\.datatables\.net\/.*\.mjs
+  ```
+  They are a Puppeteer JSDoc URL and two dashboard regular expressions, not imports Deno executes; `kAllowedExternalSpecifiers` records those sources and reasons. The planned command then printed:
+  ```text
+  OK: no external module specifiers in package/pkg-working/bin/quarto.js
+  exit=0
+  ```
+- `git diff --check -- tools/deno-esbuild-bundle.ts dev-docs/runtime-migration/00b-lockfile-and-bundle-gate.md` printed no whitespace error. `git grep -n 'deno\.land' -- tools/deno-esbuild-bundle.ts` found no match.
+- Outstanding steps: Tasks 3–5, then the maintainer-gated three-OS CI work in Task 6.
+- Deviations: maintainer decision: reconfigure the dev build after `prepare-dist`, then resume the stopped Step 6 bundle scan; maintainer decision: codemod-import-type check skipped: the OPEN-DECISIONS verbatimModuleSyntax row applies only after PR 02b, which is not merged; plan line 1139 applied it in error.
