@@ -61,7 +61,7 @@ Users of a Deno-based Quarto (1.11 and earlier) keep their `<name>.kv` files unt
 In:
 - Rewrite `src/deno_ral/kv.ts`; no `Deno.*` remains.
 - Tests: `tests/unit/ral/kv-json.test.ts` (new), its fixture `tests/unit/ral/fixtures/kv-writer.ts`; PR 18's `tests/unit/ral/kv.test.ts` must pass, with one change: its `writerCommand` launches the child with Deno-only `run` flags, so convert it to `layerScriptCommand` (as `kv-json.test.ts` does) and keep the cross-process assertions on both runtimes.
-- Remove `--unstable-kv` from: `package/src/util/deno.ts` (2), `package/src/quarto-bld`, `package/src/quarto-bld.cmd`, `package/scripts/common/quarto`, `package/scripts/windows/quarto.cmd`, `package/launcher/src/main.rs`, `tests/run-tests.sh` (2), `tests/run-tests.ps1`, and the harness flags in `tests/utils.ts` (`kHarnessFlags`, PR 23; on `main` the flag sits in `tests/unit/smoke-all-prerender-isolation.test.ts:169` and `tests/unit/harness-failure-reporting.test.ts:60`, which PR 23 routed through `runHarness`).
+- Remove `--unstable-kv` from: `package/src/util/deno.ts` (2), `package/src/quarto-bld`, `package/src/quarto-bld.cmd`, `package/scripts/common/quarto`, `package/scripts/windows/quarto.cmd`, `package/launcher/src/main.rs`, `tests/run-tests.sh` (2), `tests/run-tests.ps1`, and the harness flags in `tests/utils.ts` (`kHarnessFlags`, PR 23; on `main` the flag sits in `tests/unit/smoke-all-prerender-isolation.test.ts:169` and `tests/unit/harness-failure-reporting.test.ts:60`, which PR 23 routed through `runHarness`), and PR HL's `tests/unit/harness-leaks.test.ts`, which keeps its own `deno test` flags.
 - Shim shrink (`openKv`, `Kv`, `freeze`, `revive`); `known-failures.json` shrink.
 
 Out:
@@ -870,6 +870,7 @@ For each other line, delete the flag token only:
 - `package/launcher/src/main.rs` line 85: delete `String::from("--unstable-kv"),`.
 - `tests/run-tests.sh` lines 72 and 268, `tests/run-tests.ps1` line 130: remove ` --unstable-kv`.
 - `tests/utils.ts` `kHarnessFlags` (PR 23; on `main` the element sits in `tests/unit/smoke-all-prerender-isolation.test.ts:169` and `tests/unit/harness-failure-reporting.test.ts:60`): delete the `"--unstable-kv",` element wherever the grep shows it.
+- `tests/unit/harness-leaks.test.ts` (PR HL; `runLeakFixture` keeps its own `deno test` argument list, PR 23): delete the `"--unstable-kv",` element.
 
 (`--unstable-ffi` stays until PR 20, if PR 20 has not removed it yet.)
 
@@ -889,7 +890,7 @@ The Rust launcher is rebuilt by `.github/workflows/create-release.yml` (`cargo b
 - [ ] **Step 3: Commit**
 
 ```bash
-git add package/src/util/deno.ts package/src/quarto-bld package/src/quarto-bld.cmd package/scripts/common/quarto package/scripts/windows/quarto.cmd package/launcher/src/main.rs tests/run-tests.sh tests/run-tests.ps1 tests/utils.ts tests/unit/smoke-all-prerender-isolation.test.ts tests/unit/harness-failure-reporting.test.ts
+git add package/src/util/deno.ts package/src/quarto-bld package/src/quarto-bld.cmd package/scripts/common/quarto package/scripts/windows/quarto.cmd package/launcher/src/main.rs tests/run-tests.sh tests/run-tests.ps1 tests/utils.ts tests/unit/smoke-all-prerender-isolation.test.ts tests/unit/harness-failure-reporting.test.ts tests/unit/harness-leaks.test.ts
 git commit -m "Drop --unstable-kv from Quarto's launchers and runners (Deno KV no longer used)"
 ```
 
@@ -947,7 +948,7 @@ git commit -m "node-bundle: drop the openKv shim and the kv known failures"
 - [ ] Windows `EPERM`/`EACCES`/`EBUSY` on `rename` is retried with backoff; other errors are not.
 - [ ] Reads reload when the file signature changed; a second handle sees a committed set; a closed store throws on every method and `close()` is idempotent.
 - [ ] `Uint8Array` values round-trip; functions are rejected with `TypeError`; `list` ordering matches the test.
-- [ ] `--unstable-kv` removed from the 11 sites; `src/core/run/deno.ts` (user scripts) and `--unstable-ffi` untouched.
+- [ ] `--unstable-kv` removed from the 12 sites; `src/core/run/deno.ts` (user scripts) and `--unstable-ffi` untouched.
 - [ ] The shim lost `openKv`; `known-failures.json` lost the `kv` entries and gained none.
 
 ## Risks and rollback

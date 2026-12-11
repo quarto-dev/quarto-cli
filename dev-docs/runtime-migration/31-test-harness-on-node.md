@@ -1444,7 +1444,8 @@ Assertions that read Deno's `ERRORS` section (`denoErrorsSection(...)`) describe
 The `::error` annotations and the step-summary rows are produced by `tests/test.ts` and stay unconditional.
 The `run.summary.includes("harness-reporting-fixture.ts:25")` line-number assertion depends only on the fixture file and stays.
 
-`tests/unit/harness-leaks.test.ts` (PR HL) checks Deno's sanitizers by running `deno test` children; on Node `execPath()` is `node`, so give both of its tests `{ ignore: runtime().name !== "deno" }`, as `tests/unit/dart-sass.test.ts` does with `{ ignore: !isWindows }`.
+`tests/unit/harness-leaks.test.ts` (PR HL) checks Deno's sanitizers by running `deno test` children; on Node `execPath()` is `node`, so wrap the body of both of its tests in `if (runtime().name === "deno") { … }`, as above.
+Not `ignore`: a test that passes on Deno and is skipped on Node fails PR 32's parity comparison, whose allowlist takes Julia tests only.
 Node leak detection is `harness-node.test.ts`.
 
 - [ ] **Step 4: Run on both runtimes**
