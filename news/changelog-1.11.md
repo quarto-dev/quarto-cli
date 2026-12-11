@@ -2,6 +2,7 @@
 
 ## In this release
 
+- ([#15486](https://github.com/quarto-dev/quarto-cli/issues/15486)): Fix Quarto installing and starting on macOS older than 14 (Sonoma), where HTML renders and `quarto check` then failed with `Theme file compilation failed` (regression introduced in v1.10.18, whose bundled Dart Sass needs macOS 14). The macOS installer now refuses to install on older macOS, and `quarto` stops with an error explaining the requirement, which `QUARTO_SKIP_MACOS_VERSION_CHECK=1` bypasses.
 - ([#15388](https://github.com/quarto-dev/quarto-cli/pull/15388)): Fix `quarto install tinytex` and `quarto update tinytex` failing with `403 - Forbidden` when many machines share an IP address, such as CI runners or corporate networks. The latest release is now found without the GitHub API unless a `GH_TOKEN` or `GITHUB_TOKEN` is set.
 
 ## In previous releases
