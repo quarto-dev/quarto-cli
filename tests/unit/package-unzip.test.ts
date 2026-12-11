@@ -9,11 +9,19 @@
 
 import { unitTest } from "../test.ts";
 import { assert, assertRejects } from "../asserts.ts";
-import { existsSync } from "../../src/deno_ral/fs.ts";
+import { ensureDirSync, existsSync } from "../../src/deno_ral/fs.ts";
 import { join } from "../../src/deno_ral/path.ts";
 import { zip } from "../../src/core/zip.ts";
-import { withTempDir, writeFixture } from "../utils.ts";
+import { withTempDir } from "../utils.ts";
 import { unzip } from "../../package/src/util/utils.ts";
+
+// Write contents at the slash-separated path rel under root, creating any
+// missing parent directories.
+function writeFixture(root: string, rel: string, contents: string) {
+  const parts = rel.split("/");
+  ensureDirSync(join(root, ...parts.slice(0, -1)));
+  Deno.writeTextFileSync(join(root, ...parts), contents);
+}
 
 unitTest(
   "package unzip - extracts a zip into a destination that does not exist yet",
