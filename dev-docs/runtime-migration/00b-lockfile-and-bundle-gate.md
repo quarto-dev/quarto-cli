@@ -445,7 +445,7 @@ Drops the unused deno.land imports from the bundler script."
 
 The tests keep `--no-lock` (Decision 1). This task checks that every remote module they reach is also reachable from one of the six lockfile entrypoints. It also replaces the import shared by the four inspect tests that currently falls outside that graph.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/unit/tools/check-test-imports.test.ts`:
 
@@ -537,7 +537,7 @@ The test file has no `Deno.` access (the repository root comes from `import.meta
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/tools/check-test-imports.test.ts`
 Expected: fails to resolve `../../../tools/check-test-imports.ts`.
 
-- [ ] **Step 2: Write the check**
+- [x] **Step 2: Write the check**
 
 Create `tools/check-test-imports.ts`:
 
@@ -731,7 +731,7 @@ Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/tools/
 Expected: `ok | 3 passed | 0 failed`.
 Run: `package/dist/bin/tools/x86_64/deno fmt tools/check-test-imports.ts tests/unit/tools/check-test-imports.test.ts`, then the test again.
 
-- [ ] **Step 3: Run the check on the current tree (measured)**
+- [x] **Step 3: Run the check on the current tree (measured)**
 
 Run: `package/dist/bin/quarto run --dev tools/check-test-imports.ts; echo "exit=$?"`
 Expected: `::error::https://deno.land/std@0.217.0/assert/assert_object_match.ts is imported by tests but not pinned by deno.lock`, four `imported by tests/smoke/inspect/...` lines, possibly the std 0.217 modules it pulls in that the lock does not hold (imported by `assert_object_match.ts` itself), the `Fix:` line and `exit=1`.
@@ -741,7 +741,7 @@ Not verified when this plan was written (no Deno on the planning machine): the e
 - if `deno info` fails for another reason, stop and report its stderr;
 - For each reported module, follow the import chain. If only the four inspect tests reach the module, their import replacement in Step 4 covers it. If another test reaches it, fix that dependency in Step 4 too: use an existing in-tree module if available. Otherwise, add the import to `tests/test-deps.ts` with a comment naming the tests that need it, update `deno.lock` (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`), and stage both files in Step 7. Do not exclude a file that the test runner runs.
 
-- [ ] **Step 4: Move the four inspect tests to the assertion seam**
+- [x] **Step 4: Move the four inspect tests to the assertion seam**
 
 In `tests/smoke/inspect/inspect-code-cells.test.ts`, `inspect-extensions.test.ts`, `inspect-include.test.ts` and `inspect-recursive-include.test.ts` replace
 ```ts
@@ -755,7 +755,7 @@ import { assertObjectMatch } from "../../asserts.ts";
 `inspect-extensions.test.ts` also imports `assert, assertEquals` from `"testing/asserts"`; leave that line alone (PR 23 moves it).
 Change nothing else in the four files and do not run `deno fmt` on them.
 
-- [ ] **Step 5: Run the check, the inspect tests and the ratchet**
+- [x] **Step 5: Run the check, the inspect tests and the ratchet**
 
 Run:
 ```bash
@@ -767,7 +767,7 @@ git diff tools/runtime-boundary-baseline.json
 Expected: `OK: every remote module the tests reach is in the locked graph (...)` and `exit=0`; the four inspect tests pass; the ratchet reports the lower `tests` std-file count and rewrites the baseline; the diff changes one number, `tests.stdImportFiles`, by −3 (176 → 173 on `main` at `9230683`: three of the four files had no other std import, the fourth still imports `"testing/asserts"`).
 If `tests.denoCalls` or any other count moved, stop: a new file added a `Deno.` access the plan did not intend.
 
-- [ ] **Step 6: Prove the check catches a new unlocked import (the failing test of this task)**
+- [x] **Step 6: Prove the check catches a new unlocked import (the failing test of this task)**
 
 Run:
 ```bash
@@ -779,7 +779,7 @@ git status --short tests/smoke/inspect/inspect-cleanup.test.ts
 Expected: `::error::https://deno.land/std@0.224.0/assert/assert_exists.ts is imported by tests but not pinned by deno.lock`, `  imported by tests/smoke/inspect/inspect-cleanup.test.ts`, `exit=1`; after the restore, `git status` prints nothing.
 (`deno.lock` has no entry for that module on `main` at `9230683`.)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add tools/check-test-imports.ts tests/unit/tools/check-test-imports.test.ts \
@@ -1165,7 +1165,7 @@ Review items closed here: S9 (bundle self-containment never checked; the lockfil
   ```
 - Step 4 ran `run-tests.ps1 --agent unit/tools/check-bundle-externals.test.ts`: `ok | 3 passed | 0 failed (136ms)`. Formatting the two new files reported `Checked 2 files`; `git diff --shortstat` before and after was `1 file changed, 18 insertions(+), 2 deletions(-)` (the pre-existing `tests/.Renviron` change; the two new files were untracked). The test then passed again: `ok | 3 passed | 0 failed (157ms)`. After the Step 6 allow-list additions, the same test reported `ok | 3 passed | 0 failed (497ms)`, and `deno fmt --check` reported `Checked 2 files`, `exit=0`.
 - Step 5 (Windows, measured) removed only the four planned `deno.land` lines and ran `quarto-bld.cmd prepare-dist --set-version ...`: `exit=0`; `package/pkg-working/bin/quarto.js` exists, and `git status --short deno.lock` printed nothing.
-- Step 6 (measured) first stopped when the dev launcher requested reconfiguration. After the maintainer decision recorded below, the unfiltered scan reported the three non-runtime matches that Step 6 allows:
+- Step 6 (measured) first stopped when the dev launcher requested reconfiguration. After the maintainer decision recorded below, the unfiltered scan reported three non-runtime matches outside Step 6's HTML-string case (a JSDoc comment and two strip-regexes), allow-listed as maintainer decision:
   ```text
   57834: http://${host}:${port}/json/version
   183948: https:\/\/code\.jquery\.com\/jquery\-.*
@@ -1178,4 +1178,58 @@ Review items closed here: S9 (bundle self-containment never checked; the lockfil
   ```
 - `git diff --check -- tools/deno-esbuild-bundle.ts dev-docs/runtime-migration/00b-lockfile-and-bundle-gate.md` printed no whitespace error. `git grep -n 'deno\.land' -- tools/deno-esbuild-bundle.ts` found no match.
 - Outstanding steps: Tasks 3–5, then the maintainer-gated three-OS CI work in Task 6.
-- Deviations: maintainer decision: reconfigure the dev build after `prepare-dist`, then resume the stopped Step 6 bundle scan; maintainer decision: codemod-import-type check skipped: the OPEN-DECISIONS verbatimModuleSyntax row applies only after PR 02b, which is not merged; plan line 1139 applied it in error.
+- Deviations: maintainer decision: reconfigure the dev build after `prepare-dist`, then resume the stopped Step 6 bundle scan; maintainer decision: codemod-import-type check skipped: the OPEN-DECISIONS verbatimModuleSyntax row applies only after PR 02b, which is not merged; plan line 1139 applied it in error. Step 6 allowlist extended to a JSDoc comment and two regular expressions, none executed by Deno (maintainer decision).
+
+### Task 3: The test-import check
+
+- Step 1 wrote the planned contract test. Its characterisation run failed at module load, before any behaviour test ran, as expected:
+  ```text
+  TS2307 [ERROR]: Cannot find module '.../tools/check-test-imports.ts'.
+  error: Type checking failed.
+  ```
+- Step 2 wrote the planned check. `run-tests.ps1 --agent unit/tools/check-test-imports.test.ts` reported `ok | 3 passed | 0 failed (1s)`. Formatting only the two new files reported `Checked 2 files`; `git diff --shortstat` before and after was `2 files changed, 21 insertions(+), 5 deletions(-)` (the accepted pre-existing drift; the new files were untracked). The test then reported `ok | 3 passed | 0 failed (3s)`.
+- Step 3 (measured) ran `package/dist/bin/quarto run --dev tools/check-test-imports.ts`. After first-run dependency downloads, the complete diagnostic output was:
+  ```text
+  ::error::https://deno.land/std@0.217.0/assert/_constants.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/assert_equals.ts
+  ::error::https://deno.land/std@0.217.0/assert/_diff.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/assert_equals.ts
+  ::error::https://deno.land/std@0.217.0/assert/_format.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/assert_equals.ts
+  ::error::https://deno.land/std@0.217.0/assert/assert_equals.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/assert_object_match.ts
+  ::error::https://deno.land/std@0.217.0/assert/assert_object_match.ts is imported by tests but not pinned by deno.lock
+    imported by tests/smoke/inspect/inspect-code-cells.test.ts
+    imported by tests/smoke/inspect/inspect-extensions.test.ts
+    imported by tests/smoke/inspect/inspect-include.test.ts
+    imported by tests/smoke/inspect/inspect-recursive-include.test.ts
+  ::error::https://deno.land/std@0.217.0/assert/equal.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/assert_equals.ts
+  ::error::https://deno.land/std@0.217.0/fmt/colors.ts is imported by tests but not pinned by deno.lock
+    imported by https://deno.land/std@0.217.0/assert/_diff.ts
+    imported by https://deno.land/std@0.217.0/assert/assert_equals.ts
+  ::error::npm:/pdfjs-dist@4.9.155 is imported by tests but not pinned by deno.lock
+    imported by tests/verify-pdf-metadata.ts
+    imported by tests/verify-pdf-text-position.ts
+  Fix: import the module from an in-tree seam (tests/asserts.ts, src/) or add it to tests/test-deps.ts, then update deno.lock (QUARTO_UPDATE_DENO_LOCK=1 with configure, see dev-docs/add-typescript-dependency.md).
+  exit=1
+  ```
+  The std 0.217 chain starts only at the four inspect imports. The additional `pdfjs-dist` finding starts at the two PDF verification helpers, so Step 4 applied the plan's other-test branch.
+- Step 4 changed only the four planned import lines and added `pdfjs-dist` to `tests/test-deps.ts`, with a comment naming `pdf-metadata.test.ts` and `pdf-text-position.test.ts`. `QUARTO_UPDATE_DENO_LOCK=1` with `configure.cmd` printed `exit=0`; `git diff --numstat -- deno.lock` reported `78  0  deno.lock` (additions only).
+- Step 5 reran the check and the four inspect files:
+  ```text
+  OK: every remote module the tests reach is in the locked graph (732 remote modules, 371 test files)
+  exit=0
+  ok | 5 passed | 0 failed (24s)
+  ```
+  `package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts --update-baseline` reported every count unchanged except `tests` std-import files, `173 (baseline 176)`, and wrote the baseline. Its diff changes only `tests.stdImportFiles` from 176 to 173.
+- Step 6 appended the planned probe to `inspect-cleanup.test.ts`; the check printed:
+  ```text
+  ::error::https://deno.land/std@0.224.0/assert/assert_exists.ts is imported by tests but not pinned by deno.lock
+    imported by tests/smoke/inspect/inspect-cleanup.test.ts
+  Fix: import the module from an in-tree seam (tests/asserts.ts, src/) or add it to tests/test-deps.ts, then update deno.lock (QUARTO_UPDATE_DENO_LOCK=1 with configure, see dev-docs/add-typescript-dependency.md).
+  exit=1
+  ```
+  After `git restore tests/smoke/inspect/inspect-cleanup.test.ts`, `git status --short tests/smoke/inspect/inspect-cleanup.test.ts` printed nothing. `git diff --check` on all Task 3 files printed no whitespace error.
+- Outstanding steps: Tasks 4–5, then the maintainer-gated three-OS CI work in Task 6.
+- Deviations: Step 3 also found `npm:/pdfjs-dist@4.9.155` outside the locked graph, so Step 4 added it to `tests/test-deps.ts` and `deno.lock` under the plan's other-test branch; maintainer decision: accept the pre-existing `src/resources/formats/html/esbuild-analysis-cache.json` drift in working-tree checks and never stage it; maintainer decision: codemod-import-type check skipped because PR 02b is not merged (carried forward from Task 2).
