@@ -60,7 +60,7 @@ Users of a Deno-based Quarto (1.11 and earlier) keep their `<name>.kv` files unt
 
 In:
 - Rewrite `src/deno_ral/kv.ts`; no `Deno.*` remains.
-- Tests: `tests/unit/ral/kv-json.test.ts` (new), its fixture `tests/unit/ral/fixtures/kv-writer.ts`; PR 18's `tests/unit/ral/kv.test.ts` must pass unchanged.
+- Tests: `tests/unit/ral/kv-json.test.ts` (new), its fixture `tests/unit/ral/fixtures/kv-writer.ts`; PR 18's `tests/unit/ral/kv.test.ts` must pass, with one change: its `writerCommand` launches the child with Deno-only `run` flags, so convert it to `layerScriptCommand` (as `kv-json.test.ts` does) and keep the cross-process assertions on both runtimes.
 - Remove `--unstable-kv` from: `package/src/util/deno.ts` (2), `package/src/quarto-bld`, `package/src/quarto-bld.cmd`, `package/scripts/common/quarto`, `package/scripts/windows/quarto.cmd`, `package/launcher/src/main.rs`, `tests/run-tests.sh` (2), `tests/run-tests.ps1`, and the harness flags in `tests/utils.ts` (`kHarnessFlags`, PR 23; on `main` the flag sits in `tests/unit/smoke-all-prerender-isolation.test.ts:169` and `tests/unit/harness-failure-reporting.test.ts:60`, which PR 23 routed through `runHarness`).
 - Shim shrink (`openKv`, `Kv`, `freeze`, `revive`); `known-failures.json` shrink.
 
@@ -131,7 +131,7 @@ Behaviour made precise:
 
 - Modify: `src/deno_ral/kv.ts` (entire body)
 - Test: `tests/unit/ral/kv-json.test.ts` (new), `tests/unit/ral/fixtures/kv-writer.ts` (new fixture, not a test)
-- Test: `tests/unit/ral/kv.test.ts` (PR 18 contract; unchanged, must pass; assumes that path, per the vocabulary rule for layer tests), `tests/unit/sass-cache.test.ts` (existing)
+- Test: `tests/unit/ral/kv.test.ts` (PR 18 contract; must pass, only `writerCommand` changes (see Scope); assumes that path, per the vocabulary rule for layer tests), `tests/unit/sass-cache.test.ts` (existing)
 - Modify: the 11 flag sites listed in Scope
 - Modify: `tools/node-bundle/deno-shim.mjs`, `tools/node-bundle/known-failures.json`
 

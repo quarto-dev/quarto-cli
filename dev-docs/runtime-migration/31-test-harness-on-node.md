@@ -50,7 +50,7 @@ Review findings on the earlier draft (blockers B1, B2; S12), all addressed:
 | `tests/asserts.ts` on `@std/assert` 1.x | yes | |
 | `tests/run-tests-node.sh`/`.ps1`: argument contract, environment, binary mode, timing format, `--agent` | yes | the one function that invokes the runner (`run_test_files`) |
 | `tests/run-parallel-tests.mjs` (bucketing from timing files) | yes | |
-| Self-spawning tests (`chrome-launch*`, `harness-failure-reporting`) | yes | |
+| Self-spawning tests (`chrome-launch*`, `harness-failure-reporting`, `harness-leaks`: run it on Node and check the leaky child fails for the leak, not because it could not start) | yes | |
 | How `registerTest` reaches the runner (`node:test` `test()` or Vitest `test()`) | | Task 3 (Variant N) or Task 4 (Variant V) |
 | Module resolution of import-map names on Node | | Variant N: `module.register` hook; Variant V: `resolve.alias` from the import map |
 | Leak guarantees: `runChecked()` (handle check and exit guard) around every test, `sanitize` mapped onto it | yes (Task 2; the Node branches of Tasks 3 and 4 call it) | |

@@ -76,7 +76,9 @@ unitTest(
     assertEquals(scopeOf("src/deno_ral/fs.ts"), "layer");
     assertEquals(scopeOf("package/src/bld.ts"), "package/src");
     assertEquals(scopeOf("tests/unit/a.test.ts"), "tests");
-    assertEquals(scopeOf("src/resources/scripts/a.ts"), "other");
+    assertEquals(scopeOf("src/resources/scripts/a.ts"), "resources");
+    assertEquals(scopeOf("src/core/lib/external/a.js"), "src-js");
+    assertEquals(scopeOf("README.md"), "other");
     assertEquals(scopeOf(""), "unknown");
   },
 );
