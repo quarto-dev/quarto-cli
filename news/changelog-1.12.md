@@ -2,7 +2,7 @@ All changes included in 1.12:
 
 ## Regression fixes
 
-- ([#15486](https://github.com/quarto-dev/quarto-cli/issues/15486)): Fix Quarto installing and starting on macOS older than 14 (Sonoma), where HTML renders and `quarto check` then failed with `Theme file compilation failed` (regression introduced in v1.10.18, whose bundled Dart Sass needs macOS 14). The macOS installer now refuses to install on older macOS, and `quarto` stops with an error explaining the requirement, which `QUARTO_SKIP_MACOS_VERSION_CHECK=1` bypasses. With `QUARTO_DART_SASS` pointing to an existing Sass, which replaces the bundled one, the requirement is macOS 12.
+- ([#15486](https://github.com/quarto-dev/quarto-cli/issues/15486)): Fix Quarto installing and starting on macOS older than 14 (Sonoma), where HTML renders and `quarto check` then failed with `Theme file compilation failed` (regression introduced in v1.10.18, whose bundled Dart Sass needs macOS 14). The macOS installer now refuses to install on older macOS, and `quarto` stops with an error explaining the requirement, which `QUARTO_SKIP_MACOS_VERSION_CHECK=1` bypasses. With `QUARTO_DART_SASS` pointing to an existing Sass, which replaces the bundled one, `quarto` requires macOS 12 instead, but the installer still requires macOS 14, so use the macOS tarball on macOS 12 and 13.
 
 ## Dependencies
 

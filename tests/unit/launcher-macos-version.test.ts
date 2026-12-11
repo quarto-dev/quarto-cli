@@ -59,6 +59,8 @@ async function runLauncher(
       // Ignore a bypass or forced version exported by the developer's shell.
       QUARTO_SKIP_MACOS_VERSION_CHECK: "",
       QUARTO_FORCE_VERSION: "",
+      // Ignore a Sass override exported by the developer's shell (e.g. a Conda activation).
+      QUARTO_DART_SASS: "",
       ...env,
     },
   });
@@ -93,15 +95,17 @@ unitTest(
       writeFixture(root, "custom-sass/sass", "");
       const sass = join(root, "custom-sass", "sass");
 
-      createFakeInstall(root, "13.6.1");
-      const onMacos13 = await runLauncher(root, ["check"], {
+      const macos13 = join(root, "macos13");
+      createFakeInstall(macos13, "13.6.1");
+      const onMacos13 = await runLauncher(macos13, ["check"], {
         QUARTO_DART_SASS: sass,
       });
       assert(onMacos13.result.success, onMacos13.details);
       assertStringIncludes(onMacos13.result.stdout ?? "", denoRan);
 
-      createFakeInstall(root, "11.7.11");
-      const onMacos11 = await runLauncher(root, ["check"], {
+      const macos11 = join(root, "macos11");
+      createFakeInstall(macos11, "11.7.11");
+      const onMacos11 = await runLauncher(macos11, ["check"], {
         QUARTO_DART_SASS: sass,
       });
       assert(!onMacos11.result.success, onMacos11.details);
