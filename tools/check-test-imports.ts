@@ -83,12 +83,14 @@ export function unlockedImports(
   const importers = new Map<string, Set<string>>();
   for (const m of testGraph.modules) {
     for (const d of m.dependencies ?? []) {
-      const target = d.code?.specifier ?? d.type?.specifier;
-      if (!target) continue;
-      const t = resolved(testGraph, target);
-      if (!isRemote(t) || locked.has(t)) continue;
-      if (!importers.has(t)) importers.set(t, new Set());
-      importers.get(t)!.add(repoRelative(rootUrl, m.specifier));
+      // Check the runtime and the declaration target independently: the type checker reaches both.
+      for (const target of [d.code?.specifier, d.type?.specifier]) {
+        if (!target) continue;
+        const t = resolved(testGraph, target);
+        if (!isRemote(t) || locked.has(t)) continue;
+        if (!importers.has(t)) importers.set(t, new Set());
+        importers.get(t)!.add(repoRelative(rootUrl, m.specifier));
+      }
     }
   }
   return [...importers.keys()].sort().map((specifier) => ({

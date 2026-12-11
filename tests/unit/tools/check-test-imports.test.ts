@@ -32,7 +32,7 @@ const mod = (specifier: string, deps: string[] = []) => ({
 });
 const graph = (
   roots: string[],
-  modules: ReturnType<typeof mod>[],
+  modules: unknown[],
   redirects: Record<string, string> = {},
 ): DenoInfoJSON => ({ roots, modules, redirects } as unknown as DenoInfoJSON);
 
@@ -106,6 +106,35 @@ unitTest(
         "https://deno.land/std@0.217.0/path/mod.ts",
     });
     assertEquals(unlockedImports(tests, locked, rootUrl), []);
+  },
+);
+
+// deno-lint-ignore require-await
+unitTest(
+  "check-test-imports - checks the declaration target of a dependency as well as its code target",
+  async () => {
+    const js = "https://esm.sh/pkg@1.0.0/index.js";
+    const dts = "https://esm.sh/pkg@1.0.0/index.d.ts";
+    const locked = graph(["file:///repo/src/quarto.ts"], [
+      mod("file:///repo/src/quarto.ts", [js]),
+      mod(js),
+    ]);
+    const tests = graph(["file:///tmp/tests-graph.ts"], [
+      mod("file:///tmp/tests-graph.ts", ["file:///repo/tests/unit/a.test.ts"]),
+      {
+        ...mod("file:///repo/tests/unit/a.test.ts"),
+        dependencies: [{
+          specifier: js,
+          code: { specifier: js, span: { start: 0, end: 0 } },
+          type: { specifier: dts, span: { start: 0, end: 0 } },
+        }],
+      },
+      mod(js),
+      mod(dts),
+    ]);
+    assertEquals(unlockedImports(tests, locked, rootUrl), [
+      { specifier: dts, importers: ["tests/unit/a.test.ts"] },
+    ]);
   },
 );
 
