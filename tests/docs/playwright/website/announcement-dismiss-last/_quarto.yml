@@ -1,0 +1,13 @@
+project:
+  type: website
+
+# No navbar, sidebar or footer, and no links in the page: nothing after the
+# announcement can take focus.
+website:
+  title: "announcement-dismiss-last"
+  announcement:
+    content: "This is an announcement."
+    type: info
+    dismissable: true
+
+format: html
