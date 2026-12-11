@@ -115,6 +115,22 @@ unitTest(
 );
 
 unitTest(
+  "launcher - does not warn on macOS 13 when QUARTO_DART_SASS replaces the bundled Sass",
+  async () => {
+    await withTempDir(async (root) => {
+      createFakeInstall(root, "13.6.1");
+      const { result, details } = await runLauncher(root, ["check"], {
+        QUARTO_DART_SASS: join(root, "fakebin", "sass"),
+      });
+      assert(result.success, details);
+      assertStringIncludes(result.stdout ?? "", denoRan, details);
+      assertEquals(result.stderr ?? "", "", details);
+    });
+  },
+  { ignore: isWindows },
+);
+
+unitTest(
   "launcher - runs Quarto on macOS 14",
   async () => {
     await withTempDir(async (root) => {
