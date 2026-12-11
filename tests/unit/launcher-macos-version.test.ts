@@ -2,9 +2,10 @@
  * launcher-macos-version.test.ts
  *
  * The bash launcher package/scripts/common/quarto must refuse to start Quarto
- * on macOS older than 14, the minimum of the bundled Dart Sass runtime
- * (#15486, #14890), and say why. Fake `uname`, `sw_vers` and Deno executables
- * stand in for macOS, so this runs on Linux too.
+ * on macOS older than 12 and warn on macOS 12 and 13, which lack the macOS 14
+ * minimum of the bundled Dart Sass runtime (#15486, #14890), and say why.
+ * Fake `uname`, `sw_vers` and Deno executables stand in for macOS, so this
+ * runs on Linux too.
  *
  * Copyright (C) 2026 Posit Software, PBC
  */
@@ -81,18 +82,33 @@ async function runLauncher(
 }
 
 unitTest(
-  "launcher - refuses to run Quarto on macOS older than 14",
+  "launcher - refuses to run Quarto on macOS older than 12",
+  async () => {
+    await withTempDir(async (root) => {
+      createFakeInstall(root, "11.7.11");
+      const { result, details } = await runLauncher(root, ["check"]);
+      assert(!result.success, `launcher should fail on macOS 11 ${details}`);
+      assert(
+        !(result.stdout ?? "").includes(denoRan),
+        `launcher should not start Deno on macOS 11 ${details}`,
+      );
+      assertStringIncludes(result.stderr ?? "", "macOS 12");
+      assertStringIncludes(result.stderr ?? "", "11.7.11");
+    });
+  },
+  { ignore: isWindows },
+);
+
+unitTest(
+  "launcher - warns but runs Quarto on macOS 12 and 13",
   async () => {
     await withTempDir(async (root) => {
       createFakeInstall(root, "13.6.1");
       const { result, details } = await runLauncher(root, ["check"]);
-      assert(!result.success, `launcher should fail on macOS 13 ${details}`);
-      assert(
-        !(result.stdout ?? "").includes(denoRan),
-        `launcher should not start Deno on macOS 13 ${details}`,
-      );
-      assertStringIncludes(result.stderr ?? "", "macOS 14");
-      assertStringIncludes(result.stderr ?? "", "13.6.1");
+      assert(result.success, details);
+      assertStringIncludes(result.stdout ?? "", denoRan, details);
+      assertStringIncludes(result.stderr ?? "", "macOS 14", details);
+      assertStringIncludes(result.stderr ?? "", "13.6.1", details);
     });
   },
   { ignore: isWindows },

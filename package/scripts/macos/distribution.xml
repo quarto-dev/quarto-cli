@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <installer-script minSpecVersion="1.000000">
   <title>Quarto</title>
-  <!-- The bundled Dart Sass runtime needs macOS 14 or newer (#15486, #14890).
+  <!-- Quarto does not run below macOS 12, and the bundled Dart Sass runtime
+       needs macOS 14 (#15486, #14890); macOS 12-13 only get a launcher warning.
        Keep in sync with the check in package/scripts/common/quarto. -->
   <volume-check script="true">
     <allowed-os-versions>
-      <os-version min="14.0" />
+      <os-version min="12.0" />
     </allowed-os-versions>
   </volume-check>
   <!--
