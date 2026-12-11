@@ -87,6 +87,46 @@ unitTest(
 );
 
 unitTest(
+  "launcher - QUARTO_DART_SASS replaces the macOS 14 requirement with macOS 12",
+  async () => {
+    await withTempDir(async (root) => {
+      writeFixture(root, "custom-sass/sass", "");
+      const sass = join(root, "custom-sass", "sass");
+
+      createFakeInstall(root, "13.6.1");
+      const onMacos13 = await runLauncher(root, ["check"], {
+        QUARTO_DART_SASS: sass,
+      });
+      assert(onMacos13.result.success, onMacos13.details);
+      assertStringIncludes(onMacos13.result.stdout ?? "", denoRan);
+
+      createFakeInstall(root, "11.7.11");
+      const onMacos11 = await runLauncher(root, ["check"], {
+        QUARTO_DART_SASS: sass,
+      });
+      assert(!onMacos11.result.success, onMacos11.details);
+      assertStringIncludes(onMacos11.result.stderr ?? "", "macOS 12");
+    });
+  },
+  { ignore: isWindows },
+);
+
+unitTest(
+  "launcher - a QUARTO_DART_SASS that does not exist keeps the macOS 14 requirement",
+  async () => {
+    await withTempDir(async (root) => {
+      createFakeInstall(root, "13.6.1");
+      const { result, details } = await runLauncher(root, ["check"], {
+        QUARTO_DART_SASS: join(root, "missing-sass"),
+      });
+      assert(!result.success, details);
+      assertStringIncludes(result.stderr ?? "", "macOS 14");
+    });
+  },
+  { ignore: isWindows },
+);
+
+unitTest(
   "launcher - runs Quarto on macOS 14",
   async () => {
     await withTempDir(async (root) => {
