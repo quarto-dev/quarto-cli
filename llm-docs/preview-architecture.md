@@ -97,12 +97,12 @@ When the watched source file changes:
 
 1. `createChangeHandler` triggers the `render` closure
 2. `renderForPreview()` is called with the **same** `project` from the closure
-3. `invalidateForFile(file)` cleans up the transient notebook and removes the cache entry
+3. `cleanupFileInformationCache(project)` removes transient notebooks and every cache entry, since an embedded notebook may have changed too
 4. `render()` runs with the project context, which creates a fresh target/notebook
 5. Browser reloads
 
-The project context persists across input re-renders; only the per-file cache
-entry is invalidated. The exception is an extension-file change (for example
+The project context persists across input re-renders; only its
+`fileInformationCache` is cleared. The exception is an extension-file change (for example
 an `_extension.yml` edit switching the contributed `brand`): the extension
 watch sets a dirty flag via `createChangeHandler`'s `onExtensionChange`, and
 the queued `render` closure rebuilds the context with `refreshPreviewProject()`
@@ -271,7 +271,7 @@ Without step 1, the Jupyter engine's `target()` function sees the old file on di
 
 ### cleanupFileInformationCache()
 
-Called at project cleanup (preview exit). Delegates to `invalidateForFile()` for each cache entry, removing all transient files and clearing the cache. This is the final cleanup — `invalidateForFile()` handles per-render cleanup for individual files.
+Called before each single-file preview render and at project cleanup (preview exit). Delegates to `invalidateForFile()` for each cache entry, removing all transient files and clearing the cache.
 
 ## Project-lifetime caches (outside `fileInformationCache`)
 
