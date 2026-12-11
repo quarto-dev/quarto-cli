@@ -801,7 +801,7 @@ a module nothing else reaches; they use tests/asserts.ts now."
 - Modify: `.github/workflows/test-bundle.yml`
 - Modify: `dev-docs/ci-deno-caching.md`
 
-- [ ] **Step 1: Add the `deno-cache` input**
+- [x] **Step 1: Add the `deno-cache` input**
 
 In `.github/workflows/actions/quarto-dev/action.yml`, between the `description:` line and `runs:`, add:
 ```yaml
@@ -818,7 +818,7 @@ and add this line to both cache steps, `Cache deno std deps` and `Cache Deno dev
 ```
 Change nothing else: the cache keys already hash `deno.lock`, and the configure steps keep `QUARTO_SKIP_DENO_CACHE_WIPE: "1"` (with no restored cache, there is nothing to wipe).
 
-- [ ] **Step 2: Rewrite the bundle workflow**
+- [x] **Step 2: Rewrite the bundle workflow**
 
 Replace `.github/workflows/test-bundle.yml` with:
 
@@ -954,7 +954,7 @@ jobs:
 The job id stays `test-bundle` (`llm-docs/lua-filter-bundle-local-limit.md` names it); `actions/upload-artifact@v7` is the version every other workflow in the repository uses; all five render inputs exist on `main`.
 The check name changes from `test-bundle` to `Bundle Test (<os>)`: see Risks.
 
-- [ ] **Step 3: Document the input**
+- [x] **Step 3: Document the input**
 
 At the end of `dev-docs/ci-deno-caching.md` add:
 ```markdown
@@ -964,13 +964,13 @@ At the end of `dev-docs/ci-deno-caching.md` add:
 The `quarto-dev` action takes `deno-cache: "false"` to skip both cache steps. `Bundle Test` uses it so that the release bundle is built from what `deno.lock` resolves, not from a restored superset cache (`restore-keys` would otherwise restore modules that the current import map no longer references, hiding a missing download).
 ```
 
-- [ ] **Step 4: Check the files locally**
+- [x] **Step 4: Check the files locally**
 
 Run: `git diff --check -- .github/workflows dev-docs/ci-deno-caching.md` and `git diff --stat -- .github/workflows/actions/quarto-dev/action.yml`
 Expected: no whitespace error; the action diff is the `inputs:` block and two `if:` lines (8 added lines, none removed).
 GitHub parses both YAML files for the first time in Task 6; a syntax error shows there as a workflow that does not start.
 
-- [ ] **Step 5: Run the bundle step locally (measured)**
+- [x] **Step 5: Run the bundle step locally (measured)**
 
 After Task 2's `prepare-dist`, from the repository root, in bash (Git Bash on Windows, with `RUNNER_OS=Windows`):
 ```bash
@@ -983,7 +983,7 @@ Expected: each group prints the tail of its log and the five `test -f` lines pas
 Not verified when this plan was written: the five renders from the bundle with an empty `DENO_DIR`, on any OS. A failure here is a finding, not a plan error: copy the log (`package/pkg-working/gate-tmp/bundle-logs/<name>.log`) into the execution log before any later `prepare-dist` deletes it, and apply the triage rules of Task 6 Step 4.
 Remove the render outputs afterwards: run `git clean -ndx tests/docs/callouts.html tests/docs/callouts_files tests/docs/website-image-base/_site tests/docs/ojs tests/docs/smoke-all/2026/02/12 tests/docs/manuscript/base`, check that only render outputs are listed, then run the same command with `-fdx`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add .github/workflows/actions/quarto-dev/action.yml .github/workflows/test-bundle.yml dev-docs/ci-deno-caching.md dev-docs/runtime-migration/00b-lockfile-and-bundle-gate.md
@@ -1233,3 +1233,38 @@ Review items closed here: S9 (bundle self-containment never checked; the lockfil
   After `git restore tests/smoke/inspect/inspect-cleanup.test.ts`, `git status --short tests/smoke/inspect/inspect-cleanup.test.ts` printed nothing. `git diff --check` on all Task 3 files printed no whitespace error.
 - Outstanding steps: Tasks 4–5, then the maintainer-gated three-OS CI work in Task 6.
 - Deviations: Step 3 also found `npm:/pdfjs-dist@4.9.155` outside the locked graph, so Step 4 added it to `tests/test-deps.ts` and `deno.lock` under the plan's other-test branch; maintainer decision: accept the pre-existing `src/resources/formats/html/esbuild-analysis-cache.json` drift in working-tree checks and never stage it; maintainer decision: codemod-import-type check skipped because PR 02b is not merged (carried forward from Task 2).
+
+### Task 4: The CI cache input and the three-OS bundle gate
+
+- Steps 1–3 added the `deno-cache` input and its two cache-step conditions, replaced `test-bundle.yml` with the planned three-OS gate, and appended the cache documentation.
+- Step 4 ran `git diff --check -- .github/workflows dev-docs/ci-deno-caching.md`: no whitespace error. `git diff --stat -- .github/workflows/actions/quarto-dev/action.yml` reported:
+  ```text
+   .github/workflows/actions/quarto-dev/action.yml | 8 ++++++++
+   1 file changed, 8 insertions(+)
+  ```
+  The action diff contains only the `inputs:` block and two `if:` lines.
+- Step 5 (Windows, measured) ran the bundle body in a subshell with `RUNNER_OS=Windows` and an empty `DENO_DIR` under `package/pkg-working/gate-tmp`. All six commands succeeded and all five `test -f` checks passed; trimmed group output:
+  ```text
+  ::group::check: quarto check
+  [NotebookContext]: Starting Cleanup
+  ::endgroup::
+  ::group::html: quarto render tests/docs/callouts.qmd --to html
+  Output created: callouts.html
+  ::endgroup::
+  ::group::website: quarto render tests/docs/website-image-base
+  Output created: _site\index.html
+  ::endgroup::
+  ::group::ojs: quarto render tests/docs/ojs/test-ojs.qmd --to html
+  Output created: test-ojs.html
+  ::endgroup::
+  ::group::mermaid: quarto render tests/docs/smoke-all/2026/02/12/mermaid-typst.qmd --to typst
+  Output created: mermaid-typst.pdf
+  ::endgroup::
+  ::group::manuscript: quarto render tests/docs/manuscript/base
+  Output created: _manuscript\index.html
+  ::endgroup::
+  gate_exit=0
+  ```
+  After restoring `src/quarto.ts`, `git status --short src/quarto.ts src/quarto1.ts` printed nothing. The dry-run clean listed only the render outputs; the forced clean removed them.
+- Outstanding steps: Task 5, then the maintainer-gated three-OS CI work in Task 6.
+- Deviations: none.
