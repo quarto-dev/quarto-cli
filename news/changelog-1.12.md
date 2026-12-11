@@ -29,6 +29,7 @@ All changes included in 1.12:
 - ([#15401](https://github.com/quarto-dev/quarto-cli/issues/15401)): Fix overlapping links in the TOC sidebar's "Other Formats", "Other Links" and "Code Links" lists and repository actions ("Edit this page", ...), which failed WCAG 2.5.8 (Target Size). (author: @chanellebingham)
 - ([#15428](https://github.com/quarto-dev/quarto-cli/issues/15428)): Fix the Reveal.js chalkboard buttons not being reachable or operable with the keyboard, nor announced as buttons by screen readers. (author: @seragAhmed)
 - ([#15440](https://github.com/quarto-dev/quarto-cli/issues/15440)): Announce navbar and sidebar links that open a new tab to screen readers, like other links. They still get no external link icon.
+- ([#15442](https://github.com/quarto-dev/quarto-cli/issues/15442)): Fix a navbar with both a logo and a title having two adjacent links to the same page, which keyboard and screen reader users had to pass twice. The logo and title are now one link. (author: @chanellebingham)
 - ([#15447](https://github.com/quarto-dev/quarto-cli/issues/15447)): Fix the dashboard card expand button drawing its icon in black, which made it nearly invisible in dark mode. The icon now uses the button's text color.
 
 ## Formats
