@@ -47,6 +47,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import process from "node:process";
+import { scopesOf } from "./runtime-boundary-scopes.ts";
 
 export type Severity = "blocking" | "warning" | "info";
 export interface Finding {
@@ -194,14 +195,7 @@ function destFromNames(text: string, taskFiles: string[]): string {
 export function scopeOf(path: string): string {
   if (path === "") return "unknown";
   if (path.startsWith("src/deno_ral/")) return "layer";
-  if (path.startsWith("package/src/")) return "package/src";
-  if (path.startsWith("tests/") && !path.startsWith("tests/docs/")) {
-    return "tests";
-  }
-  if (
-    path.startsWith("src/") && !/^src\/(resources|vendor|webui)\//.test(path)
-  ) return "src";
-  return "other";
+  return scopesOf(path)[0] ?? "other";
 }
 
 // ---- 1. citations --------------------------------------------------------------------------
