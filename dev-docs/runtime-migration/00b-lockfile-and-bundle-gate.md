@@ -1266,5 +1266,24 @@ Review items closed here: S9 (bundle self-containment never checked; the lockfil
   gate_exit=0
   ```
   After restoring `src/quarto.ts`, `git status --short src/quarto.ts src/quarto1.ts` printed nothing. The dry-run clean listed only the render outputs; the forced clean removed them.
+- Reviewer HIGH-1 follow-up added the dev-configuration save/restore steps around the unchanged transcribed build steps. On Windows, the configuration was copied aside and the Windows build-step body reran:
+  ```text
+  Cleaning config
+  exit=0
+  package/dist/config is absent after prepare-dist
+  ```
+  With the configuration removed by `prepare-dist`, `quarto.cmd run --dev tools/check-test-imports.ts` produced the required reconfiguration failure:
+  ```text
+  ERROR: Quarto requires reconfiguration to install Deno version v2.9.8. Please run `./configure.cmd` command.
+  exit=1
+  ```
+  After the saved configuration was restored, both `quarto run --dev` check steps passed:
+  ```text
+  OK: no external module specifiers in package/pkg-working/bin/quarto.js
+  exit=0
+  OK: every remote module the tests reach is in the locked graph (732 remote modules, 371 test files)
+  exit=0
+  ```
+  `git diff --check -- .github/workflows` reported no whitespace error.
 - Outstanding steps: Task 5, then the maintainer-gated three-OS CI work in Task 6.
-- Deviations: none.
+- Deviations: maintainer decision: verify the post-build reconfiguration failure and recovery on Windows; save/restore of package/dist/config around prepare-dist added (maintainer decision, reviewer HIGH-1).

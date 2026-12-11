@@ -46,6 +46,10 @@ jobs:
         with:
           deno-cache: "false"
 
+      - name: Save the dev configuration (prepare-dist deletes package/dist/config)
+        shell: bash
+        run: cp -R package/dist/config "$RUNNER_TEMP/dist-config"
+
       - name: Build bundle (Linux, macOS)
         if: runner.os != 'Windows'
         shell: bash
@@ -59,6 +63,10 @@ jobs:
         run: |
           Push-Location package\src
           .\quarto-bld.cmd prepare-dist --set-version (Get-Content ..\..\version.txt)
+
+      - name: Restore the dev configuration for quarto run --dev
+        shell: bash
+        run: rm -rf package/dist/config && cp -R "$RUNNER_TEMP/dist-config" package/dist/config
 
       - name: No external module specifiers in quarto.js
         shell: pwsh
