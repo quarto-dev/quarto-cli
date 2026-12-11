@@ -131,7 +131,7 @@ Behaviour made precise:
 
 - Modify: `src/deno_ral/kv.ts` (entire body)
 - Test: `tests/unit/ral/kv-json.test.ts` (new), `tests/unit/ral/fixtures/kv-writer.ts` (new fixture, not a test)
-- Test: `tests/unit/ral/kv.test.ts` (PR 18 contract; unchanged, must pass; assumes that path, per the vocabulary rule for layer tests), `tests/unit/sass-cache.test.ts` (existing)
+- Test: `tests/unit/ral/kv.test.ts` (PR 18 contract; must pass, only `writerCommand` changes (see Scope); assumes that path, per the vocabulary rule for layer tests), `tests/unit/sass-cache.test.ts` (existing)
 - Modify: the 11 flag sites listed in Scope
 - Modify: `tools/node-bundle/deno-shim.mjs`, `tools/node-bundle/known-failures.json`
 
