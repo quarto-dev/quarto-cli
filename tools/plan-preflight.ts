@@ -902,5 +902,6 @@ const isMain = (import.meta as { main?: boolean }).main ??
   (process.argv[1] !== undefined &&
     import.meta.url.endsWith(resolve(process.argv[1]).replace(/\\/g, "/")));
 if (isMain) {
-  process.exit(main(process.argv.slice(2)));
+  // exitCode, not exit(): on Node, exit() can cut off piped stdout before it drains.
+  process.exitCode = main(process.argv.slice(2));
 }
