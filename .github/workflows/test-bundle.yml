@@ -78,6 +78,11 @@ jobs:
         run: |
           quarto run --dev tools/check-test-imports.ts
 
+      # The mermaid render needs a browser. Use the one Quarto installs, as the
+      # smoke tests do, rather than the runner image's system Chrome.
+      - name: Install Chrome Headless Shell
+        run: quarto install chrome-headless-shell --no-prompt
+
       - name: Run the bundle from an empty DENO_DIR
         shell: bash
         run: |
