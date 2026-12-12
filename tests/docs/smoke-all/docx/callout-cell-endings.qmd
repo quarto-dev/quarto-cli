@@ -1,0 +1,85 @@
+---
+format: docx
+_quarto:
+  tests:
+    docx:
+      ensureDocxXpath:
+        -
+          # The final paragraph in a paragraph-ending callout contains the body text.
+          - "//w:body/w:tbl/w:tr/w:tc/*[last()][self::w:p][.//w:t='Default paragraph ending.']"
+          - "//w:body/w:tbl/w:tr/w:tc/*[last()][self::w:p][.//w:t='Simple paragraph ending.']"
+          - "//w:body/w:tbl/w:tr/w:tc/*[last()][self::w:p][.//w:t='Minimal paragraph ending.']"
+          # A table-ending body cell contains the nested table followed by an empty paragraph.
+          - >-
+            //w:body/w:tbl/w:tr/w:tc/*[last()][self::w:p[not(.//w:t or .//w:drawing)]]
+            [preceding-sibling::*[1][self::w:tbl][.//w:t='Default entry']]
+          - >-
+            //w:body/w:tbl/w:tr/w:tc/*[last()][self::w:p[not(.//w:t or .//w:drawing)]]
+            [preceding-sibling::*[1][self::w:tbl][.//w:t='Simple entry']]
+          - >-
+            //w:body/w:tbl/w:tr/w:tc/*[last()][self::w:p[not(.//w:t or .//w:drawing)]]
+            [preceding-sibling::*[1][self::w:tbl][.//w:t='Minimal entry']]
+          # Preserve the fallback after Pandoc's trailing bookmark marker.
+          - >-
+            //w:body/w:tbl/w:tr/w:tc[w:p[.//w:t='Bookmarked paragraph ending.']]
+            /*[last()][self::w:p[not(.//w:t)]][preceding-sibling::*[1][self::w:bookmarkEnd]]
+          - >-
+            //w:body/w:tbl/w:tr/w:tc/*[last()][self::w:p[not(.//w:t or .//w:drawing)]]
+            [preceding-sibling::*[1][self::w:tbl][.//w:t='List entry']]
+---
+
+# Default appearance
+
+::: {.callout-note title="Default text title"}
+Default paragraph ending.
+:::
+
+::: {.callout-note title="Default table title" icon="false"}
+Default table lead-in.
+
+| Default column |
+|----------------|
+| Default entry  |
+:::
+
+# Simple appearance
+
+::: {.callout-note appearance="simple" title="Simple text title"}
+Simple paragraph ending.
+:::
+
+::: {.callout-note appearance="simple" title="Simple table title"}
+Simple table lead-in.
+
+| Simple column |
+|---------------|
+| Simple entry  |
+:::
+
+# Minimal appearance
+
+::: {.callout-note appearance="minimal"}
+Minimal paragraph ending.
+:::
+
+::: {.callout-note appearance="minimal"}
+Minimal table lead-in.
+
+| Minimal column |
+|----------------|
+| Minimal entry  |
+:::
+
+:::: {.callout-note title="Bookmarked content"}
+::: {#wrapped-prose custom-style="Body Text"}
+Bookmarked paragraph ending.
+:::
+::::
+
+::: {.callout-note appearance="simple"}
+- List text.
+
+  | List column |
+  |-------------|
+  | List entry  |
+:::

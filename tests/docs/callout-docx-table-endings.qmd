@@ -1,0 +1,125 @@
+---
+format: docx
+filters:
+  - callout-docx-table-endings.lua
+---
+
+::: {.callout-note appearance="simple"}
+| Native Column |
+|---------------|
+| Native Value  |
+
+: Native table caption.
+:::
+
+::: {.callout-note appearance="minimal"}
+| Minimal Column |
+|----------------|
+| Minimal Value  |
+
+: Minimal table caption.
+:::
+
+::: {.callout-note appearance="simple"}
+| Filtered column |
+|-----------------|
+| Filtered value  |
+
+: HTML-only caption.
+:::
+
+::: {.callout-note appearance="minimal"}
+| Empty caption column |
+|----------------------|
+| Empty caption value  |
+
+: Empty native caption.
+:::
+
+::: {.callout-note appearance="minimal"}
+| Referenceable column |
+|----------------------|
+| Referenceable value  |
+
+: Referenceable table caption. {#tbl-referenceable}
+:::
+
+::: {.callout-note appearance="simple"}
+Definition term
+
+:   Definition prose.
+
+    | Definition column |
+    |-------------------|
+    | Definition value  |
+
+:   ```{=html}
+    <!-- ignored definition -->
+    ```
+:::
+
+::: {.callout-note appearance="simple"}
+Earlier term
+
+:   | Earlier term column |
+    |---------------------|
+    | Earlier term value  |
+
+Visible final term
+
+:   ```{=html}
+    <!-- ignored definition -->
+    ```
+:::
+
+:::: {.callout-note appearance="minimal"}
+::: {.definition-list}
+- Quarto syntax term
+  - Leading subsection.
+
+    | Quarto syntax column |
+    |----------------------|
+    | Quarto syntax value  |
+:::
+::::
+
+::: {.callout-note appearance="minimal"}
+1. Last visible item.
+
+   | List column |
+   |-------------|
+   | List value  |
+
+2. ```{=html}
+   <!-- ignored list item -->
+   ```
+:::
+
+:::: {.callout-note appearance="simple"}
+| Empty bookmarked div |
+|----------------------|
+| Entry before bookmark |
+
+::: {#empty-bookmark custom-style="Body Text"}
+:::
+::::
+
+::: {.callout-note appearance="minimal"}
+- [x] Visible task.
+
+  | Task column |
+  |-------------|
+  | Task value  |
+
+- [ ]
+:::
+
+::: {.callout-note appearance="simple"}
+- An ordinary bullet.
+
+  | Mixed list column |
+  |-------------------|
+  | Mixed list value  |
+
+- ☐
+:::

@@ -4,6 +4,91 @@
 -- renders AST nodes to docx
 
 function calloutDocx(node)
+  local writer = PANDOC_WRITER_OPTIONS
+  local keepEmptyParagraphs = tcontains(writer.extensions, "empty_paragraphs")
+
+  local function lastEnding(items, endingOf, first)
+    local hasTrailingBookmark = false
+    for i = #items, first or 1, -1 do
+      local ending, bookmarked = endingOf(items[i])
+      hasTrailingBookmark = hasTrailingBookmark or bookmarked
+      if ending then
+        return ending, hasTrailingBookmark
+      end
+    end
+    return nil, hasTrailingBookmark
+  end
+
+  local blockEnding
+  local function blocksEnding(blocks, first)
+    return lastEnding(blocks, blockEnding, first)
+  end
+
+  local function taskItemMarker(item)
+    local first = item[1]
+    if first and (first.t == "Plain" or first.t == "Para") then
+      local marker, separator = first.content[1], first.content[2]
+      return marker and marker.t == "Str" and (marker.text == "☐" or marker.text == "☒") and
+        (not separator or separator.t == "Space")
+    end
+  end
+
+  blockEnding = function(block)
+    if is_regular_node(block, "Div") or block.t == "BlockQuote" then
+      local ending, bookmarked = blocksEnding(block.content)
+      return ending, bookmarked or (block.t == "Div" and block.identifier ~= "")
+    elseif block.t == "BulletList" or block.t == "OrderedList" then
+      -- Pandoc strips task markers only when every item is a task.
+      local items = block.content
+      if block.t == "BulletList" and not keepEmptyParagraphs and
+        not items:find_if(function(item) return not taskItemMarker(item) end) then
+        return lastEnding(items, function(item)
+          return blocksEnding(item, #item[1].content <= 2 and 2 or 1)
+        end)
+      end
+      return lastEnding(items, blocksEnding)
+    elseif block.t == "DefinitionList" then
+      return lastEnding(block.content, function(item)
+        local ending, bookmarked = lastEnding(item[2], blocksEnding)
+        if not ending and (#item[1] > 0 or keepEmptyParagraphs) then
+          ending = "paragraph"
+        end
+        return ending, bookmarked
+      end)
+    elseif block.t == "Table" then
+      local ending, bookmarked
+      if writer.table_caption_position == "below" then
+        ending, bookmarked = blocksEnding(block.caption.long)
+      end
+      return ending or "table", bookmarked or block.identifier ~= ""
+    elseif block.t == "Para" or block.t == "Plain" then
+      if #block.content > 0 or keepEmptyParagraphs then
+        return "paragraph"
+      end
+    elseif block.t == "RawBlock" then
+      if block.format == "openxml" then
+        return block.text:match("</w:tbl>%s*$") and "table" or "other"
+      end
+    else
+      return "other"
+    end
+  end
+
+  local function closeCalloutTable(calloutContents, contents, preserveFallback)
+    local ending, endsWithBookmark = blocksEnding(contents)
+
+    -- Word needs a paragraph after a nested table. Keep the default
+    -- appearance's fallback for other endings that may lack a paragraph.
+    if ending == "table" or (preserveFallback and (ending ~= "paragraph" or endsWithBookmark)) then
+      calloutContents:insert(pandoc.RawBlock("openxml", "<w:p/>"))
+    end
+    calloutContents:insert(pandoc.RawBlock("openxml", [[
+      </w:tc>
+      </w:tr>
+    </w:tbl>
+    ]]))
+  end
+
   local function calloutDocxDefault(node, type, hasIcon)
     local title = quarto.utils.as_inlines(node.title)
     local color = _quarto.modules.callouts.htmlColorForType(type)
@@ -98,14 +183,7 @@ function calloutDocx(node)
     _quarto.modules.openxml.removeParagraphPadding(contents)
     tappend(calloutContents, contents)
   
-    -- close the table
-    local suffix = pandoc.List({pandoc.RawBlock("openxml", [[
-      <w:p/>
-      </w:tc>
-      </w:tr>
-    </w:tbl>
-    ]])})
-    tappend(calloutContents, suffix)
+    closeCalloutTable(calloutContents, contents, true)
   
     -- return the callout
     local callout = pandoc.Div(calloutContents, pandoc.Attr("", {"docx-callout"}))
@@ -156,12 +234,6 @@ function calloutDocx(node)
       prefix:insert(pandoc.RawBlock("openxml", '<w:tcPr><w:tcMar><w:left w:w="144" w:type="dxa" /></w:tcMar></w:tcPr>'))
     end
   
-    local suffix = pandoc.List({pandoc.RawBlock("openxml", [[
-      </w:tc>
-      </w:tr>
-    </w:tbl>
-    ]])})
-  
     local calloutContents = pandoc.List({})
     tappend(calloutContents, prefix)
   
@@ -184,7 +256,7 @@ function calloutDocx(node)
     end
   
     tappend(calloutContents, contents)
-    tappend(calloutContents, suffix)
+    closeCalloutTable(calloutContents, contents, false)
   
     local callout = pandoc.Div(calloutContents, pandoc.Attr("", {"docx-callout"}))
     return callout

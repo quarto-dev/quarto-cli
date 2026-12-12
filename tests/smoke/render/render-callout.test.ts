@@ -8,6 +8,7 @@
 import { docs, outputForInput } from "../../utils.ts";
 import {
   ensureDocxRegexMatches,
+  ensureDocxXpath,
   ensureFileRegexMatches,
   ensureHtmlElements,
   requireLatexPackage,
@@ -102,6 +103,40 @@ testRender(input, "docx", true, [
     /Caption with.*<w:bCs.*formatted.*text, like.*<w:rStyle w:val="VerbatimChar".*function_name\(\)/,
   ]),
 ]);
+
+const tableEndings = docs("callout-docx-table-endings.qmd");
+const tableEndingsOutput = outputForInput(tableEndings, "docx");
+const bodyCell = "//w:body/w:tbl/w:tr/w:tc";
+
+testRender(tableEndings, "docx", true, [
+  ensureDocxXpath(tableEndingsOutput.outputPath, [
+    // A below-table caption is itself the last paragraph of the body cell.
+    ...[
+      ["Native Value", "Native table caption."],
+      ["Minimal Value", "Minimal table caption."],
+    ].map(([entry, caption]) =>
+      `${bodyCell}/*[last()][self::w:p][.//w:t='${caption}']` +
+      `[preceding-sibling::*[1][self::w:tbl][.//w:t='${entry}']]`
+    ),
+    ...[
+      "Filtered value",
+      "Empty caption value",
+      "Referenceable value",
+      "Definition value",
+      "Quarto syntax value",
+      "List value",
+      "Task value",
+    ].map((entry) =>
+      `${bodyCell}/*[last()][self::w:p[not(.//w:t or .//w:drawing)]]` +
+      `[preceding-sibling::*[1][self::w:tbl][.//w:t='${entry}']]`
+    ),
+    // A visible term or an ordinary checkbox glyph still supplies a paragraph.
+    `${bodyCell}[w:tbl[.//w:t='Earlier term value']]/*[last()][self::w:p][.//w:t='Visible final term']`,
+    `${bodyCell}[w:tbl[.//w:t='Mixed list value']]/*[last()][self::w:p][.//w:t='☐']`,
+    `${bodyCell}[w:tbl[.//w:t='Entry before bookmark']][w:bookmarkStart]` +
+    `/*[last()][self::w:p[not(.//w:t)]][preceding-sibling::*[1][self::w:bookmarkEnd]]`,
+  ]),
+], undefined, ["--table-caption-position=below"]);
 
 const crossRefInput = docs("crossrefs/callouts.qmd");
 const crossRefOutput = outputForInput(crossRefInput, "latex");
