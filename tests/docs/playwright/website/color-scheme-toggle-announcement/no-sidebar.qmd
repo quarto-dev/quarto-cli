@@ -4,3 +4,5 @@ sidebar: false
 ---
 
 This page turns the sidebar off, so the color-scheme toggle floats.
+
+This is a [body link](https://example.org/body).

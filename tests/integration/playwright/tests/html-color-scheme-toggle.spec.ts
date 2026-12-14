@@ -149,6 +149,8 @@ test("fallback color-scheme toggle follows the announcement bar in the Tab order
   await expect(
     page.locator("button.quarto-color-scheme-toggle"),
   ).toBeFocused();
+  await page.keyboard.press(tabKey(browserName));
+  await expect(page.getByRole("link", { name: "body link" })).toBeFocused();
 });
 
 test("fallback color-scheme toggle follows the notebook preview header in the Tab order", async ({
