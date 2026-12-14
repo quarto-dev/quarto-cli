@@ -1,6 +1,9 @@
 # Session handoff: runtime migration planning
 
-## Start here: reading order for a new session
+## Start here
+
+To execute, prepare or coordinate a plan, read [`AGENTS.md`](AGENTS.md) and stop there; it names what else to read for each session kind.
+The reading order below is for planning sessions (writing or reviewing plans, the weekly check):
 
 1. This file, to the end: state of the branch, what was decided, how to resume.
 2. `00-assessment.md` section 0 (errata and decisions), then sections 1, 2, 7 and 11: why Node, what depends on Deno, the phased plan, the runtime-layer design.
@@ -40,12 +43,12 @@ Earlier state, the per-merge log and the planning-era notes are in [HANDOFF-HIST
 ## How to resume
 
 1. Work from an up-to-date `main`: the plans are there.
-2. Read `README.md`, then `00-assessment.md` sections 10 and 11, then `_TEMPLATE.md`.
+2. To run a plan: `AGENTS.md`, then the plan. To write or review one: `README.md`, then `00-assessment.md` sections 10 and 11, then `_TEMPLATE.md`.
 3. PR 00c is merged (#15490). Before 1.12 ships, the quarto-web author publishes the migration page its notice links to (`docs/projects/scripts-deno-to-node.qmd`).
 4. PR 00b is merged (#15509). PRs 03–06 and 07a can start; 07b waits for 03–06; PR 25 waits for 04 and 07, PR 26 for 03–07. Their bundle-scan steps need the config save and restore around `prepare-dist` (`OPEN-DECISIONS.md`, row "PRs 03, 05, 06 and 07, `quarto run --dev` after `prepare-dist`"), and every `update-lock.sh` step uses `QUARTO_UPDATE_DENO_LOCK=1` with `configure` instead.
 5. The harness leak repair has a plan (`HL-test-harness-leak-repair.md`); PRs 15, 16, 23 and 31 wait for it.
 6. What else can start, and in what order, is the "Startable now" list at the top of README "The sequence".
-7. Step 0 of any plan starts with `tools/plan-preflight.ts` (README "How to execute a plan").
+7. A plan is prepared before it runs (`PREPARE-A-PLAN.md`: preflight, rows folded, citations and code blocks checked, a "Ready to launch" section written); the coordinator's step 0 reads that section.
 8. For the per-worktree session ritual (window model, trust, fresh conversation, concurrency ceiling), check `local/multi-worktree-workflow.md` if it exists — it is a maintainer-local, untracked note.
 9. When a migration PR merges, follow the README's [post-merge closeout](README.md#after-a-pr-merges).
 
@@ -62,4 +65,4 @@ Earlier state, the per-merge log and the planning-era notes are in [HANDOFF-HIST
 
 The maintainer's private beads tree tracks the PRs, spikes, milestone and additional prerequisites. It is not committed to the repository.
 `README.md` holds the shared sequence, dependencies and status; each plan holds its design and checkbox steps. Keep the private tracker and README aligned, including blockers discovered after planning.
-Record corrections to an unexecuted plan in `OPEN-DECISIONS.md`. The coordinator prints the relevant rows at step 0. The executor follows the corrections wherever they override the plan, leaving the original instructions unchanged.
+Record corrections to an unexecuted plan in `OPEN-DECISIONS.md`. The preparatory session folds the rows into the plan before it runs (`PREPARE-A-PLAN.md`); until then the executor follows the corrections wherever they override the plan, leaving the original instructions unchanged.

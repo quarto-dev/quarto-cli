@@ -17,7 +17,9 @@ This README is the execution index.
   Their outcomes set constants in PRs 28, 29, 31, 33 and 37.
 - `spike/`: the throwaway tooling that ran the unmodified CLI on Node 22.
   It is the reference for PR 26.
-- `OPEN-DECISIONS.md`: open choices, settled decisions, and corrections to plans that have not run yet. Follow its reading order at step 0.
+- `AGENTS.md`: the entry point for every agent session (preparatory, coordinator, executor, planning) and the execution rules.
+- `PREPARE-A-PLAN.md`: the preparatory session that makes a plan executable as written and writes its "Ready to launch" section.
+- `OPEN-DECISIONS.md`: open choices, settled decisions, and corrections to plans that have not run yet. Its rows are folded into a plan when the plan is prepared.
 - `_TEMPLATE.md`: plan structure and the normative shared vocabulary for `src/deno_ral/`; every plan uses these names and signatures.
 - `NN-*.md`: one plan per PR.
   Each is self-contained: spec, files, tasks with checkbox steps, verification commands, review checklist, risks, and a suggested executor (Opus or Sonnet; the "Difficulty" column of the sequence) with a size estimate.
@@ -98,7 +100,7 @@ Later executors apply the open-decisions rows at step 0; historical assessments 
 - Code comments in `src/` and `tests/` describe the code as it is now, without plan or PR numbers ("until PR 25", "PR 27 moves this"); what a later PR changes belongs in that PR's plan (decided 2026-10-28, PR 09 review).
 - Migration page for script authors: `https://quarto.org/docs/projects/scripts-deno-to-node.html` (PRs 00c, 35; created in quarto-web).
 - `tests/run-tests.sh` accepts files only, never directories: plans write `$(find unit/ral -name '*.test.ts')`.
-- Plan consolidation (proposed 2026-12-09, to confirm by the maintainer): a plan about to run may be consolidated before step 0, with its `OPEN-DECISIONS.md` rows folded into the plan text and the rows retired (done for 00b, 05 and 18).
+- Plan preparation (decided 2026-12-14; proposed 2026-12-09 as "consolidation"): a plan is prepared before it runs, by the preparatory session of `PREPARE-A-PLAN.md`: its `OPEN-DECISIONS.md` rows are folded into the plan text and retired, its citations and commands are fixed against `main`, its code blocks tried, and a "Ready to launch" section is written (done for 00b, 05 and 18 before the section existed).
   A rewritten plan cites symbols or quoted statements, not line numbers.
 
 ### Roles
@@ -113,7 +115,8 @@ The plans refer here rather than to named people.
 | Maintainer (push, Actions and admin rights on `quarto-dev/quarto-cli`) | Chris | runs every `gh pr create`, `git push` on `quarto-dev/quarto-cli`, `gh workflow run`, `gh label create` (PR 26 Task 7), branch-protection change (PRs 02b, 25, 32, 37, 39), and the nightly CI cost validation of PR 32. Each is a maintainer step of the plan; the handoff rule is in `AGENTS.md` |
 | Release manager | Chris | confirms the `v1.12` and `v1.13` cut dates below, declares the 1.13 soak over and the promotion to stable, decides a revert for a P1 in the layer, writes the return-to-Deno release-notes line (target 1.12; PR 33 "Rollout and rollback after the flip"), owns the 1.14 target of PR 37 |
 | Spike decider | Chris | ends each spike at its time box, takes the go/no-go from the Results section, reviews the spike-closing PR before it edits plans 27–33 (`SPIKES.md`) |
-| Plan coordinator | a fresh LLM session per plan | runs step 0, the wrap-up session after the last executor step (`AGENTS.md`) and the post-merge closeout; removes the conditional lines PR 39 names from plans not yet executed (PR 39 "When to land"), keeps this README's status column current, refreshes a plan before it is executed (step 0 of "How to execute a plan": run `tools/plan-preflight.ts`, check dependencies, read the plan's `OPEN-DECISIONS.md` rows) |
+| Plan preparer | a fresh LLM session per plan, before its first task | runs `PREPARE-A-PLAN.md`: preflight, folds the plan's `OPEN-DECISIONS.md` rows, fixes citations and commands against `main`, tries the code blocks, writes the "Ready to launch" section |
+| Plan coordinator | a fresh LLM session per plan | runs step 0 from the "Ready to launch" section, the wrap-up session after the last executor step (`AGENTS.md`) and the post-merge closeout; removes the conditional lines PR 39 names from plans not yet executed (PR 39 "When to land"), keeps this README's status column current at closeout |
 | Plan executor | an LLM agent, at most one plan task per session (`AGENTS.md`) | works the task's checkboxes top to bottom, commits at its commit step, runs the tests the plan names, updates the execution log and stops at the task boundary (or before a maintainer step); the coordinator's wrap-up session then prepares the PR (`AGENTS.md`; the `gh pr create` itself is run by Chris). Any agent tool that follows `AGENTS.md` will do |
 | quarto-web author | Chris | creates `docs/projects/scripts-deno-to-node.qmd` before the 1.12 notice ships (PR 00c prints its URL), opens the one quarto-web PR after PRs 33–36 (PR 34 Task 7) |
 | External contacts | Chris | the Posit Connect question of PR 04 Decision 1 (answer consumed by PR 04 or a follow-up), the conda-forge feedstock issue of PR 34, the `c4spar/deno-cliffy` issue if Spike #2 (e) fails, the link to the Rust `tinitex` repository for PR 39; PumasAI is A9 |
@@ -171,75 +174,24 @@ Change it in its owner.
 
 ## How to execute a plan
 
-At step 0, the coordinator runs preflight from the repository root with one plan file. For example:
-
-```bash
-quarto run tools/plan-preflight.ts dev-docs/runtime-migration/18-ral-kv.md   # or: node tools/plan-preflight.ts dev-docs/runtime-migration/18-ral-kv.md
-```
-
-Preflight flags potential issues with citations, code examples, and commands. It also lists potentially relevant decision rows. It does not type-check or run the examples.
-Record each blocking finding and each warning you act on in the execution log before Task 1.
-
-Follow the step-0 reading order in [OPEN-DECISIONS.md](OPEN-DECISIONS.md). Check each plan assumption against `main` and verify that all prerequisites in `**Depends on:**` are merged, applying any corrections to that list. Then complete the manual checks below.
-The PR branch does not edit status in this file or in `HANDOFF.md` (decided 2026-12-10, `AGENTS.md`): the open PR is the record that the plan is in progress, and a plan's own status edit, if it has one, is skipped (the rest of that step, such as other files it commits, still runs).
-The coordinator sets the row to `merged` during [post-merge closeout](#after-a-pr-merges).
-
-The executor follows the corrections in `OPEN-DECISIONS.md` and the execution log wherever they override the plan. Leave the original instructions unchanged (`AGENTS.md`).
-
-At step 0, also audit the plan's code blocks. For each issue you find, record the corrected instructions in the execution log before Task 1 (use the commands below to follow up on preflight findings or check what it does not cover):
-
-- Every function the plan's code defines (`rg -n 'function \w+' <plan>`) is searched for in `tests/utils.ts`, `tests/verify.ts`, `tests/unit/**/utils.ts` and `src/`; an existing helper is reused, and a helper two new test files need lives in one shared file.
-- No code outside `src/deno_ral/` reaches `Deno` indirectly to stay out of the ratchet count: through `globalThis`, `self` or `window`, by destructuring, or through an alias (`const d = Deno`) (`rg -nP '\bglobalThis\b|\bDeno\b(?!\??\.)' <plan>`; `typeof Deno` and prose hits are fine).
-  A `Deno.` access the code needs is written as such and the baseline increase is accepted.
-- Comments inside code blocks state the current reason only: no plan or PR numbers, no description of what a later PR will change (`rg -n '(//|\*).*\bPR [0-9]' <plan>`; a hit in a shell or YAML block that is not a code comment is fine).
-- No code block meant for `src` or `package/src` writes a `Deno.*` call the layer already covers (the keys of `kRalDenoReplacements` in `tools/check-runtime-boundary.ts`: `fs`, `temp` and `errors` since #15418, more with each layer PR).
-  The plans of Phase 0 and of the later Phase 1 PRs were written before the codemods: a listing that replaces a whole function or file restores the old call, and the ratchet reports it as an error `--accept-increase` cannot clear.
-  Keep the layer import the file has on `main` (`rg -n 'Deno\.[a-zA-Z.]+' <plan>`, then compare each hit that lands in `src` or `package/src` with the file on `main`); a `tests` fixture that needs the raw call keeps it.
-- Every mechanical rewrite step (`sed`/`awk` over source files, a shell helper, a hand-written per-file transform; `rg -n '\b(sed|awk|perl)\s|^\w+\(\) \{' <plan>`, which also finds inline commands; skip the prose hits) is checked against the tools that landed since the plan was written (`ls tools/`, `git log --oneline <plan baseline>..main -- tools/`).
-  When a tool covers it (the `process` rule of `tools/codemod-deno-ral.ts` for PR 08), compare the tool's dry run with the plan's file list: a match keeps the plan's steps and adds the dry run as a final check; a mismatch is a design gap for the Opus plan pass.
-- Check that each caller or site list is complete. Search for the symbol or command with `rg` across `src`, `package`, `tests` and `tools`, including Lua and shell files, and compare the results with the plan's list. Preflight checks citations, not whether any callers are missing (PR 00c missed a Lua caller of `quarto run`).
-- For a plan that is not mechanical, trial each new code block on a scratch branch before Task 1: type-check it and run its test.
-  Code blocks that did not compile caused every blocking stop so far.
-
-After each task's commit, the reviewer runs a reuse and simplification pass over the task's diff, on top of the plan's own review checklist: the plan checks behaviour, this pass checks the points above on the code as committed.
-On the whole branch, in the wrap-up (`AGENTS.md`):
-
-```bash
-git diff main...HEAD -- src tests ':!src/deno_ral' | rg -nP '^\+.*(\bglobalThis\b|\bDeno\b(?!\??\.))'   # the layer itself is exempt; typeof Deno and prose hits are fine
-git diff main...HEAD -- src tests | rg -n '^\+.*(//|\*).*\bPR [0-9]'
-git diff main...HEAD -- tests | rg -n '^\+\s*(export )?(async )?function \w+'   # each name: rg it in tests/ and src/
-```
+Three session kinds, described in [`AGENTS.md`](AGENTS.md), which is the entry point for every agent session: a preparatory session makes the plan executable as written ([`PREPARE-A-PLAN.md`](PREPARE-A-PLAN.md)); a coordinator runs step 0, the wrap-up and the post-merge closeout; an executor runs one plan task per session.
+A plan starts only once it has a "Ready to launch" section (written by the preparatory session), which records the `OPEN-DECISIONS.md` rows folded as of its `main` SHA; the coordinator's step 0 starts from it.
+If the preparation was committed on the plan's `rt/` branch, reuse that worktree (rebased onto `upstream/main`) and skip the `git worktree add` line below.
 
 ```bash
 git fetch upstream   # quarto-dev/quarto-cli; `origin` may be a fork whose `main` lags
 git worktree add ../<branch-named-in-the-plan> -b <branch-named-in-the-plan> upstream/main   # rule 7: one worktree per PR
+quarto run tools/plan-preflight.ts dev-docs/runtime-migration/NN-*.md   # expect the result recorded in "Ready to launch"
 # open the plan, work the checkboxes top to bottom, commit at each commit step
 cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent <test files named in the plan>
 ```
 
-PR branches are pushed to `upstream` (`quarto-dev/quarto-cli`), never to a fork, and the PR is opened from there; both are maintainer steps.
-
 Each plan names the tests it adds and the existing tests it must keep green.
 When a plan says "Decision needed", the options and a recommendation are in the plan; pick one in the PR description unless a row of `OPEN-DECISIONS.md` names a decider.
 A plan that says "decided by Spike #2" or "decided by Spike V" waits for the outcome recorded in `SPIKES.md`.
-
-Actions reserved to the maintainer (see "Roles"): `gh pr create`, `gh pr ready`, `git push` to `quarto-dev/quarto-cli`, `gh workflow run`, `gh label create` and branch-protection changes.
-A plan writes each as a `Step N (maintainer):` step (`_TEMPLATE.md`); `AGENTS.md` has the handoff rule and says where execution resumes.
-A PR whose completion needs such an action after the merge (the branch-protection changes listed in "Roles") is not marked `merged` until the action is done ([post-merge closeout](#after-a-pr-merges), step 1).
-
-A test that fails on an OS the executor cannot run: CI on that OS is the evidence; the reviewer triages the failure (`dev-docs/debugging-flaky-tests.md`); a test is never disabled, skipped or quarantined to get green; a manual Windows or macOS step the executor cannot do is done by Chris (see "Roles") or, when the plan names a CI job that covers it, trusted to that job with a line in the PR description saying so.
-
-Commits follow the plan's steps as written (a failing-test step followed by its implementation step may leave one red commit; no squash is required).
-Changelog: a dependency bump gets a line under `## Dependencies` of `news/changelog-<version>.md` (created by PR 00a); a plan with no user-visible change says `Out: changelog` in its Scope with the reason.
-
-Progress tracking while executing (decided 2026-10-28, from PR 09's run):
-
-- The plan file ends with an "Execution log" section: one entry per task with the commands run and their quoted output; numbers reported anywhere (test counts, ratchet counts, dry-run summaries) are copied from real output.
-  The executor ticks the plan's checkboxes as steps complete; the execution-log and checkbox updates fold into each task's own commit.
-- Status in a tracker, if the maintainer keeps one, stays in that tracker (HANDOFF "Tracking"); nothing about it is committed.
-- A plan may be executed over several sessions: hand off at a task boundary (a commit point) or before a maintainer step (`AGENTS.md`), never elsewhere mid-task.
-  To start a fresh session, use: "Continue executing PR NN in worktree `<path>`. Read `dev-docs/runtime-migration/NN-*.md`, its `OPEN-DECISIONS.md` rows and its execution log. Resume at the first unticked step, following the handoff rule in `AGENTS.md`."
-  This is how every executor works, with or without sub-agent tooling: the artifacts above replace an orchestrator's memory.
+The PR branch does not edit status in this file or in `HANDOFF.md` (decided 2026-12-10): the open PR is the record that the plan is in progress; the coordinator sets the row to `merged` during [post-merge closeout](#after-a-pr-merges).
+A PR whose completion needs a maintainer action after the merge (the branch-protection changes listed in "Roles") is not marked `merged` until the action is done (closeout, step 1).
+Execution rules (one task per session, maintainer steps and the handoff rule, commits, changelog, OS failures, the execution log, the continuation prompt, the wrap-up checks) are in `AGENTS.md`.
 
 ### After a PR merges
 
@@ -313,7 +265,7 @@ Every PR that changes a count lands after 02c; preparing it earlier is fine.
 | 08 | [08-ral-process.md](08-ral-process.md) | `deno_ral/process.ts`: spawn/exec interface with `detached`, `killProcess` (group on POSIX, `taskkill /T` tree on Windows), flushing `exit`, `execProcess` on it, 16 direct `Deno.Command` sites, exit/cwd/args/execPath/signals/stdio; the split-UTF-8 decoding fix it waited for is on `main` (#15346); merged as #15435 | 02, 10–13, 14 | hard | L | merged |
 | 39 | [39-remove-quarto-latexmk-compile.md](39-remove-quarto-latexmk-compile.md) | Remove the `tinitex` `deno compile` build and the standalone entry (Rust rewrite replaces it); before PR 25, whose zero needs the files gone | 02 | standard | S | planned |
 | 09 | [09-ral-fs-and-temp-layer.md](09-ral-fs-and-temp-layer.md) | `deno_ral/fs.ts`, `temp.ts`, `errors.ts` API (`canonicalPathSync`, retyped `FileInfo`), unit tests, and the idempotent ts-morph codemod with `--reverse` (#15223) | 02 | hard | M | merged |
-| 22 | [22-std-import-seams.md](22-std-import-seams.md) | `colors.ts`, `flags.ts`, base64 seams; table of std modules with internal `Deno.*` and their owner (PR 20b); merged as #15448 | 08 | standard | S | merged |
+| 22 | [22-std-import-seams.md](22-std-import-seams.md) | `colors.ts`, `flags.ts`, base64 seams; table of std modules with internal `Deno.*` and their owner (PR 20b); merged as #15448 | 08 | standard | L | merged |
 | 10 | [10-codemod-fs-core.md](10-codemod-fs-core.md) | Run the fs/temp codemod on `src/core`, `src/quarto-core`, `src/config` (57 files), and add fs/temp/error replacement hints to the ratchet (#15418) | 09 | standard | L | merged |
 | 11 | [11-codemod-fs-command.md](11-codemod-fs-command.md) | Codemod on `src/command` (43 files; #15423) | 09 | standard | L | merged |
 | 12 | [12-codemod-fs-project-format.md](12-codemod-fs-project-format.md) | Codemod on `src/project`, `src/format` (51 files; #15426) | 09 | standard | L | merged |
@@ -358,8 +310,8 @@ Every PR that changes a count lands after 02c; preparing it earlier is fine.
 | 34 | [34-installers-and-check.md](34-installers-and-check.md) | Installers ship Node with Node's entitlements and OS minimums; `quarto check` Node row; conda; the 17-row runtime contract table with tests; docs | 33 | hard | M | planned |
 | 35 | [35-user-scripts-compat.md](35-user-scripts-compat.md) | `.ts` scripts run on Node by default (per-file esbuild compile, on-demand `Deno` shim whose writes and `Deno.Command` copy PR 27's and PR 28's rules, 34 `stdlib/*` bundles); `QUARTO_RUN_RUNTIME` / `script-runtime` selects the Deno tool; the supported migration surface matrix and the version rule; `juice.ts` and `ast-diagram` on Node APIs | 33, 31, 00c | hard | L | planned |
 | 36 | [36-build-ts-extension-node.md](36-build-ts-extension-node.md) | `build-ts-extension` on esbuild with the default import map served on Node (`path`/`log`/`fs` as `@quarto/std-*` packages from PR 35's builder); `package.json` `quarto.build` governs, a `package.json` without it hides no legacy `deno.json`; warning for prebuilt engines that reference `Deno.` | 33, 35 | hard | M | planned |
-| 37 | [37-ci-switch-and-deno-removal.md](37-ci-switch-and-deno-removal.md) | Stop downloading Deno; remove `QUARTO_RUNTIME`, the nightly Deno matrix, vendoring, `deno.jsonc`, `deno_std`, `deno.lock`; backport checklist step; dev-docs updates | 33–36, 39 | standard | M | planned |
-| 38 | [38-lint-format-typecheck-tooling.md](38-lint-format-typecheck-tooling.md) | `dprint` (Deno-parity config) and `oxlint` (61 matching rules) on `src/`; drop `@types/deno` | 37 | standard | M | planned |
+| 37 | [37-ci-switch-and-deno-removal.md](37-ci-switch-and-deno-removal.md) | Stop downloading Deno; remove `QUARTO_RUNTIME`, the nightly Deno matrix, vendoring, `deno.jsonc`, `deno_std`, `deno.lock`; backport checklist step; dev-docs updates | 33–36, 39 | standard | L | planned |
+| 38 | [38-lint-format-typecheck-tooling.md](38-lint-format-typecheck-tooling.md) | `dprint` (Deno-parity config) and `oxlint` (61 matching rules) on `src/`; drop `@types/deno` | 37 | standard | L | planned |
 
 ## Dependency graph
 
