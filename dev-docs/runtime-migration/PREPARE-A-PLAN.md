@@ -4,7 +4,7 @@ A plan is written months before it runs, against a `main` that has moved since: 
 Before execution, check the plan's citations, commands and assumptions against current `main`, fold in the applicable corrections from `OPEN-DECISIONS.md`, and leave the plan executable as written.
 
 The preparatory session runs in the plan's worktree and its result is the first commit of the `rt/` branch (no docs PR to wait for); a plan prepared well ahead of its launch may instead go through a docs PR.
-It runs locally, with the dev build and the test harness available, as close as possible to the launch (same day or the day before); a plan prepared more than a week before launch, or whose dependency merged since, is prepared again.
+It runs locally, with the dev build and the test harness available, as close as possible to the launch (same day or the day before); a plan prepared more than a week before launch, or whose dependency merged since, is prepared again: the coordinator stops at step 0, and a preparatory session reruns steps 1 to 7 and updates the existing "Ready to launch" section.
 It never executes a plan task and never touches `src/`, `tests/` or `tools/` except to try a code block or a mechanical task's edits on a scratch branch that is discarded.
 
 Inputs: the plan `NN-*.md`, `OPEN-DECISIONS.md`, `main`.
@@ -14,7 +14,7 @@ Output: one commit that changes the plan and `OPEN-DECISIONS.md`, with a "Ready 
 
 1. **Preflight.** `git fetch upstream main` and work on a branch from it. Run `quarto run tools/plan-preflight.ts dev-docs/runtime-migration/NN-*.md` (or `node tools/plan-preflight.ts …`). Use the output as the input of steps 2 to 6; step 7 reruns preflight on the edited plan.
 2. **Fold the rows.** Print the plan's rows with the four `rg` commands at the top of `OPEN-DECISIONS.md`. For each row that applies, edit the plan where the row says (the task's step, the Files list, the table) so that the plan says what the corrected step does. Then, by kind of row:
-   - A correction that applies to this plan alone: remove it from `OPEN-DECISIONS.md`.
+   - A correction that applies to this plan alone: remove it from `OPEN-DECISIONS.md`. If its decider column also names a person for one part (an open sub-question), fold only the settled part, keep the row for the open part, and list it as a prerequisite in "Ready to launch".
    - A row that names several plans ("PRs 03, 05, 06 and 07, …"): leave it unchanged; other rows and docs cite it by name and the other plans still need it.
    - A settled decision: leave it as the record the plan and other rows cite; fold only the action it asks of this plan.
    - An open choice still waiting for its decider: leave it, and list it as a prerequisite in "Ready to launch".

@@ -55,7 +55,7 @@ This README is the execution index.
 
 Initial decisions: 2026-10-15 (`REVIEW-2026-10-15.md` section 6).
 The corrections below supersede their release assumptions after the early 1.11 stable release.
-Later executors apply the open-decisions rows at step 0; historical assessments and unexecuted plans retain their original text.
+A plan gets the open-decisions rows when it is prepared (`PREPARE-A-PLAN.md`), and the rows added later as `AGENTS.md` "Findings that change another plan" routes them; historical assessments retain their original text.
 
 - Releases (corrected 2026-11-03): 1.11.9 shipped on Deno 2.9.8 without the Phase 1 codemods or the script notice.
   1.12 targets the boundary work on Deno and the `quarto run` deprecation notice (PR 00c); Phase 1 codemods land before the `v1.12` branch is cut.
@@ -180,9 +180,10 @@ If the preparation was committed on the plan's `rt/` branch, reuse that worktree
 
 ```bash
 git fetch upstream   # quarto-dev/quarto-cli; `origin` may be a fork whose `main` lags
-git worktree add ../<branch-named-in-the-plan> -b <branch-named-in-the-plan> upstream/main   # rule 7: one worktree per PR
+git worktree add ../<branch-named-in-the-plan> -b <branch-named-in-the-plan> upstream/main
+cd ../<branch-named-in-the-plan>   # every command below runs in the plan's worktree
 quarto run tools/plan-preflight.ts dev-docs/runtime-migration/NN-*.md   # expect the result recorded in "Ready to launch"
-# open the plan, work the checkboxes top to bottom, commit at each commit step
+# finish AGENTS.md "Coordinator: step 0" (the register diff since preparation), then open the plan, work the checkboxes top to bottom, commit at each commit step
 cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent <test files named in the plan>
 ```
 
@@ -207,12 +208,12 @@ record their progress in the plan file and commit it with the task.
    blockers, and compare with the sequence below.
    Then question the tree itself, not only its readiness. For each unmerged plan that depends on the merged PR, directly or through another plan, or that cites a file or function the PR changed (`rg -lF '<changed path or name>' dev-docs/runtime-migration -g '*.md'`, then keep the plans not marked merged in "The sequence"; the scan also lists merged plans and reviews):
    - Is each remaining "Depends on" edge still a real dependency, and did the merge create one the table lacks (a plan that now relies on a behavior, error code or test this PR changed)?
-   - Did the merge change something the plan quotes or assumes (a function body, an exit code, a test it must port)? If so, note a premise review of that plan, run at its step 0, naming the premises.
+   - Did the merge change something the plan quotes or assumes (a function body, an exit code, a test it must port)? If so, note a premise review of that plan, naming the premises.
    - Does the tracker's dependency list still match the table? Fix the tracker if it is wrong.
    Note each changed edge; fix the tracker now, the committed docs in step 3.
 3. Branch from the fetched `upstream/main` for the docs follow-up, or reuse the
    follow-up branch if one already exists.
-   - Apply what step 2 noted: each changed edge in the sequence table and as an `OPEN-DECISIONS.md` row naming the plan (its `**Depends on:**` header stays unchanged, and step 0 reads the row), and each premise review as an `OPEN-DECISIONS.md` row.
+   - Apply what step 2 noted: each changed edge in the sequence table and as an `OPEN-DECISIONS.md` row naming the plan (its `**Depends on:**` header stays unchanged), and each premise review as an `OPEN-DECISIONS.md` row; `AGENTS.md` "Findings that change another plan" says who folds a row into the plan, depending on whether it is unprepared, prepared or executing.
    - Mark the sequence row `merged` and cite the GitHub PR. Update `HANDOFF.md`
      if the merge changes what to work on next or makes an instruction stale.
    - Rebuild the "Startable now" list under "The sequence" from the table: drop the merged PR,

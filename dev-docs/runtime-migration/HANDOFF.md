@@ -65,4 +65,4 @@ Earlier state, the per-merge log and the planning-era notes are in [HANDOFF-HIST
 
 The maintainer's private beads tree tracks the PRs, spikes, milestone and additional prerequisites. It is not committed to the repository.
 `README.md` holds the shared sequence, dependencies and status; each plan holds its design and checkbox steps. Keep the private tracker and README aligned, including blockers discovered after planning.
-Record corrections to an unexecuted plan in `OPEN-DECISIONS.md`. The preparatory session folds the rows into the plan before it runs (`PREPARE-A-PLAN.md`); until then the executor follows the corrections wherever they override the plan, leaving the original instructions unchanged.
+Record corrections to an unexecuted plan in `OPEN-DECISIONS.md`. The preparatory session folds the rows into the plan before it runs (`PREPARE-A-PLAN.md`); rows added after preparation are folded at coordinator step 0 (`AGENTS.md`).
