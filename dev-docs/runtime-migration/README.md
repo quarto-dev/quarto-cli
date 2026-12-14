@@ -68,7 +68,7 @@ Later executors apply the open-decisions rows at step 0; historical assessments 
   Fact-checked 2026-10-16 against nodejs.org/dist, nodejs/Release `schedule.json`, `BUILDING.md` at v26.12.0, the v26.x API docs, Deno's `Releases.md`, jsr and the npm registry (triage "cross-cutting" row 1).
 - Lockfile target: PR 00b commits `deno.lock` and uses `--frozen` in configure, CI, the dev launchers and the bundle; every import-map edit regenerates and commits the lock.
   The lockfile half landed with #15259: `deno.lock` is committed, configure, the dev launchers, `quarto-bld` and the bundle run frozen, and the update procedure is `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` (Windows: `set QUARTO_UPDATE_DENO_LOCK=1`, then `configure.cmd`) with the regenerated lock committed alongside the import-map edit (there is no `update-lock.sh`; PR 00b, "Already on main").
-  The bundle gate (cold `DENO_DIR`, `--cached-only`, external-specifier grep, five renders, three OSes) is what the PR 00b plan, rewritten on 2026-12-09 to cover only that remainder, still has to land.
+  The bundle gate (cold `DENO_DIR`, `--cached-only`, external-specifier grep, five renders, three OSes) landed with the rest of PR 00b in #15509: `Bundle Test` reports one check per OS.
 - Posit Connect keeps a cookie jar (tough-cookie, PR 04).
   Puppeteer launch helpers and the `chromium` tool are deleted, not ported (PR 07).
 - `tinitex` is rewritten in Rust as a separate project; PR 39 only removes the `deno compile` build.
@@ -117,7 +117,7 @@ The plans refer here rather than to named people.
 | Plan executor | an LLM agent, at most one plan task per session (`AGENTS.md`) | works the task's checkboxes top to bottom, commits at its commit step, runs the tests the plan names, updates the execution log and stops at the task boundary (or before a maintainer step); the coordinator's wrap-up session then prepares the PR (`AGENTS.md`; the `gh pr create` itself is run by Chris). Any agent tool that follows `AGENTS.md` will do |
 | quarto-web author | Chris | creates `docs/projects/scripts-deno-to-node.qmd` before the 1.12 notice ships (PR 00c prints its URL), opens the one quarto-web PR after PRs 33–36 (PR 34 Task 7) |
 | External contacts | Chris | the Posit Connect question of PR 04 Decision 1 (answer consumed by PR 04 or a follow-up), the conda-forge feedstock issue of PR 34, the `c4spar/deno-cliffy` issue if Spike #2 (e) fails, the link to the Rust `tinitex` repository for PR 39; PumasAI is A9 |
-| Manual verification on a machine the executor lacks | Chris per OS | Windows (PRs 00b, 05, 06, 08, 14b, 28), macOS 12 and Apple Silicon (PR 34), a Posit Connect server (PR 04), a browser (PR 16), Shiny with a second host (PR 15), a corporate CA (PR 34). The result is pasted in the PR description; CI on that OS is the evidence when nobody can run it by hand |
+| Manual verification on a machine the executor lacks | Chris per OS | Windows (PRs 05, 06, 08, 14b, 28), macOS 12 and Apple Silicon (PR 34), a Posit Connect server (PR 04), a browser (PR 16), Shiny with a second host (PR 15), a corporate CA (PR 34). The result is pasted in the PR description; CI on that OS is the evidence when nobody can run it by hand |
 
 ### Release calendar (to confirm by the release manager)
 
@@ -136,6 +136,7 @@ Apply the release correction row of `OPEN-DECISIONS.md` to PRs 33–37.
 Revisit these targets if the confirmed cut dates cannot accommodate the gates.
 
 Note of 2026-12-10: Phase 0 has six plan rows left (the 00b remainder, 03–07, with 07 landing as two PRs; 00c merged as #15490, 01 is closed) and 00b has not started, so "end of 2026" for Phase 0 is at risk.
+Note of 2026-12-14: 00b merged as #15509; 03–07 are left.
 The cut dates are still to confirm.
 
 ### Open decisions with an owner (besides A9–A11 above)
@@ -274,9 +275,9 @@ record their progress in the plan file and commit it with the task.
 
 ## The sequence
 
-Startable now (2026-12-10; every dependency merged): 00b, 02b, 39, HL, 17, 18, 19, 20b.
+Startable now (2026-12-14; every dependency merged): 03, 04, 05, 06, 07a, 02b, 39, HL, 17, 18, 19, 20b.
 
-- 00b first: it is on the critical path and blocks 03–07, 20, 25 and 26.
+- 03–06 and 07a are on the critical path (Phase 0 exit with 07b, then 20, 25 and 26). Each edits `src/import_map.json` and `deno.lock`, so when one merges the others regenerate the lock on rebase (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`, `OPEN-DECISIONS.md` row "PRs 03, 04, 06, 07, 20 and 20b, every `update-lock.sh` step").
 - 20b can start now, but merge it after HL and 19. The plans overlap in `src/deno_ral/fs.ts`, `src/core/log.ts` and the `resources` count.
 - 17, 18, 19 and 39 have disjoint code files and can run in parallel worktrees; each regenerates the ratchet baseline on rebase (rule 8).
 
@@ -295,7 +296,7 @@ Every PR that changes a count lands after 02c; preparing it earlier is fine.
 | 02c | [02c-ratchet-pr-delta-and-guidance.md](02c-ratchet-pr-delta-and-guidance.md) | PR runs compare with the base branch; findings name a working replacement or ask the maintainer to accept; `--accept-increase` | 02 | standard | S | merged |
 | 02d | [02d-ratchet-counts-indirect-deno.md](02d-ratchet-counts-indirect-deno.md) | The ratchet also counts `Deno?.x`, `globalThis["Deno"]` and a bare `globalThis.Deno` | 02c | standard | S | merged |
 | 00a | [00a-deno-bump.md](00a-deno-bump.md) | Deno 2.9.8 security bump (#15186), shipped in Quarto 1.11.9 | 02 | standard | S | merged |
-| 00b | [00b-lockfile-and-bundle-gate.md](00b-lockfile-and-bundle-gate.md) | Committed `deno.lock` with `--frozen` (six entrypoints); `tools/check-test-imports.ts` keeps the unlocked tests inside that graph; three-OS bundle gate (cold cache, external-specifier grep, five renders); the lockfile half landed via #15259 and the plan, rewritten on 2026-12-09, covers only the remainder (frozen `deno_std.lock`, the two checks, the gate) | 02, 00a | hard | M | planned (partly landed via #15259) |
+| 00b | [00b-lockfile-and-bundle-gate.md](00b-lockfile-and-bundle-gate.md) | Committed `deno.lock` with `--frozen` (six entrypoints); `tools/check-test-imports.ts` keeps the unlocked tests inside that graph; three-OS bundle gate (cold cache, external-specifier grep, five renders); the lockfile half landed via #15259 and the plan, rewritten on 2026-12-09, covers only the remainder (frozen `deno_std.lock`, the two checks, the gate); merged as #15509 | 02, 00a | hard | M | merged |
 | 00c | [00c-quarto-run-deprecation-notice.md](00c-quarto-run-deprecation-notice.md) | One-time notice when `quarto run` or a pre/post-render `.ts` script runs on Deno; `QUARTO_RUN_DENO_NOTICE=0`; merged as #15490 | 02 | standard | S | merged |
 | 01 | [01-quick-fixes-from-spike.md](01-quick-fixes-from-spike.md) | Closed, no PR: the `assert`→`with` half landed with PR 00a, the sorted bslib order with PR 12 (#15426), and `tests/unit/ral/fs.test.ts` ("readDirSync and readDir are sorted by name") pins the sorted `readDirSync` that `bslibComponentRules` calls | 02, 00a | standard | S | closed |
 | 03 | [03-deps-skypack-to-npm.md](03-deps-skypack-to-npm.md) | Replace every `cdn.skypack.dev` import-map entry with `npm:`; CommonJS bundling proof | 02, 00b | standard | M | planned |
@@ -390,7 +391,7 @@ Use the sequence tables to schedule work. The diagram shows the original depende
 ```
 
 Edges that cross phases: 05 → 20 (timing baseline); 20b → 26, 27, 33 (shim members, tree-sitter in the bundle); 14b → 28, 29, 32 (the end-to-end gates); 02b → 31, 35 (type-only imports); 00b → 33 (bundle gate); 00c → 35 (notice); S2 → 33 and 37 (`QUARTO_RUNTIME`); J → 32 (allowlist; soft, see row 32); 39 → 25 (zero needs the `deno compile` files gone) and 37.
-Additional prerequisites discovered after planning: harness leak repair (row HL) → 15, 16, 23 and 31. PR 01 is closed (row 01), so 00a → 01 and 01 → 26 no longer apply. The #15259 reconciliation for 00b is complete; 03–06 still need the full 00b bundle gate.
+Additional prerequisites discovered after planning: harness leak repair (row HL) → 15, 16, 23 and 31. PR 01 is closed (row 01), so 00a → 01 and 01 → 26 no longer apply. PR 00b is merged (#15259, then #15509), so 03–06 and 07a have no unmerged dependency.
 The split-UTF-8 decoding fix that PR 08 waited for is merged (#15346).
 The sequence rows and open-decisions table govern these prerequisites alongside the original graph.
 PR 39 needs only PR 02. PR 07 splits into 07a (after 00b) and 07b (after 03–06).
@@ -418,6 +419,7 @@ Baseline on `main` after #15429 (`6c6123b94`, 2026-11-27): `src` 219 / 49 (165 f
 Baseline on `main` after #15435 (`b234c0c17`, 2026-12-01): `src` 85 / 49 (134 fewer Deno calls), `package/src` 207 / 3 (34 fewer), `tests` 775 / 176 (one more: the accepted `launcher-arguments` fixture that keeps a direct `windowsRawArguments` call); `src-js` and `resources` are unchanged.
 Baseline on `main` after #15448 (`b48cdac30`, 2026-12-02): `src` 85 / 8 (41 fewer std-import files), `package/src` 207 / 0 (3 fewer); the other scopes are unchanged.
 Baseline on `main` after #15490 (`61b9d4e18`, 2026-12-10): `src` 87 / 8 (two more), `tests` 776 / 176 (one more): the boundary check counts the prose `Deno.` in PR 00c's notice strings and its unit test (`OPEN-DECISIONS.md`, PR 25 row); the other scopes are unchanged.
+Baseline on `main` after #15509 (`adcd28293`, 2026-12-14): `tests` 776 / 173 (3 fewer std-import files: the four `tests/smoke/inspect` tests import `assertObjectMatch` from `tests/asserts.ts`, and one of them still imports `testing/asserts`); the other scopes are unchanged.
 
 The std column counts files with a direct std import that the std boundary rule does not allow-list (PR 02); 13 `src` files and 1 `package/src` file import allow-listed seams only and are not counted.
 Zero in `src`, `src-js` and `package/src`, and an explicit allow-list for `resources`, is the exit criterion of Phase 1 (PR 25).

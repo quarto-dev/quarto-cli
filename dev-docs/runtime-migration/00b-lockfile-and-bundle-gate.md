@@ -1081,7 +1081,7 @@ Download the logs (`gh run view <id> --log-failed`, and the `bundle-logs-<os>` a
 Repeat Step 3 on the new head commit.
 If a job still fails, repeat Steps 4 to 6 and log each round under the same steps; after the third failing round, stop and hand the evidence to the maintainer.
 
-- [ ] **Step 7 (maintainer): Mark ready** `gh pr ready` after the wrap-up session.
+- [x] **Step 7 (maintainer): Mark ready** `gh pr ready` after the wrap-up session.
 
 ## Verification
 
@@ -1315,3 +1315,4 @@ Review items closed here: S9 (bundle self-containment never checked; the lockfil
 - Step 4, round 2: no rule matches exactly. A browser was found, but the system Chrome never became ready. The fix is the remedy of the rule "A render fails because no browser is found (the mermaid leg)": the workflow now runs `quarto install chrome-headless-shell --no-prompt` before "Run the bundle from an empty DENO_DIR". `detectBrowser()` (`src/core/puppeteer.ts`) prefers that install over the system Chrome. The system-Chrome readiness timeout itself is tracked outside this PR.
 - Round 3, head `083d1dfeb` (run 48829127948): `Bundle Test` success on the three OSes. Job durations from `startedAt`/`completedAt`: ubuntu-latest 2m47s, macos-latest 5m01s, windows-latest 5m35s. In each `bundle-logs-<os>` artifact, `mermaid.log` shows `[CHROMIUM] Using Chrome Headless Shell installed by Quarto`.
 - Step 3 on `083d1dfeb`: every job that uses the `quarto-dev` action passed it (39 of the 40 smoke-bucket jobs, the two feature-format jobs, Performance Check `test-bundle`, the three `Test quarto-latexmk` jobs, `runtime-boundary`, and the three `Bundle Test` legs). The job logs sampled on ubuntu, windows and macOS show the "Basic dev mode sanity check" ending with `conclusion=success`. One exception: smoke bucket 12 on ubuntu-latest (run 48829127924) failed at "Install R from rproj.lock" (`rig add 4.6`, a download error from cdn.posit.co) before the `quarto-dev` step, so it is unrelated to this branch. That job needs a rerun.
+- Final head `52cb908e2` (plan log only): all 54 PR checks green, smoke bucket 12 on ubuntu-latest included. Every job that uses the `quarto-dev` action passed it, and the sampled logs show the sanity check ending with `conclusion=success`. `Bundle Test` run 49274321195: ubuntu-latest 2m44s, macos-latest 4m29s, windows-latest 3m24s, and each `mermaid.log` shows Chrome Headless Shell installed by Quarto. Step 7 done on 2026-12-14; merged as #15509 (`adcd28293`).
