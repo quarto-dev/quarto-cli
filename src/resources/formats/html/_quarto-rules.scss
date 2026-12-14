@@ -6,8 +6,8 @@
   right: 1em;
 }
 
-// The toggle container comes early in the page, so positioned content that
-// follows it (the title banner, the dashboard header) would paint over it.
+// Keep the toggle clickable when a positioned title banner or dashboard
+// header would otherwise cover it.
 .quarto-color-scheme-toggle.top-right {
   z-index: 1;
 }

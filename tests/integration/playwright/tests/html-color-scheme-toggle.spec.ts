@@ -60,8 +60,7 @@ test("fallback color-scheme toggle uses a named region when the page already has
   expect(box.y).toBeLessThan(60);
   expect(viewport.width - (box.x + box.width)).toBeLessThan(60);
 
-  // The banner is positioned and comes later in the page than the toggle, so
-  // the toggle needs its own stacking order to receive the click.
+  // Check that the title banner does not block clicks on the toggle.
   await page.locator("button.quarto-color-scheme-toggle").click({
     timeout: 3000,
   });
@@ -87,10 +86,7 @@ test("fallback color-scheme toggle sees a banner that is not a child of body", a
   await expect(page.getByRole("banner")).toHaveCount(1);
 });
 
-// Regression tests for #14838. The toggle is drawn at the top right of the
-// page, so it is the first control a sighted user sees. Reading and focus
-// order follow DOM order, so its container has to come early in body, right
-// after the skip link, which stays the first stop.
+// Regression tests for #14838.
 
 test("fallback color-scheme toggle comes right after the skip link in the Tab order", async ({
   page,
@@ -100,8 +96,8 @@ test("fallback color-scheme toggle comes right after the skip link in the Tab or
     waitUntil: "load",
   });
 
-  // The page has links before the toggle in the visual flow: author,
-  // affiliation and a body link.
+  // Confirm the title block has links so the test can check that the toggle
+  // comes before them.
   await expect(page.locator("#title-block-header a")).not.toHaveCount(0);
 
   await page.keyboard.press(tabKey(browserName));
@@ -111,7 +107,6 @@ test("fallback color-scheme toggle comes right after the skip link in the Tab or
     page.locator("button.quarto-color-scheme-toggle"),
   ).toBeFocused();
 
-  // The next stops are the links, in visual order.
   await page.keyboard.press(tabKey(browserName));
   await expect(page.getByRole("link", { name: "A Person" })).toBeFocused();
 });
@@ -136,8 +131,8 @@ test("fallback color-scheme toggle follows the announcement bar in the Tab order
   page,
   browserName,
 }) => {
-  // A website without navbar or sidebar on this page: the toggle floats, and
-  // the fixed header holds the announcement bar, which is drawn above it.
+  // This page has no navbar or sidebar, so the toggle floats, and the
+  // announcement bar comes before it in the page.
   await page.goto(
     getUrl("website/color-scheme-toggle-announcement/_site/no-sidebar.html"),
     { waitUntil: "load" },
@@ -175,8 +170,9 @@ test("fallback color-scheme toggle follows the notebook preview header in the Ta
   await page.keyboard.press(tabKey(browserName));
   await expect(page.locator("#quarto-skip-link")).toBeFocused();
   await page.keyboard.press(tabKey(browserName));
+  // The preview header can have several links. Check that Tab enters the
+  // header at the first one.
   await expect(page.locator("#quarto-embed-header a").first()).toBeFocused();
-  // Past the links of the preview header, the toggle comes next.
   const links = await page.locator("#quarto-embed-header a").count();
   for (let i = 1; i < links; i++) {
     await page.keyboard.press(tabKey(browserName));
