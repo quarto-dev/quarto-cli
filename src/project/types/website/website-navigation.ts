@@ -627,7 +627,6 @@ function navigationHtmlPostprocessor(
     );
     const formatBackToTop = format.metadata[kBackToTopNavigation];
     if (projBackToTop && formatBackToTop !== false) {
-      // Add a return to top button, if needed
       const contentEl = doc.querySelector("main");
       const backToTopEl = doc.createElement("button");
       backToTopEl.setAttribute("type", "button");

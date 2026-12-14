@@ -70,9 +70,7 @@ test("sidebar search input shows the focus ring on its form", async ({
   await expect(input).toHaveCSS("outline-style", "none");
 });
 
-// The back to top button is revealed on keyboard focus and draws the same
-// ring as every other control (#15187).
-test("back to top button shows the focus ring", async ({
+test("Back to top button shows the focus ring", async ({
   page,
   browserName,
 }) => {

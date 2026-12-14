@@ -87,9 +87,8 @@ ol > li:not(:has(> p)) > ol > li:has(> p) {
   border-radius: $border-radius;
 }
 
-// the skip-link target receives programmatic focus (tabindex="-1"); don't
-// draw a focus ring around the entire content area. The same goes for the
-// body, which the back to top button focuses after it scrolls to the top.
+// Suppress the page-wide focus ring when the skip link focuses its target
+// or the Back to top button focuses the body.
 #quarto-document-content:focus,
 #quarto-content:focus,
 body:focus {

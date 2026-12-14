@@ -12,7 +12,7 @@ import { getUrl } from "../src/utils";
 // "instant" behavior on every scroll to avoid animated-scroll flake.
 test.use({ reducedMotion: "reduce" });
 
-test("book-level back-to-top control shows/hides on scroll and returns to top on click", async ({
+test("the book's Back to top button responds to scrolling and returns to the top on click", async ({
   page,
 }) => {
   await page.goto(getUrl("book/back-to-top/_book/index.html"), {
@@ -34,13 +34,12 @@ test("book-level back-to-top control shows/hides on scroll and returns to top on
       top,
     );
 
-  // 1. At the top of the page: control is attached but not displayed.
+  // 1. At the top of the page: button is attached but not displayed.
   await expect(backToTop).toBeAttached();
   await expect(backToTop).toBeHidden();
 
-  // 2. Scroll down one viewport: concealed (downward scroll hides it). It
-  // stays rendered and focusable, so `toBeHidden` does not apply: it treats
-  // `opacity: 0` as visible.
+  // 2. Scroll down one viewport. Playwright treats `opacity: 0` as visible,
+  // so assert opacity rather than `toBeHidden`.
   const viewportHeight = page.viewportSize()?.height ?? 720;
   await scrollToAndSettle(viewportHeight);
   await expect(backToTop).toHaveCSS("opacity", "0");

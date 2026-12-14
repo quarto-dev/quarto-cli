@@ -58,13 +58,10 @@ window.document.addEventListener("DOMContentLoaded", function () {
   const scrollDownBuffer = 5;
   const scrollUpBuffer = 35;
   const btn = document.getElementById("quarto-back-to-top");
-  // The button keeps keyboard focus while the user scrolls, so it is never
-  // hidden or concealed while it is the active element.
   const hasFocus = () => document.activeElement === btn;
-  // A state change that arrived while the button had focus, applied on blur.
+  // If the button has focus, wait until blur to hide or conceal it.
   let deferredState = null;
-  // Not displayed at all: only at the top of the page, where there is nothing
-  // to go back to.
+  // At the top of the page, remove the button from the tab order.
   const hideBackToTop = () => {
     if (hasFocus()) {
       deferredState = hideBackToTop;
@@ -94,8 +91,7 @@ window.document.addEventListener("DOMContentLoaded", function () {
     btn.addEventListener("blur", () => deferredState?.());
     btn.addEventListener("click", function () {
       window.scrollTo(0, 0);
-      // Move focus to the top of the document, so that the next Tab lands on
-      // the skip link instead of at the footer or on the hidden button.
+      // Focus the body so the next Tab starts at the top of the page.
       const body = document.body;
       if (!body.hasAttribute("tabindex")) {
         body.setAttribute("tabindex", "-1");
@@ -113,7 +109,6 @@ window.document.addEventListener("DOMContentLoaded", function () {
         const currentScrollTop =
           window.pageYOffset || document.documentElement.scrollTop;
 
-        // Shows and hides the button 'intelligently' as the user scrolls
         if (currentScrollTop - scrollDownBuffer > lastScrollTop) {
           concealBackToTop();
           lastScrollTop = currentScrollTop <= 0 ? 0 : currentScrollTop;

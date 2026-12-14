@@ -3,14 +3,10 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { getUrl, tabKey, tabUntilFocused } from "../src/utils";
 
-// Regression tests for #15187. The back to top control used to be an `<a>`
-// with no href, which keyboard users could not reach (WCAG 2.1.1). It is now
-// a `<button>`. While the page is scrolled down it is concealed (opacity 0,
-// no pointer events) but stays focusable, so Tab reaches it even when a page
-// footer follows; it is revealed while it has focus.
+// Regression tests for #15187: the Back to top button must stay reachable
+// by Tab when concealed.
 
-// Disable the reduced-motion-gated `scroll-behavior: smooth` CSS so
-// window.scrollTo takes effect synchronously.
+// Use reduced motion so the button's scroll to the top is immediate.
 test.use({ reducedMotion: "reduce", viewport: { width: 1280, height: 720 } });
 
 const url = "website/back-to-top-keyboard/_site/index.html";
@@ -33,7 +29,6 @@ const scrollToAndSettle = (page: Page, top: number) =>
     top,
   );
 
-// Scrolls down, which conceals the control.
 async function scrollDown(page: Page) {
   await scrollToAndSettle(page, 1500);
 }
@@ -41,16 +36,16 @@ async function scrollDown(page: Page) {
 const isFocused = (locator: Locator) =>
   locator.evaluate((el) => el === document.activeElement);
 
-test("back to top control is a button", async ({ page }) => {
+test("Back to top is a button", async ({ page }) => {
   const backToTop = await open(page);
   await expect(backToTop).toHaveJSProperty("tagName", "BUTTON");
   await expect(backToTop).toHaveAttribute("type", "button");
-  // Hidden elements have no role, so check the name once it is rendered.
+  // Scroll first: `getByRole` excludes elements with `display: none` by default.
   await scrollDown(page);
   await expect(page.getByRole("button", { name: "Back to top" })).toBeAttached();
 });
 
-test("scrolling down conceals the control without removing it from rendering", async ({
+test("scrolling down conceals the button without removing it from layout", async ({
   page,
 }) => {
   const backToTop = await open(page);
@@ -61,7 +56,7 @@ test("scrolling down conceals the control without removing it from rendering", a
   await expect(backToTop).toHaveCSS("pointer-events", "none");
 });
 
-test("Tab and Shift+Tab reach the control while it is concealed, before the footer", async ({
+test("Tab and Shift+Tab reach the concealed button before the footer", async ({
   page,
   browserName,
 }) => {
@@ -70,7 +65,6 @@ test("Tab and Shift+Tab reach the control while it is concealed, before the foot
 
   expect(await tabUntilFocused(page, browserName, backToTop)).toBe(true);
 
-  // The footer link follows the control in the tab order.
   const footerLink = page.locator("footer a");
   await page.keyboard.press(tabKey(browserName));
   expect(await isFocused(footerLink)).toBe(true);
@@ -79,7 +73,7 @@ test("Tab and Shift+Tab reach the control while it is concealed, before the foot
   expect(await isFocused(backToTop)).toBe(true);
 });
 
-test("the control stays visible while it has focus", async ({
+test("the button stays visible while it has focus", async ({
   page,
   browserName,
 }) => {
@@ -90,7 +84,6 @@ test("the control stays visible while it has focus", async ({
   await expect(backToTop).toHaveCSS("opacity", "1");
   await expect(backToTop).toBeVisible();
 
-  // Scrolling down hides the control, unless it has focus.
   await page.keyboard.press("PageDown");
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1500);
   expect(await isFocused(backToTop)).toBe(true);
@@ -99,7 +92,7 @@ test("the control stays visible while it has focus", async ({
 });
 
 for (const key of ["Enter", "Space"]) {
-  test(`${key} activates the control: scroll to top, then Tab reaches the skip link`, async ({
+  test(`${key} activates the button: scroll to the top, then Tab reaches the skip link`, async ({
     page,
     browserName,
   }) => {
@@ -110,17 +103,15 @@ for (const key of ["Enter", "Space"]) {
     await page.keyboard.press(key);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
-    // Focus left the control, which is now hidden at the top of the page.
     expect(await isFocused(backToTop)).toBe(false);
     await expect(backToTop).toBeHidden();
 
-    // The next Tab starts at the top of the page: the skip link.
     await page.keyboard.press(tabKey(browserName));
     expect(await isFocused(page.locator("#quarto-skip-link"))).toBe(true);
   });
 }
 
-test("clicking the control scrolls to the top", async ({ page }) => {
+test("clicking the button scrolls to the top", async ({ page }) => {
   const backToTop = await open(page);
   await scrollToAndSettle(page, 1500);
   await scrollToAndSettle(page, 1000);
@@ -130,7 +121,7 @@ test("clicking the control scrolls to the top", async ({ page }) => {
   await expect(backToTop).toBeHidden();
 });
 
-test("the focused control has no axe violations", async ({
+test("the focused button has no axe violations", async ({
   page,
   browserName,
 }) => {
@@ -153,7 +144,7 @@ test("the focused control has no axe violations", async ({
   expect(violations).toEqual([]);
 });
 
-test("scrolling to the top while the control has focus hides it on blur", async ({
+test("scrolling to the top while the button has focus hides it on blur", async ({
   page,
   browserName,
 }) => {
