@@ -1,6 +1,6 @@
 import { expect, Locator, Page, test } from "@playwright/test";
-import { readFileSync } from "fs";
-import { join } from "path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { getUrl, tabKey, tabUntilFocused } from "../src/utils";
 
 // Regression tests for #15187: the Back to top button must stay reachable
