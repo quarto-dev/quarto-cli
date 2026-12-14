@@ -5,7 +5,7 @@
 
 **Goal:** Put an HTTP server and WebSocket upgrade interface (`serveHttp`, `HttpServer` with `listening`/`finished`, `upgradeWebSocket`, `WebSocketLike`) in `src/deno_ral/http.ts`, implemented on `Deno.serve`/`Deno.upgradeWebSocket` for now, and move every server in `src/` onto it, with callers awaiting the bind.
 **Phase:** 1.
-**Depends on:** PR 15 (async `findOpenPort`; the `preview-shiny.ts` port fix), PR 14b (`tests/smoke/preview/preview-reload.test.ts`), PR 08 (`writeStderrSync`), PR 02 (ratchet; `tests/asserts.ts`).
+**Depends on:** PR 15 (async `findOpenPort`; the `preview-shiny.ts` port fix), PR 14b (`tests/smoke/preview/preview-reload.test.ts`), PR 08 (`writeStderrSync`), PR 02 (ratchet; `tests/asserts.ts`), PR HL (Deno test sanitizers on by default, so "no sanitizer opt-outs" is a real check).
 **Unblocks:** PR 25, PR 29.
 **Branch:** `rt/16-ral-http`.
 **Suggested executor:** Opus.

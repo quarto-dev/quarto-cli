@@ -1,0 +1,16 @@
+---
+title: Cross-referenced callout without a type
+format:
+  html: default
+  typst: default
+filters:
+  - callout-typeless-crossref.lua
+_quarto:
+  tests:
+    html:
+      noErrors: default
+    typst:
+      noErrors: default
+---
+
+A callout built with `quarto.Callout()` and a cross-reference id needs no type.

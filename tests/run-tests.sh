@@ -69,6 +69,10 @@ export QUARTO_BIN_PATH
 export QUARTO_SHARE_PATH="`cd "$QUARTO_ROOT/src/resources/";pwd`"
 export QUARTO_DEBUG=true
 
+# fixtures run .ts project scripts; the Deno-to-Node notice would trip
+# noErrorsOrWarnings verifiers. smoke/run/run-deno-notice.test.ts re-enables it.
+export QUARTO_RUN_DENO_NOTICE=0
+
 QUARTO_DENO_OPTIONS="--config test-conf.json --v8-flags=--enable-experimental-regexp-engine,--max-old-space-size=8192,--max-heap-size=8192 --unstable-kv --unstable-ffi --no-lock --allow-all"
 
 # QUARTO_TEST_BIN selects an installed Quarto outside this checkout.

@@ -774,7 +774,12 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
 
   const setReaderModeValue = (val) => {
     if (window.location.protocol !== "file:") {
-      window.localStorage.setItem("quarto-reader-mode", val);
+      try {
+        window.localStorage.setItem("quarto-reader-mode", val);
+      } catch (e) {
+        // The browser blocks site storage: keep the choice for this page view.
+        localReaderMode = val;
+      }
     } else {
       localReaderMode = val;
     }
@@ -782,7 +787,12 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
 
   const isReaderMode = () => {
     if (window.location.protocol !== "file:") {
-      return window.localStorage.getItem("quarto-reader-mode") === "true";
+      try {
+        return window.localStorage.getItem("quarto-reader-mode") === "true";
+      } catch (e) {
+        // The browser blocks site storage: use the in-memory value.
+        return localReaderMode;
+      }
     } else {
       return localReaderMode;
     }

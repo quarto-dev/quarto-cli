@@ -11,7 +11,11 @@ const announceDismiss = () => {
     annEl.remove();
 
     const annId = annEl.getAttribute("data-announcement-id");
-    window.localStorage.setItem(`quarto-announce-${annId}`, "true");
+    try {
+      window.localStorage.setItem(`quarto-announce-${annId}`, "true");
+    } catch (e) {
+      // The browser blocks site storage: the bar stays dismissed for this page view only.
+    }
   }
 };
 
@@ -19,8 +23,13 @@ const announceRegister = () => {
   const annEl = window.document.getElementById("quarto-announcement");
   if (annEl) {
     const annId = annEl.getAttribute("data-announcement-id");
-    const isDismissed =
-      window.localStorage.getItem(`quarto-announce-${annId}`) || false;
+    let isDismissed = false;
+    try {
+      isDismissed =
+        window.localStorage.getItem(`quarto-announce-${annId}`) || false;
+    } catch (e) {
+      // The browser blocks site storage: show the announcement.
+    }
     if (isDismissed) {
       announceDismiss();
       return;

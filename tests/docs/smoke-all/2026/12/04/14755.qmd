@@ -1,0 +1,19 @@
+---
+title: "Margin citations carry no orphan listitem role"
+bibliography: 14755-refs.bib
+citation-location: margin
+citation: true
+appendix-cite-as: display
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        # Matches: margin citations and the cite-as entry exist, so the
+        # noMatch selectors below are not vacuous.
+        - ["div.column-margin .csl-entry", "div.quarto-appendix-citeas.csl-entry"]
+        # NoMatch: a relocated margin entry and the cite-as entry must not keep
+        # role="listitem", because neither sits inside a role="list".
+        - ["div.column-margin .csl-entry[role='listitem']", ".quarto-appendix-citeas[role='listitem']"]
+---
+
+Two references are cited in the margin: [@smith2020] and [@roe2018].
