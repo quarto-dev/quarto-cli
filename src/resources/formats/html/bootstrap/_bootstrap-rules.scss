@@ -87,10 +87,11 @@ ol > li:not(:has(> p)) > ol > li:has(> p) {
   border-radius: $border-radius;
 }
 
-// the skip-link target receives programmatic focus (tabindex="-1"); don't
-// draw a focus ring around the entire content area
+// Suppress the page-wide focus ring when the skip link focuses its target
+// or the Back to top button focuses the body.
 #quarto-document-content:focus,
-#quarto-content:focus {
+#quarto-content:focus,
+body:focus {
   outline: none;
   box-shadow: none;
 }
@@ -2332,6 +2333,12 @@ code.sourceCode a.code-annotation-anchor {
 
 #quarto-back-to-top {
   z-index: 1000;
+
+  // The button's own box-shadow would otherwise replace the inner tone of
+  // the ring
+  &:focus-visible {
+    @include focus-ring;
+  }
 }
 
 // override _reboot.scss

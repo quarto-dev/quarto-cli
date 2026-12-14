@@ -1010,12 +1010,21 @@ body .nav-footer {
   border-radius: $border-radius;
   box-shadow: 0 0.2rem 0.5rem $text-muted, 0 0 0.05rem $text-muted;
   color: $text-muted;
+  border: 0;
+  cursor: pointer;
   text-decoration: none;
   font-size: 0.9em;
   text-align: center;
   left: 50%;
   padding: 0.4rem 0.8rem;
   transform: translate(-50%, 0);
+}
+
+// Scrolled down: invisible and not clickable, but still focusable, so that
+// keyboard users can reach the button. It is shown while it has focus.
+#quarto-back-to-top.quarto-back-to-top-concealed:not(:focus) {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* announcement bar */
