@@ -1046,10 +1046,10 @@ git commit -m "Document the dependency workflow and the bundle gate checks"
 
 **Files:** none planned; a round may change `.github/workflows/test-bundle.yml`, `tools/check-bundle-externals.ts` or `deno.lock` under the rules of Step 4.
 
-- [ ] **Step 1 (maintainer): Push** `git push -u upstream rt/00b-lockfile-and-bundle-gate`.
-- [ ] **Step 2 (maintainer): Open the draft PR** `gh pr create --draft --base main --title "Freeze the quarto run stdlib lock and gate the release bundle on three OSes"`. The pull request starts `Bundle Test` on the three OSes; no `gh workflow run` is needed.
+- [x] **Step 1 (maintainer): Push** `git push -u upstream rt/00b-lockfile-and-bundle-gate`.
+- [x] **Step 2 (maintainer): Open the draft PR** `gh pr create --draft --base main --title "Freeze the quarto run stdlib lock and gate the release bundle on three OSes"`. The pull request starts `Bundle Test` on the three OSes; no `gh workflow run` is needed.
 
-- [ ] **Step 3: Read the results (measured)**
+- [x] **Step 3: Read the results (measured)**
 
 Run:
 ```bash
@@ -1062,7 +1062,7 @@ Expected: `Bundle Test (ubuntu-latest)`, `Bundle Test (macos-latest)` and `Bundl
 Record in the execution log the conclusion and the duration of each of the three jobs (`gh run view <id> --json jobs`): the cost of the gate is a measurement this plan does not have.
 If the three jobs are green, skip Steps 4 to 6.
 
-- [ ] **Step 4: Only if a job failed: triage and fix**
+- [x] **Step 4: Only if a job failed: triage and fix**
 
 Download the logs (`gh run view <id> --log-failed`, and the `bundle-logs-<os>` artifact with `gh run download <id>`), then apply the matching rule. Each fix is its own commit, staged by path together with this plan file; then stop for Step 5.
 
@@ -1074,9 +1074,9 @@ Download the logs (`gh run view <id> --log-failed`, and the `bundle-logs-<os>` a
 - The bash step fails on Windows before the first render (path form of `RUNNER_TEMP`, or starting `quarto.cmd` from bash): fix the step and keep it one step for the three OSes if a small change does it; otherwise split out a `pwsh` step for Windows with the same six commands and five file checks.
 - Anything else: stop and report it. A render is never dropped and a leg is never made non-blocking to get green.
 
-- [ ] **Step 5 (maintainer): Push the fix commits** `git push upstream rt/00b-lockfile-and-bundle-gate`.
+- [x] **Step 5 (maintainer): Push the fix commits** `git push upstream rt/00b-lockfile-and-bundle-gate`.
 
-- [ ] **Step 6: Read the results on the new head**
+- [x] **Step 6: Read the results on the new head**
 
 Repeat Step 3 on the new head commit.
 If a job still fails, repeat Steps 4 to 6 and log each round under the same steps; after the third failing round, stop and hand the evidence to the maintainer.
@@ -1312,4 +1312,6 @@ Review items closed here: S9 (bundle self-containment never checked; the lockfil
 
 - Round 1, head `12856f380` (run 48815855663): `Bundle Test` green on ubuntu-latest, macos-latest and windows-latest.
 - Round 2, head `41f83eec6` (run 48818784057, two attempts): ubuntu-latest and macos-latest green; windows-latest failed both times at the mermaid render with `ERROR: Timed out waiting for headless Chrome on port 9222 (The signal has been aborted)`, while Chrome reported `DevTools listening on ws://127.0.0.1:9222/...`. Nothing between the two heads touches the Windows Chrome path; the runner image moved from `windows-2025-vs2026` 20261129.326 to 20261207.335, which updates the system Chrome from 158.0.8127.89 to 158.0.8127.108. The Windows smoke buckets of the same PR pass on the same image: `test-smokes.yml` installs `chrome-headless-shell` first, while `Bundle Test` fell back to the system Chrome.
-- Step 4 rule applied ("A render fails because no browser is found (the mermaid leg)"): the workflow now runs `quarto install chrome-headless-shell --no-prompt` before "Run the bundle from an empty DENO_DIR". `detectBrowser()` (`src/core/puppeteer.ts`) prefers that install over the system Chrome. The system-Chrome failure itself is tracked outside this PR.
+- Step 4, round 2: no rule matches exactly. A browser was found, but the system Chrome never became ready. The fix is the remedy of the rule "A render fails because no browser is found (the mermaid leg)": the workflow now runs `quarto install chrome-headless-shell --no-prompt` before "Run the bundle from an empty DENO_DIR". `detectBrowser()` (`src/core/puppeteer.ts`) prefers that install over the system Chrome. The system-Chrome readiness timeout itself is tracked outside this PR.
+- Round 3, head `083d1dfeb` (run 48829127948): `Bundle Test` success on the three OSes. Job durations from `startedAt`/`completedAt`: ubuntu-latest 2m47s, macos-latest 5m01s, windows-latest 5m35s. In each `bundle-logs-<os>` artifact, `mermaid.log` shows `[CHROMIUM] Using Chrome Headless Shell installed by Quarto`.
+- Step 3 on `083d1dfeb`: every job that uses the `quarto-dev` action passed it (39 of the 40 smoke-bucket jobs, the two feature-format jobs, Performance Check `test-bundle`, the three `Test quarto-latexmk` jobs, `runtime-boundary`, and the three `Bundle Test` legs). The job logs sampled on ubuntu, windows and macOS show the "Basic dev mode sanity check" ending with `conclusion=success`. One exception: smoke bucket 12 on ubuntu-latest (run 48829127924) failed at "Install R from rproj.lock" (`rig add 4.6`, a download error from cdn.posit.co) before the `quarto-dev` step, so it is unrelated to this branch. That job needs a rerun.
