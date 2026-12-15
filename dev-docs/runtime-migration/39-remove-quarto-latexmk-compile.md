@@ -139,7 +139,7 @@ git commit -m "build: remove the deno compile build of tinitex (rewritten in Rus
 
 ### Task 2: PR description and coordination
 
-- [ ] **Step 1:** In the PR description: one paragraph pointing to the Rust `tinitex` project as the replacement for the standalone binary (link to its repository when it exists), the list of deleted paths, and, when this lands before PR 33, the list of plans in "When to land" whose lines about these files the coordinator removes.
+- [x] **Step 1:** In the PR description: one paragraph pointing to the Rust `tinitex` project as the replacement for the standalone binary (link to its repository when it exists), the list of deleted paths, and, when this lands before PR 33, the list of plans in "When to land" whose lines about these files the coordinator removes.
 
 - [ ] **Step 2 (maintainer):** push the branch to `upstream` and open the PR with the description from Step 1.
 
@@ -201,3 +201,10 @@ No changelog entry: nothing user-visible was ever shipped.
 - Not run: `quarto-bld prepare-dist --set-version 99.9.9`, as directed for this dev-build worktree; `test-bundle.yml` covers it on the PR.
 - Outstanding: Task 2 Step 1 (PR description in the handoff); Task 2 Step 2 (maintainer push and PR creation); PR workflow verification.
 - Deviations: Windows `.cmd` launchers and the PowerShell test runner were used as directed; no code or inventory deviations.
+
+### Task 2: PR description and coordination
+
+- Step 1: drafted the PR description for the handoff. It links to the public Rust replacement at https://github.com/posit-dev/tinytex-rs, lists the four deleted paths, and includes the follow-up cleanup for PRs 06, 11, 19, 22, 24, 33 and 25 because PR 33 has not landed (`bundle()` remains in `package/src/util/deno.ts`).
+- The description also records the completed local verification and leaves `test-bundle.yml` and `test-smokes.yml` as pending PR checks. `quarto-bld prepare-dist --set-version 99.9.9` was not run in this dev-build worktree; `test-bundle.yml` covers it on the PR.
+- Outstanding: Task 2 Step 2 (maintainer push and PR creation); PR workflow verification.
+- Deviations: none.
