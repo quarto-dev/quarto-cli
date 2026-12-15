@@ -23,7 +23,7 @@ Prepared 2026-12-14 on `main` d039496 (Deno v2.9.8 from `configuration`). The ch
 - Preflight: 0 blocking, 0 warnings.
 - Verified against `main`: every line number in the Context table and Files; `compile-quarto-latexmk.ts:58,107` (`Deno.build.target`) and `quarto-latexmk.ts:128` (`import.meta.main`) cited in "When to land"; `Configuration.importmap` is read only by `compile` and `install`; the `info` and `isWindows` imports of `package/src/util/deno.ts` are used only by the three deleted functions; `bundle()` is imported only by `prepare-dist.ts`; nothing in `src/command/render/latexmk/` imports the two deleted modules; `main` has no required status checks, so removing the workflow touches no branch protection.
 - Task 1 tried end to end on a discarded scratch branch: the acceptance `rg` prints nothing; `quarto-bld --help` no longer lists `compile-quarto-latexmk`; the `deno compile` grep prints nothing; the ratchet reports `src` 87 → 86 `Deno.*` calls and 8 → 7 std-import files, `package/src` 207 → 194; `deno check package/src/bld.ts` reports the same four errors with and without the change (`dependencies.ts:100`, `update-html-dependencies.ts:1372-1373`).
-- Maintainer steps: Task 2 Step 2 (push, PR).
+- Maintainer steps: Task 2 Step 2 (push), Task 2 Step 3 (open the PR).
 - Tests to run, in order: `tests/unit/latexmk/*.test.ts`, `tests/smoke/render/render-pdf.test.ts` (needs TinyTeX).
 - Not verified: the tests above (none imports a deleted module); `quarto-bld prepare-dist --set-version 99.9.9` (it deletes `package/dist/config`, so it was not run in a worktree whose dev build was needed afterwards; `test-bundle.yml` covers it on the PR).
 
@@ -141,14 +141,15 @@ git commit -m "build: remove the deno compile build of tinitex (rewritten in Rus
 
 - [x] **Step 1:** In the PR description: one paragraph pointing to the Rust `tinitex` project as the replacement for the standalone binary (link to its repository when it exists), the list of deleted paths, and, when this lands before PR 33, the list of plans in "When to land" whose lines about these files the coordinator removes.
 
-- [ ] **Step 2 (maintainer):** push the branch to `upstream` and open the PR with the description from Step 1.
+- [ ] **Step 2 (maintainer): Push** `git push upstream rt/39-remove-quarto-latexmk-compile`.
+- [ ] **Step 3 (maintainer): Open the PR** with the description from Step 1.
 
 No changelog entry: nothing user-visible was ever shipped.
 
 ## Verification
 
 - The three commands of Task 1 step 3.
-- Push: `test-bundle.yml`, `test-smokes.yml` green; the `Test quarto-latexmk` check no longer appears (it is not a required check: `main` has none).
+- PR checks: `Bundle Test` (`test-bundle.yml`) and `Parallel Smokes Tests` (`test-smokes-parallel.yml`, which calls `test-smokes.yml`) green; the `Test quarto-latexmk` check no longer appears (it is not a required check: `main` has none).
 
 ## Review checklist
 
@@ -181,7 +182,7 @@ No changelog entry: nothing user-visible was ever shipped.
   ```text
   0
   ```
-  `QUARTO_TESTS_NO_CONFIG=true run-tests.ps1 --agent unit/latexmk/babel-hyphen.test.ts unit/latexmk/fmtutil-handler.test.ts unit/latexmk/parse-error.test.ts smoke/render/render-pdf.test.ts` printed:
+  From `tests/`, with `QUARTO_TESTS_NO_CONFIG` set to `true`, `./run-tests.ps1 --agent unit/latexmk/babel-hyphen.test.ts unit/latexmk/fmtutil-handler.test.ts unit/latexmk/parse-error.test.ts smoke/render/render-pdf.test.ts` printed:
   ```text
   ok | 30 passed | 0 failed (11m42s)
   ```
@@ -199,12 +200,12 @@ No changelog entry: nothing user-visible was ever shipped.
   Only the three expected counters changed.
 - Additional acceptance check: `grep -rn "deno compile\|\"compile\"" package/src` printed no output.
 - Not run: `quarto-bld prepare-dist --set-version 99.9.9`, as directed for this dev-build worktree; `test-bundle.yml` covers it on the PR.
-- Outstanding: Task 2 Step 1 (PR description in the handoff); Task 2 Step 2 (maintainer push and PR creation); PR workflow verification.
+- Outstanding: Task 2 Step 1 (PR description in the handoff); Task 2 Steps 2-3 (maintainer push and PR creation); PR workflow verification.
 - Deviations: Windows `.cmd` launchers and the PowerShell test runner were used as directed; no code or inventory deviations.
 
 ### Task 2: PR description and coordination
 
 - Step 1: drafted the PR description for the handoff. It links to the public Rust replacement at https://github.com/posit-dev/tinytex-rs, lists the four deleted paths, and includes the follow-up cleanup for PRs 06, 11, 19, 22, 24, 33 and 25 because PR 33 has not landed (`bundle()` remains in `package/src/util/deno.ts`).
 - The description also records the completed local verification and leaves `test-bundle.yml` and `test-smokes.yml` as pending PR checks. `quarto-bld prepare-dist --set-version 99.9.9` was not run in this dev-build worktree; `test-bundle.yml` covers it on the PR.
-- Outstanding: Task 2 Step 2 (maintainer push and PR creation); PR workflow verification.
+- Outstanding: Task 2 Steps 2-3 (maintainer push and PR creation); PR workflow verification.
 - Deviations: none.
