@@ -122,14 +122,6 @@ See also, for PR 07 — Open choices: "PRs 06 and 07 Decision 1". Settled decisi
 | PR 02b Task 6 Step 4, the `TS1484` probe | `src/core/text.ts` has no import the codemod can turn into `import type` (its imports are `sprintf`, `rgb24` and `lines`, all values), so the probe cannot run on that file. Probe a file the codemod changed (read the list from `git diff --stat` after Step 3), for example `src/command/render/render.ts`, whose `FormatPandoc` import (`:30`) is used only as a type (`:557`). `git checkout -- <file>` restores the whole file to `HEAD`, and Step 3's codemod changes stay uncommitted until Step 5, so the checkout would also discard every `import type` the tool added to that file, and the `--check` run after it would report a changed file. Undo the probe by editing the one line back to `import type`, then check that `git diff --stat` matches the one taken before the probe | executor | step 0 of PR 02b |
 | PR 02b, moved lines and re-measured counts (2026-12-09) | The two enums of `src/project/types/website/listing/website-listing-shared.ts` are at lines 192 and 209 (plan: 185, 202; the audit row above: 191, 208). Informative, since the codemod recomputes it: TypeScript 6.0.2 `transpileModule` drops about 2,100 import bindings in 521 files (`src` 1,796 in 357, `tests` 249 in 136, `package/src` 55 in 28), against the plan's 2,067 in 504 | PR 02b executor | PR 02b step 0 |
 
-### PR 39
-
-| Where | Decision | Decider | Trigger |
-|---|---|---|---|
-| PR 39, ratchet baseline | The plan has no baseline step. Its deletions lower `src.denoCalls` by 1 (`quarto-latexmk.ts`) and `src.stdImportFiles` by 1 (the `flags` import of the same file), and `package/src.denoCalls` by 13 (8 in `compile-quarto-latexmk.ts`, 5 in `compile`, `install` and `updateDenoPath` of `package/src/util/deno.ts`). A fall does not fail the ratchet but leaves slack: after Task 1, run `quarto run --dev tools/check-runtime-boundary.ts --update-baseline`, check the three numbers and commit `tools/runtime-boundary-baseline.json` | executor | step 0 of PR 39 |
-
-See also, for PR 39 — Settled decisions: "PR 39, order and inventory".
-
 ### PR HL
 
 | Where | Decision | Decider | Trigger |
