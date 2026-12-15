@@ -1,0 +1,9 @@
+Running tests for 1 file(s)...
+
+FAIL: 14755.qmd
+  html [ensureHtmlElements]: 2 HTML element check(s) failed in <dir>\14755.html:
+  - Expected selector to match: div.column-margin .csl-entry
+  - Expected selector to match: div.quarto-appendix-citeas.csl-entry
+
+Results: 0 passed, 1 failed, 0 skipped
+Error: 1 test(s) failed

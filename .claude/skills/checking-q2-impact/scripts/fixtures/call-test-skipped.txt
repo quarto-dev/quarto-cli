@@ -1,0 +1,3 @@
+Running tests for 2 file(s)...
+
+Results: 1 passed, 0 failed, 1 skipped
