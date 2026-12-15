@@ -1873,6 +1873,29 @@ button.quarto-color-scheme-toggle {
   text-align: center;
   font-weight: 400;
   font-size: 0.775em;
+  // Reset native <button> styling; the title is a disclosure button.
+  display: block;
+  width: calc(100% - 0.25em);
+  background: none;
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  padding-top: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+// .quarto-sidebar-toggle clips overflow, so draw the focus ring inside the button.
+.quarto-sidebar-toggle-title:focus-visible {
+  outline-offset: calc(-1 * #{$focus-ring-extent});
+}
+
+// The sidebar's menu panel is a nav, which the website's
+// `nav.sidebar.sidebar-navigation` rule would give the sidebar background;
+// keep the panel background the copy had.
+#quarto-content .quarto-sidebar-toggle-contents {
+  background-color: $body-bg;
 }
 
 #quarto-content {

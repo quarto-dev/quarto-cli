@@ -422,20 +422,64 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       }
     };
 
+    // Closes search results that belong to a search box inside `panel`; they
+    // render in a top-level container, outside the menu.
+    const closeSearchIn = (panel) => {
+      if (panel.querySelector(".aa-Form") && window.quartoCloseSearch) {
+        window.quartoCloseSearch();
+      }
+    };
+
+    // Focuses the first candidate that can take focus now: `focus()` is a
+    // no-op on hidden or disabled elements. Below the breakpoints `el` is
+    // hidden, so fall back to the hamburger button (websites), then to the
+    // skip link's target, the main content, which has tabindex="-1".
+    const kFocusableSelector =
+      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const restoreFocus = (node) => {
+      const skipLink = window.document.getElementById("quarto-skip-link");
+      const candidates = [
+        node,
+        ...el.querySelectorAll(kFocusableSelector),
+        window.document.querySelector(".quarto-btn-toggle"),
+        skipLink
+          ? window.document.getElementById(skipLink.hash.slice(1))
+          : null,
+      ];
+      for (const candidate of candidates) {
+        if (!candidate) {
+          continue;
+        }
+        candidate.focus({ preventScroll: true });
+        if (window.document.activeElement === candidate) {
+          return;
+        }
+      }
+    };
+
     const setMenuOpen = (open) => {
       if (!menu || menu.open === open) {
         return;
       }
+      const focusInPanel = menu.panel.contains(window.document.activeElement);
       menu.open = open;
+      menu.title.setAttribute("aria-expanded", String(open));
       menu.container.classList.toggle("expanded", open);
       menu.panel.inert = !open;
       menu.panel.style.height = open ? null : "0px";
+      if (!open) {
+        if (focusInPanel) {
+          menu.title.focus({ preventScroll: true });
+        }
+        closeSearchIn(menu.panel);
+      }
     };
 
     const convertToMenu = () => {
       if (menu) {
         return;
       }
+      const hadFocus = el.contains(window.document.activeElement);
 
       const container = window.document.createElement("div");
       container.id = placeholderDescriptor.id;
@@ -458,15 +502,29 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       elRect = undefined;
       position(); // measures `el` before its children move
 
-      const title = window.document.createElement("div");
+      const title = window.document.createElement("button");
+      title.type = "button";
       title.classList.add("zindex-over-content", "quarto-sidebar-toggle-title");
+      title.setAttribute("aria-expanded", "false");
+      title.setAttribute(
+        "aria-controls",
+        `${placeholderDescriptor.id}-contents`
+      );
       const titleEl = window.document.body.querySelector(
         placeholderDescriptor.titleSelector
       );
-      if (titleEl) {
+      // No title (an untitled page, or a margin holding only other or code
+      // links): show `el`'s name, or its first heading, so the toggle is
+      // visible and named.
+      const titleText =
+        (titleEl && (titleEl.textContent || titleEl.innerText)) ||
+        el.getAttribute("aria-label") ||
+        el.querySelector("h2, h3")?.textContent.trim();
+      if (titleText) {
         const icon = window.document.createElement("i");
         icon.classList.add("quarto-sidebar-toggle-icon", "bi", "bi-caret-down-fill");
-        title.append(titleEl.textContent || titleEl.innerText, icon);
+        icon.setAttribute("aria-hidden", "true");
+        title.append(titleText, icon);
       }
 
       // The website sidebar is a named nav: the panel takes over its name
@@ -484,6 +542,7 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       }
       panel.inert = true;
       panel.style.height = "0px";
+      panel.addEventListener("quarto-search-reveal", () => setMenuOpen(true));
 
       // A #toc-title directly in `el` stays there, so its id stays unique.
       const moved = [...el.children].filter((child) => child.id !== "toc-title");
@@ -539,11 +598,20 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
         onHrChanged,
       };
       sizeSpacer();
+      if (hadFocus) {
+        title.focus({ preventScroll: true });
+      }
     };
 
     const convertToSidebar = () => {
       if (!menu) {
         return;
+      }
+      const focused = window.document.activeElement;
+      const focusInPanel = menu.panel.contains(focused);
+      const focusOnTitle = focused === menu.title;
+      if (menu.open) {
+        closeSearchIn(menu.panel);
       }
       window.document.removeEventListener("scroll", menu.onScroll);
       window.removeEventListener("resize", menu.onResize);
@@ -555,6 +623,11 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       el.append(...menu.moved);
       menu.container.remove();
       menu = undefined;
+      if (focusInPanel) {
+        restoreFocus(focused);
+      } else if (focusOnTitle) {
+        restoreFocus(undefined);
+      }
     };
 
     return (hiddenRegions) => {
