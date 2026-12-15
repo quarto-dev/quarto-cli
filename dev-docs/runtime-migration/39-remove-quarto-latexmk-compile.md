@@ -96,12 +96,12 @@ Removed: the `quarto-bld compile-quarto-latexmk` command; `compile`, `install`, 
 
 **Files:** as listed.
 
-- [ ] **Step 1: Confirm the inventory is complete**
+- [x] **Step 1: Confirm the inventory is complete**
 
 Run: `rg -n -i --hidden "tinitex|quarto-latexmk|compile-quarto-latexmk|compileQuartoLatexmk|kExeName|kExeVersion|kExeDescription" --glob '!.git/**' --glob '!.git' --glob '!news/**' --glob '!dev-docs/runtime-migration/**' .` Expected: only the paths in the Context table.
 Any other hit is added to this PR (and to its description).
 
-- [ ] **Step 2: Delete and edit**
+- [x] **Step 2: Delete and edit**
 
 ```bash
 git rm package/src/common/compile-quarto-latexmk.ts src/command/render/latexmk/quarto-latexmk.ts src/command/render/latexmk/quarto-latexmk-metadata.ts .github/workflows/test-quarto-latexmk.yml
@@ -115,7 +115,7 @@ git rm package/src/common/compile-quarto-latexmk.ts src/command/render/latexmk/q
   `.github/workflows/test-smokes-parallel.yml`: delete line 34 (same text).
 - `dev-docs/checklist-make-a-new-quarto-release.md:25`: delete `, Test quarto-latexmk` from the list of checks, so the line ends `Performance Check;`.
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run:
 ```bash
@@ -125,12 +125,12 @@ cd ../../tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent $(find unit
 ```
 Expected: no output; `0`; all tests pass (the PDF smoke test needs TinyTeX, as today).
 
-- [ ] **Step 4: Ratchet baseline**
+- [x] **Step 4: Ratchet baseline**
 
 Run: `package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts --update-baseline`
 Expected: `src` 87 → 86 `Deno.*` calls (`Deno.args` in `quarto-latexmk.ts`) and 8 → 7 std-import files (its `flags` import); `package/src` 207 → 194 (8 in `compile-quarto-latexmk.ts`, 5 in `compile`, `install` and `updateDenoPath`); every other count unchanged. If `main` has moved, check the three deltas, not the absolute numbers.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add package/src/bld.ts package/src/util/deno.ts package/src/common/config.ts .github/workflows/test-ff-matrix.yml .github/workflows/test-smokes-parallel.yml dev-docs/checklist-make-a-new-quarto-release.md tools/runtime-boundary-baseline.json
@@ -165,3 +165,39 @@ No changelog entry: nothing user-visible was ever shipped.
 ## Decisions needed
 
 1. Not changed because decision 9 withdrew it: the review's findings on the previous draft (option D's `src/quarto.ts:129` passthrough for `latexmk`, and the `isMainModule` guard firing inside the bundle) concern a subcommand this PR no longer adds.
+
+## Execution log
+
+### Task 1: Delete the standalone build
+
+- Step 1: the inventory `rg` printed only paths listed in the Context table; no additional hits were found.
+- Step 2: deleted the four standalone build files. Before editing `config.ts`, `rg -n "\.importmap\b" package/src` printed only:
+  ```text
+  package/src/util/deno.ts:63:    "--importmap=" + configuration.importmap,
+  package/src/util/deno.ts:93:    "--importmap=" + configuration.importmap,
+  ```
+  Both uses were in the deleted `compile` and `install` functions. Retained `package/src/util/deno.ts` because `bundle()` remains.
+- Step 3: the acceptance `rg` printed no output. `cd package/src && ./quarto-bld.cmd --help | grep -c compile-quarto-latexmk` printed:
+  ```text
+  0
+  ```
+  `QUARTO_TESTS_NO_CONFIG=true run-tests.ps1 --agent unit/latexmk/babel-hyphen.test.ts unit/latexmk/fmtutil-handler.test.ts unit/latexmk/parse-error.test.ts smoke/render/render-pdf.test.ts` printed:
+  ```text
+  ok | 30 passed | 0 failed (11m42s)
+  ```
+- Step 4: `package/dist/bin/quarto.cmd run --dev tools/check-runtime-boundary.ts --update-baseline` printed:
+  ```text
+  Runtime boundary check (baseline: tools/runtime-boundary-baseline.json)
+  scope         Deno.* calls            std-import files
+  src           86 (baseline 87)        7 (baseline 8)
+  src-js        7 (baseline 7)          0 (baseline 0)
+  resources     12 (baseline 12)        1 (baseline 1)
+  package/src   194 (baseline 207)      0 (baseline 0)
+  tests         776 (baseline 776)      173 (baseline 173)
+  Baseline written to tools/runtime-boundary-baseline.json
+  ```
+  Only the three expected counters changed.
+- Additional acceptance check: `grep -rn "deno compile\|\"compile\"" package/src` printed no output.
+- Not run: `quarto-bld prepare-dist --set-version 99.9.9`, as directed for this dev-build worktree; `test-bundle.yml` covers it on the PR.
+- Outstanding: Task 2 Step 1 (PR description in the handoff); Task 2 Step 2 (maintainer push and PR creation); PR workflow verification.
+- Deviations: Windows `.cmd` launchers and the PowerShell test runner were used as directed; no code or inventory deviations.
