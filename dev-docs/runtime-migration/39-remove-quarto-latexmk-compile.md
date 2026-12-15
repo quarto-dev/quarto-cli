@@ -153,9 +153,9 @@ No changelog entry: nothing user-visible was ever shipped.
 
 ## Review checklist
 
-- [ ] Only the inventory's files changed; the eight latexmk modules used by `render --to pdf` are untouched.
-- [ ] No reference to `tinitex`, `quarto-latexmk` or `compile-quarto-latexmk` outside history.
-- [ ] `package/src/util/deno.ts` keeps `bundle()` only if PR 33 has not landed.
+- [x] Only the inventory's files changed; the eight latexmk modules used by `render --to pdf` are untouched.
+- [x] No reference to `tinitex`, `quarto-latexmk` or `compile-quarto-latexmk` outside history.
+- [x] `package/src/util/deno.ts` keeps `bundle()` only if PR 33 has not landed.
 
 ## Risks and rollback
 
