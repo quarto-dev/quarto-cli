@@ -14,7 +14,7 @@ A PR receives the most severe applicable verdict:
 | `unclear` | Scripts and the budgeted agent step could not resolve at least one relevant area, including when a missing q2 prerequisite blocks the comparison. | Keep the PR in the recheck queue; inspect the recorded reasons. Draft and dedupe a prerequisite issue when one is named. |
 | `pending-revendor` | The unresolved change is confined to vendored Quarto 1 content whose q2 asset pin predates the merge, with no more severe native or Rust finding. | Wait for q2's vendored update process; do not file a gap issue for this alone. |
 | `handled` | The agent confirmed equivalent behavior for the unresolved area, or the controller settled a contained vendored pin under the registry-note rule below. Passing text-only test output is not sufficient in the current fallback. | No q2 issue. |
-| `not-applicable` | The change has no user-facing q2 impact or affects only an area with no q2 counterpart, such as PDF/LaTeX/beamer-only code. | No q2 issue. |
+| `not-applicable` | The change has no user-facing q2 impact or affects only an area with no q2 counterpart, such as quarto-cli's CI configuration. | No q2 issue. |
 
 `needs-check` is an internal area state, not a PR label. If it remains after testing and the agent step, the combined PR verdict is `unclear`. Resolving one area does not hide a more severe area elsewhere in the row.
 
@@ -29,7 +29,7 @@ The agent names the behavior introduced or fixed by the PR and shows how each fa
 Format routing still determines which counterpart to inspect:
 
 - `native` covers `html`, `revealjs`, and `dashboard`.
-- `hybrid` covers every other format.
+- `hybrid` covers other supported render formats, including PDF, LaTeX and Beamer.
 - `all` covers every format.
 
 ### Distinguish render failures from assertions
@@ -79,6 +79,8 @@ Notes apply per asset. A note that mixes copied and patched files does not quali
 
 For `gap` rows and prerequisite `unclear` rows, dedupe searches q2 issues, including closed issues, for the exact marker, source PR references, and linked issue numbers. It also searches q2 strands. Any candidate makes the default action `link-existing`; the verdict remains `gap` or `unclear`, respectively.
 
-A candidate is not proof that it covers the same behavior. Show its title and state to the user. Use `--file-anyway N` only after the user rejects every candidate for that PR, then obtain approval for the new dry run. An exact marker match is this skill's own issue and is always reused, even with `--file-anyway`.
+A candidate is not proof that it covers the same behavior. Show its title and state to the user. Use `--file-anyway N` only after the user rejects every candidate for that PR, then obtain approval for the new dry run. The skill always reuses an issue with the exact PR marker and matching title prefix (port or prerequisite), even with `--file-anyway`.
+
+The automated search can miss work that never mentions the source PR or linked issue numbers. Before proposing a new issue, search open and closed q2 issues and strands for the behavior or prerequisite itself. Check any tracker IDs in q2 diagnostics or agent evidence. Show additional matches to the user; if one covers the behavior, stop before applying a plan that would file a duplicate.
 
 Without a q2 checkout, strand search reads q2's committed `.braid/snapshot.jsonl` at the report's nightly build ref. That snapshot can be weeks stale, so absence of a hit is weaker evidence than absence from a fresh search. Check `strand_source` in the report and disclose snapshot use when presenting a new issue draft. A supplied q2 checkout enables the fresh search path instead.

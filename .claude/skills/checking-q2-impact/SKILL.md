@@ -5,7 +5,9 @@ description: Use when checking q2 impact for a quarto-cli PR or branch, reviewin
 
 # Check q2 impact
 
-Check merged quarto-cli PRs against the q2 nightly, preserve evidence in a JSON report, and dry-run every GitHub write for user approval. For a branch, find its merged PR; the pipeline does not check open or closed-unmerged changes. Smoke-test results are evidence for the agent step, never a verdict: only the agent step decides `gap` or `handled`.
+Check whether a merged quarto-cli PR requires work in q2. The scripts collect evidence against a pinned q2 build and save it in a JSON report. The agent investigates unresolved behavior. Smoke-test results alone never establish a gap or confirm parity.
+
+For a branch, first identify its merged PR. Open and unmerged PRs are out of scope. GitHub writes require an approved dry run.
 
 ## Run the scripts
 
@@ -25,7 +27,9 @@ To check several named PRs, give each its own report path: `select` takes one PR
      python3 .claude/skills/checking-q2-impact/scripts/main.py test --report <report.json>
    ```
 
-   `test` downloads and caches the nightly when needed. It runs only `.qmd` smoke documents; list any changed smoke-all `.md` or `.ipynb` documents for the agent instead. Keep the printed q2 binary path and follow the printed agent queue. Read the report's areas, reasons, and test results. For unresolved areas, follow [references/agent-step.md](references/agent-step.md); use [references/q2-map.md](references/q2-map.md) to locate the counterpart.
+   For PRs with unresolved areas, `test` gets the changed smoke-all `.qmd` documents and their fixtures from the merge commit. It uses local Git objects when available and falls back to GitHub. List any changed smoke-all `.md` or `.ipynb` documents for the agent instead.
+
+   Keep the printed q2 binary path and follow the printed agent queue. Read the report's areas, reasons, and test results. For unresolved areas, follow [references/agent-step.md](references/agent-step.md); use [references/q2-map.md](references/q2-map.md) to locate the counterpart.
 
 2. Build the dry run:
 
@@ -35,7 +39,7 @@ To check several named PRs, give each its own report path: `select` takes one PR
 
    This combines the verdict, searches for existing q2 work, prints every planned write, and writes any q2 issue draft under `drafts/` beside the report. Read [references/verdicts.md](references/verdicts.md) before interpreting the result.
 
-3. Show the user each verdict, its reasons and evidence, every dedupe candidate, and every issue draft. A candidate is a possible match, not automatic proof of coverage. If the user rejects every candidate for PR N, repeat the dry run with `--file-anyway N`; an exact issue created by this skill is always reused.
+3. Show the user each verdict, its reasons and evidence, every dedupe candidate, and every issue draft. A candidate is a possible match, not proof of coverage. If the user rejects every candidate for PR N, repeat the dry run with `--file-anyway N`. The skill always reuses its own issue for the same PR and issue kind (port or prerequisite).
 
 4. Only after the user approves that dry run, apply it:
 

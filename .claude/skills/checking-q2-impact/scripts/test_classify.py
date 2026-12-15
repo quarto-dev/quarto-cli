@@ -145,6 +145,45 @@ upstream = { paths = "x" }
         self.assertEqual(native.status, "needs-check")
         self.assertEqual(native.paths, [path])
 
+    def test_pdf_template_fix_15154_waits_for_revendor(self) -> None:
+        areas = self.classify(
+            ["news/changelog-1.11.md", "src/resources/formats/pdf/pandoc/template.tex"]
+        )
+        self.assertEqual(
+            [a.status for a in areas], ["not-applicable", "pending-revendor"]
+        )
+        self.assertEqual(areas[1].asset, "pandoc-filters")
+        self.assertEqual(areas[1].formats, "hybrid")
+
+    def test_tex_filters_and_beamer_use_the_hybrid_pin(self) -> None:
+        paths = [
+            "src/resources/formats/beamer/pandoc/template.tex",
+            "src/resources/filters/layout/latex.lua",
+            "src/resources/filters/quarto-post/pdf-images.lua",
+        ]
+        areas = self.classify(paths)
+        self.assertEqual(sorted(p for a in areas for p in a.paths), sorted(paths))
+        self.assertEqual(
+            {(a.asset, a.formats, a.status) for a in areas},
+            {("pandoc-filters", "hybrid", "pending-revendor")},
+        )
+
+    def test_latexmk_requires_a_rust_check(self) -> None:
+        (area,) = self.classify(["src/command/render/latexmk/pdf.ts"])
+        self.assertEqual(
+            (area.q2, area.formats, area.status), ("rust", "hybrid", "needs-check")
+        )
+
+    def test_tex_reference_copies_are_not_vendored(self) -> None:
+        paths = [
+            "src/resources/formats/pdf/pandoc/latex.template",
+            "src/resources/formats/pdf/pandoc/latex.common",
+            "src/resources/formats/beamer/pandoc/beamer.template",
+            "src/resources/formats/beamer/pandoc/latex.common",
+        ]
+        areas = self.classify(paths)
+        self.assertEqual({a.status for a in areas}, {"not-applicable"})
+
     def test_hybrid_paths_have_no_native_area(self) -> None:
         paths = [
             "src/resources/filters/layout/typst.lua",

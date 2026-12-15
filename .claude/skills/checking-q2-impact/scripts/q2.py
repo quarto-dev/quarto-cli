@@ -196,6 +196,8 @@ def _fetch_directory(repo: str, sha: str, directory: str, into: str) -> None:
         destination.write_bytes(content)
 
 
+# Resolve from .claude/skills/checking-q2-impact/scripts, not the caller's cwd.
+_CHECKOUT = Path(__file__).resolve().parents[4]
 _SMOKE_ROOT = PurePosixPath("tests/docs/smoke-all")
 _PROJECT_FILES = {"_quarto.yml", "_quarto.yaml"}
 
@@ -212,9 +214,49 @@ def project_root(doc_path: str, has_project: Callable[[str], bool]) -> str:
     return str(directory)
 
 
-def fetch_doc_dir(repo: str, sha: str, doc_path: str, into: str) -> None:
-    """Fetch the doc's folder, or its enclosing project so the doc renders with
-    the parent _quarto.yml and resources it relies on."""
+def archive_doc_dirs(
+    sha: str, docs: list[str], into: str, *, checkout: Path = _CHECKOUT
+) -> bool:
+    """Extract all fixture roots from the merge commit, or return False to use GitHub."""
+    if len(sha) != 40 or any(c not in "0123456789abcdefABCDEF" for c in sha):
+        raise ValueError("expected a full merge commit SHA")
+
+    # Discover projects at the same revision as the docs, not in the working tree.
+    git = ["git", "--literal-pathspecs", "-c", "core.autocrlf=false"]
+    try:
+        listing = subprocess.run(
+            [*git, "ls-tree", "-r", "-z", "--name-only", sha, "--", str(_SMOKE_ROOT)],
+            cwd=checkout, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
+        )
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return False
+    files = set(listing.stdout.decode("utf-8", "surrogateescape").split("\0"))
+
+    def has_project(directory: str) -> bool:
+        return any(f"{directory}/{name}" in files for name in _PROJECT_FILES)
+
+    roots = {project_root(doc, has_project) for doc in docs if doc in files}
+    if not roots:
+        return True
+    with tempfile.TemporaryFile() as stream:
+        result = subprocess.run(
+            [*git, "archive", "--format=tar", sha, "--", *sorted(roots)],
+            cwd=checkout, stdout=stream, stderr=subprocess.PIPE,
+        )
+        if result.returncode != 0:
+            return False
+        stream.seek(0)
+        with tarfile.open(fileobj=stream, mode="r:") as archive:
+            for member in archive:
+                if member.isfile():
+                    archive.extract(member, into, filter="data")
+    return True
+
+
+def fetch_doc_dir(
+    repo: str, sha: str, doc_path: str, into: str, fetched: set[str]
+) -> None:
+    """GitHub fallback for a merge commit not available locally."""
 
     def has_project(directory: str) -> bool:
         return any(
@@ -222,4 +264,7 @@ def fetch_doc_dir(repo: str, sha: str, doc_path: str, into: str) -> None:
             for item in _list_directory(repo, sha, directory)
         )
 
-    _fetch_directory(repo, sha, project_root(doc_path, has_project), into)
+    root = project_root(doc_path, has_project)
+    if root not in fetched:
+        _fetch_directory(repo, sha, root, into)
+        fetched.add(root)

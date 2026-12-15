@@ -9,7 +9,13 @@ from pathlib import Path
 from typing import Any, Literal
 
 from parse_call_test import parse_call_test
-from q2 import DocUnavailable, ensure_nightly, fetch_doc_dir, run_call_test
+from q2 import (
+    DocUnavailable,
+    archive_doc_dirs,
+    ensure_nightly,
+    fetch_doc_dir,
+    run_call_test,
+)
 from report import DocResult, Report, Row, TestFailure, read_report, write_report
 
 _POSITIVE_MARKERS = (
@@ -131,20 +137,31 @@ def cli(args: Any) -> int:
 
         with tempfile.TemporaryDirectory(prefix=f"q2-impact-pr-{row.number}-") as temp:
             repo, sha = doc_source(row)
+            local = archive_doc_dirs(sha, row.smoke_docs, temp)
+            fetched: set[str] = set()
             for directory, docs in groups.items():
-                try:
-                    fetch_doc_dir(repo, sha, docs[0], temp)
-                except DocUnavailable:
-                    row.tests.extend(DocResult(doc, "unavailable", []) for doc in docs)
-                    continue
+                if not local:
+                    try:
+                        fetch_doc_dir(repo, sha, docs[0], temp, fetched)
+                    except DocUnavailable:
+                        row.tests.extend(DocResult(doc, "unavailable", []) for doc in docs)
+                        continue
 
+                available = []
+                for doc in docs:
+                    if (Path(temp) / doc).is_file():
+                        available.append(doc)
+                    else:
+                        row.tests.append(DocResult(doc, "unavailable", []))
+                if not available:
+                    continue
                 local_dir = Path(temp) / Path(*directory.split("/"))
                 output = run_call_test(
                     q2_bin,
                     str(local_dir),
-                    [posixpath.basename(doc) for doc in docs],
+                    [posixpath.basename(doc) for doc in available],
                 )
-                row.tests.extend(parse_call_test(output, docs))
+                row.tests.extend(parse_call_test(output, available))
         finish_tested_row(row)
 
     write_report(args.report, report)

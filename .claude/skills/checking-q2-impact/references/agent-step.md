@@ -30,42 +30,48 @@ Diff summary: [concise summary of the behavior changed and the files involved]
 Linked issue: [issue number, URL, and relevant reported behavior, or "none"]
 Report areas and reasons: [each needs-check area, formats, paths, and reason]
 q2 area to inspect: [vendored asset/path or Rust crate/symbols from q2-map]
-Relevant output formats: [formats to compare]
+Comparison: [output formats or command/project operations to compare]
 Quarto 1 command or binary: [command]
 Quarto 1 version and build commit: [version and commit]
 PR merge commit contained in that Quarto 1 build: [merge commit and check]
 Cached q2 nightly binary: [path printed by the test step]
 Fresh scratch directory: [new empty directory for this investigation]
 
-Build a minimal repro.qmd from the PR diff and linked issue. Write the repro
-yourself; isolate the changed behavior rather than copying an entire smoke-all
-fixture. Verify that the Quarto 1 build contains the PR merge commit, then
-render with that build and with the cached q2 nightly from the fresh scratch
-directory. Run each relevant format and preserve the emitted document
-or intermediate needed for comparison (for example, Typst source when that is
-the behavior under test).
+Build the smallest repro that exercises the behavior changed by the PR. Use
+its diff and linked issue to identify what to compare. Verify that the Quarto 1
+build contains the merge commit. Run both that build and the pinned q2 build
+in the scratch directory, starting each from the same inputs. Preserve both
+sets of outputs separately.
 
-Compare the relevant output, not just exit codes. Use source reading to explain
-reachability or locate a counterpart, not as a substitute for the behavioral
-comparison. Inspect the vendored pin when the area is vendored.
+- For rendering changes, write a minimal repro.qmd rather than copying a whole
+  smoke-all fixture. Render each relevant format and keep the document or
+  intermediate that shows the behavior, such as the generated Typst source.
+- For other changes, run the equivalent command or project operation. Compare
+  the relevant messages, files and changes to project state.
 
-For each difference, check whether Quarto 1 already behaved that way before
-the PR, at the PR's base: the merge commit's first parent for a merge or squash
-merge. A rebase merge puts each PR commit on `main`, so the merge commit's first
-parent may already hold part of the PR. List `git log --first-parent --oneline`
-from the merge commit down, match it in order against the PR's commits, and use
-the parent of the oldest matched commit; when titles do not line up, compare the
-patches or record the baseline as unresolved. Read the changed source at that base, or render with a build of it. An
-older build is a valid baseline only after checking that no commit between it
-and the base changes the behavior. A difference that predates the PR is a side
-finding or a missing prerequisite, not evidence for this PR's gap.
+Compare behavior, not just exit codes. Read source to explain reachability or
+locate a counterpart, not as a substitute for the comparison. Check the asset
+pin for vendored areas.
+
+For each difference, establish how Quarto 1 behaved just before the PR:
+
+- Merge commit or squash merge: use the merge commit's first parent.
+- Rebase merge: start git log --first-parent --oneline at the recorded merge
+  SHA, including that commit. Match the PR commits from newest to oldest.
+  Use the parent of the oldest matched commit. Compare patches if titles differ.
+- If you cannot verify the base, report the baseline as unresolved.
+
+Read the changed source at that base or run the repro with a build of it. Use
+an older build only after checking that no intervening commit changed the
+behavior. A difference that predates the PR is a side finding or a missing
+prerequisite, not evidence for this PR's gap.
 
 Return separately:
 1. RAN: every command, working directory, exit status, and observed output,
    including the Quarto 1 version, build commit, and merge-commit containment.
 2. READ: every cited q2 file:line and what it establishes.
-3. COMPARISON: the smallest output difference or equivalence that settles the
-   relevant behavior for each format.
+3. COMPARISON: the smallest difference or equivalence that settles the
+   relevant behavior for each format or operation.
 4. PROPOSED AREA STATUS: gap, handled, or unclear for each assigned area, with
    concise evidence suitable for set-verdict.
 5. SIDE FINDINGS: any q2-only problem that is independent of the source PR.
@@ -97,7 +103,7 @@ python3 .claude/skills/checking-q2-impact/scripts/main.py set-verdict \
   --evidence "<command and output or q2 file:line>"
 ```
 
-Evidence for a `gap` or a prerequisite goes into a public q2 issue: write paths relative to the repo or the repro folder. Identify the Quarto 1 build by a public reference: the release version, or the upstream `main` commit it was built from. A local development build reports `99.9.9` and may sit on an unpushed commit; cite the upstream commit it is based on instead, after checking that the local commits do not change the rendered source. `record` replaces any remaining home or temp folder with `[home]` or `[tmp]`, but it cannot recognize other machine-specific details. The first evidence line becomes the area's `agent:` reason.
+Evidence for a `gap` or a prerequisite goes into a public q2 issue: write paths relative to the repo or the repro folder. Identify the Quarto 1 build by a public reference: the release version, or the upstream `main` commit it was built from. A local development build reports `99.9.9` and may sit on an unpushed commit; cite the upstream commit it is based on instead, after checking that the local commits do not affect the behavior under test. `record` replaces any remaining home or temp folder with `[home]` or `[tmp]`, but it cannot recognize other machine-specific details. The first evidence line becomes the area's `agent:` reason.
 
 Pass the report's area id to `--area`. A bare area name works only when it matches one `needs-check` area; an ambiguous name is rejected before any area changes, and the error lists the matching ids and paths. `--area` may be omitted only when exactly one area is `needs-check`; naming ids explicitly is safer. A repro for one change must not settle a different untested area. `set-verdict` changes only unresolved areas, so a `handled` native result cannot conceal a `pending-revendor` hybrid result. `record` still applies severity across the whole row.
 
