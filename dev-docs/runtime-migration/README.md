@@ -228,11 +228,11 @@ record their progress in the plan file and commit it with the task.
 
 ## The sequence
 
-Startable now (2026-12-14; every dependency merged): 03, 04, 05, 06, 07a, 02b, 39, HL, 17, 18, 19, 20b.
+Startable now (2026-12-15; every dependency merged): 03, 04, 05, 06, 07a, 02b, HL, 17, 18, 19, 20b.
 
-- 03–06 and 07a are on the critical path (Phase 0 exit with 07b, then 20, 25 and 26). Each edits `src/import_map.json` and `deno.lock`, so when one merges the others regenerate the lock on rebase (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`, `OPEN-DECISIONS.md` row "PRs 03, 04, 06, 07, 20 and 20b, every `update-lock.sh` step").
+- 03–06 and 07a are on the critical path (Phase 0 exit with 07b, which gates 25 and 26; 20 follows 05). Each edits `src/import_map.json` and `deno.lock`, so when one merges the others regenerate the lock on rebase (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`, `OPEN-DECISIONS.md` row "PRs 03, 04, 06, 07, 20 and 20b, every `update-lock.sh` step").
 - 20b can start now, but merge it after HL and 19. The plans overlap in `src/deno_ral/fs.ts`, `src/core/log.ts` and the `resources` count.
-- 17, 18, 19 and 39 have disjoint code files and can run in parallel worktrees; each regenerates the ratchet baseline on rebase (rule 8).
+- 17, 18 and 19 have disjoint code files and can run in parallel worktrees; each regenerates the ratchet baseline on rebase (rule 8).
 
 The post-merge closeout rebuilds this list from the tables (step 3 of "After a PR merges"); the tables govern if the two disagree.
 
@@ -264,7 +264,7 @@ Every PR that changes a count lands after 02c; preparing it earlier is fine.
 |---|---|---|---|---|---|---|
 | 02b | [02b-node-compatible-ts-syntax.md](02b-node-compatible-ts-syntax.md) | `verbatimModuleSyntax`; `import type` codemod (2,067 specifiers in 504 files); enums, parameter properties and `<T>` casts rewritten; `check-ts-syntax.mjs` in CI | 02 | hard | L | planned |
 | 08 | [08-ral-process.md](08-ral-process.md) | `deno_ral/process.ts`: spawn/exec interface with `detached`, `killProcess` (group on POSIX, `taskkill /T` tree on Windows), flushing `exit`, `execProcess` on it, 16 direct `Deno.Command` sites, exit/cwd/args/execPath/signals/stdio; the split-UTF-8 decoding fix it waited for is on `main` (#15346); merged as #15435 | 02, 10–13, 14 | hard | L | merged |
-| 39 | [39-remove-quarto-latexmk-compile.md](39-remove-quarto-latexmk-compile.md) | Remove the `tinitex` `deno compile` build and the standalone entry (Rust rewrite replaces it); before PR 25, whose zero needs the files gone | 02 | standard | S | planned |
+| 39 | [39-remove-quarto-latexmk-compile.md](39-remove-quarto-latexmk-compile.md) | Remove the `tinitex` `deno compile` build and the standalone entry (Rust rewrite replaces it); before PR 25, whose zero needs the files gone; merged as #15518 | 02 | standard | S | merged |
 | 09 | [09-ral-fs-and-temp-layer.md](09-ral-fs-and-temp-layer.md) | `deno_ral/fs.ts`, `temp.ts`, `errors.ts` API (`canonicalPathSync`, retyped `FileInfo`), unit tests, and the idempotent ts-morph codemod with `--reverse` (#15223) | 02 | hard | M | merged |
 | 22 | [22-std-import-seams.md](22-std-import-seams.md) | `colors.ts`, `flags.ts`, base64 seams; table of std modules with internal `Deno.*` and their owner (PR 20b); merged as #15448 | 08 | standard | L | merged |
 | 10 | [10-codemod-fs-core.md](10-codemod-fs-core.md) | Run the fs/temp codemod on `src/core`, `src/quarto-core`, `src/config` (57 files), and add fs/temp/error replacement hints to the ratchet (#15418) | 09 | standard | L | merged |
@@ -373,6 +373,7 @@ Baseline on `main` after #15435 (`b234c0c17`, 2026-12-01): `src` 85 / 49 (134 fe
 Baseline on `main` after #15448 (`b48cdac30`, 2026-12-02): `src` 85 / 8 (41 fewer std-import files), `package/src` 207 / 0 (3 fewer); the other scopes are unchanged.
 Baseline on `main` after #15490 (`61b9d4e18`, 2026-12-10): `src` 87 / 8 (two more), `tests` 776 / 176 (one more): the boundary check counts the prose `Deno.` in PR 00c's notice strings and its unit test (`OPEN-DECISIONS.md`, PR 25 row); the other scopes are unchanged.
 Baseline on `main` after #15509 (`adcd28293`, 2026-12-14): `tests` 776 / 173 (3 fewer std-import files: the four `tests/smoke/inspect` tests import `assertObjectMatch` from `tests/asserts.ts`, and one of them still imports `testing/asserts`); the other scopes are unchanged.
+Baseline on `main` after #15518 (`21a5afc7b`, 2026-12-15): `src` 86 / 7 (one fewer `Deno.args` in the deleted `quarto-latexmk.ts`, one fewer std-import file), `package/src` 194 / 0 (13 fewer, the deleted `compile-quarto-latexmk.ts` and the `deno compile` helpers); the other scopes are unchanged.
 
 The std column counts files with a direct std import that the std boundary rule does not allow-list (PR 02); 13 `src` files and 1 `package/src` file import allow-listed seams only and are not counted.
 Zero in `src`, `src-js` and `package/src`, and an explicit allow-list for `resources`, is the exit criterion of Phase 1 (PR 25).

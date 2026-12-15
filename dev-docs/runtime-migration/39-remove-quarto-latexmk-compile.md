@@ -141,8 +141,8 @@ git commit -m "build: remove the deno compile build of tinitex (rewritten in Rus
 
 - [x] **Step 1:** In the PR description: one paragraph pointing to the Rust `tinitex` project as the replacement for the standalone binary (link to its repository when it exists), the list of deleted paths, and, when this lands before PR 33, the list of plans in "When to land" whose lines about these files the coordinator removes.
 
-- [ ] **Step 2 (maintainer): Push** `git push upstream rt/39-remove-quarto-latexmk-compile`.
-- [ ] **Step 3 (maintainer): Open the PR** with the description from Step 1.
+- [x] **Step 2 (maintainer): Push** `git push upstream rt/39-remove-quarto-latexmk-compile`.
+- [x] **Step 3 (maintainer): Open the PR** with the description from Step 1.
 
 No changelog entry: nothing user-visible was ever shipped.
 
@@ -209,3 +209,7 @@ No changelog entry: nothing user-visible was ever shipped.
 - The description also records the completed local verification and leaves the PR checks pending. It names `test-smokes.yml`, which the PR does not trigger directly: when opening the PR, name `Bundle Test` and `Parallel Smokes Tests` instead, as in Verification. `quarto-bld prepare-dist --set-version 99.9.9` was not run in this dev-build worktree; `test-bundle.yml` covers it on the PR.
 - Outstanding: Task 2 Steps 2-3 (maintainer push and PR creation); PR workflow verification.
 - Deviations: none.
+
+### Merge
+
+- Merged as #15518 (`21a5afc7b`, 2026-12-15) at head `90de5f252`; all 51 PR checks green (`Bundle Test`, `Parallel Smokes Tests`). Squash merge by the maintainer.
