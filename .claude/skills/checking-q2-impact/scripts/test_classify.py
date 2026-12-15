@@ -168,6 +168,12 @@ upstream = { paths = "x" }
             {("pandoc-filters", "hybrid", "pending-revendor")},
         )
 
+    def test_latexdiv_also_needs_a_native_check(self) -> None:
+        # latexdiv.lua strips latex attributes from non-LaTeX output too.
+        rule = match_rule("src/resources/filters/quarto-post/latexdiv.lua", self.rules)
+        self.assertIsNotNone(rule)
+        self.assertEqual((rule.q2, rule.formats), ("vendored", "all"))
+
     def test_latexmk_requires_a_rust_check(self) -> None:
         (area,) = self.classify(["src/command/render/latexmk/pdf.ts"])
         self.assertEqual(
