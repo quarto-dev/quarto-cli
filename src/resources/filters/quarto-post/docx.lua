@@ -14,6 +14,14 @@ function calloutDocx(node)
     if (last.t == "Para" or last.t == "Plain") and not quarto.utils.is_empty_node(last) then
       return true
     end
+    -- Pandoc writes a code block as one paragraph, and list items as paragraphs.
+    if last.t == "CodeBlock" then
+      return true
+    end
+    if last.t == "BulletList" or last.t == "OrderedList" then
+      local lastItem = last.content[#last.content]
+      return lastItem ~= nil and endsWithParagraph(lastItem, inBookmark)
+    end
     if is_regular_node(last, "Div") then
       if last.identifier ~= "" then
         if inBookmark then
