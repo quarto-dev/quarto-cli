@@ -417,7 +417,9 @@ function bootstrapHtmlPostprocessor(
         const tocLink = tocLinks[i] as Element;
         tocLink.classList.add("nav-link");
         if (i === 0) {
+          // quarto.js keeps aria-current on the active entry as the reader scrolls
           tocLink.classList.add("active");
+          tocLink.setAttribute("aria-current", "location");
         }
 
         // move the raw href to the target attribute (need the raw value, not the full path)

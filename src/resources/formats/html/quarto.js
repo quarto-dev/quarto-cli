@@ -112,8 +112,16 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   const tocLinks = tocEl
     ? [...tocEl.querySelectorAll("a[data-scroll-target]")]
     : [];
-  const makeActive = (link) => tocLinks[link].classList.add("active");
-  const removeActive = (link) => tocLinks[link].classList.remove("active");
+  // The active class marks the entry for the section in view for sighted
+  // readers only; aria-current gives screen readers the same information.
+  const makeActive = (link) => {
+    tocLinks[link].classList.add("active");
+    tocLinks[link].setAttribute("aria-current", "location");
+  };
+  const removeActive = (link) => {
+    tocLinks[link].classList.remove("active");
+    tocLinks[link].removeAttribute("aria-current");
+  };
   const removeAllActive = () =>
     [...Array(tocLinks.length).keys()].forEach((link) => removeActive(link));
 
