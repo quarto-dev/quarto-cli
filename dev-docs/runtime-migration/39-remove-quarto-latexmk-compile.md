@@ -59,7 +59,7 @@ They become runtime-neutral through the Phase 1 codemods like the rest of `src/`
 Merge before PR 25, which assumes these files are gone and does not allow-list them. PR 08 is not a prerequisite (see "PR 39, order and inventory" in [OPEN-DECISIONS.md](OPEN-DECISIONS.md#settled-decisions)).
 After PR 39 merges, the coordinator removes the lines below from plans that have not executed yet:
 
-- PR 06: the `src/command/render/latexmk/quarto-latexmk.ts` Cliffy edits and the `deno check ... quarto-latexmk.ts` commands.
+- PR 06: the `src/command/render/latexmk/quarto-latexmk.ts` Cliffy edits; that path in its `deno check`, `deno lint` and `git add` commands (keep their other targets); `common/compile-quarto-latexmk.ts` in its Cliffy inventory row; and `Test quarto-latexmk` in its PR checks.
 - PR 11: the `quarto-latexmk.ts` row of its table.
 - PR 19: `import.meta.main` at `quarto-latexmk.ts:128` and `Deno.build.target` at `compile-quarto-latexmk.ts:58,107` (its Task 5).
 - PR 22: `quarto-latexmk.ts` in the `flags` seam list.
@@ -206,6 +206,6 @@ No changelog entry: nothing user-visible was ever shipped.
 ### Task 2: PR description and coordination
 
 - Step 1: drafted the PR description for the handoff. It links to the public Rust replacement at https://github.com/posit-dev/tinytex-rs, lists the four deleted paths, and includes the follow-up cleanup for PRs 06, 11, 19, 22, 24, 33 and 25 because PR 33 has not landed (`bundle()` remains in `package/src/util/deno.ts`).
-- The description also records the completed local verification and leaves `test-bundle.yml` and `test-smokes.yml` as pending PR checks. `quarto-bld prepare-dist --set-version 99.9.9` was not run in this dev-build worktree; `test-bundle.yml` covers it on the PR.
+- The description also records the completed local verification and leaves the PR checks pending. It names `test-smokes.yml`, which the PR does not trigger directly: when opening the PR, name `Bundle Test` and `Parallel Smokes Tests` instead, as in Verification. `quarto-bld prepare-dist --set-version 99.9.9` was not run in this dev-build worktree; `test-bundle.yml` covers it on the PR.
 - Outstanding: Task 2 Steps 2-3 (maintainer push and PR creation); PR workflow verification.
 - Deviations: none.
