@@ -7,7 +7,11 @@
  */
 
 import { kBrand, kTheme } from "../../config/constants.ts";
-import { isHtmlDashboardOutput, isHtmlOutput } from "../../config/format.ts";
+import {
+  isHtmlDashboardOutput,
+  isHtmlOutput,
+  isRevealjsOutput,
+} from "../../config/format.ts";
 import { Format, Metadata } from "../../config/types.ts";
 
 export function formatHasBootstrap(format: Format) {
@@ -63,6 +67,18 @@ export function darkModeDefault(format: Format): boolean | undefined {
     return darkModeFromKeyOrder(format.metadata?.[kBrand]) ?? false;
   }
   return undefined;
+}
+
+// The revealjs counterpart of formatDarkMode: whether a deck ships both a light
+// and a dark theme that are switched in the browser, and if so, whether dark is
+// the default (key order determines this, as for html).
+//
+// Only `theme` pairs opt in. A brand with a dark mode doesn't, because
+// `brand-mode` selects the brand mode of a deck when it is rendered.
+export function revealDarkMode(format: Format): boolean | undefined {
+  return isRevealjsOutput(format.pandoc)
+    ? darkModeFromKeyOrder(format.metadata?.[kTheme])
+    : undefined;
 }
 
 // true/false when `dark` is a key (true when it is listed first),

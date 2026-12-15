@@ -49,8 +49,11 @@ function choose_cell_renderings()
       local lightDiv = outputs['light']
       local darkDiv = outputs['dark']
       local blocks = pandoc.Blocks({table.unpack(div.content, 1, firstCODIndex - 1)})
-      if (quarto.format.isTypstOutput() or quarto.format.isRevealJsOutput()) and lightDiv and darkDiv then
-        local brandMode = param('brand-mode') or 'light'
+      local brandMode = param('brand-mode') or 'light'
+      -- revealjs decks with a light and a dark theme ('both') are switched in the browser, like html
+      local singleMode = quarto.format.isTypstOutput() or
+        (quarto.format.isRevealJsOutput() and brandMode ~= 'both')
+      if singleMode and lightDiv and darkDiv then
         if brandMode == 'light' then
           blocks:insert(lightDiv)
         elseif brandMode == 'dark' then

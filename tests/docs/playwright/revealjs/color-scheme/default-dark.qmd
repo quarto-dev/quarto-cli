@@ -1,0 +1,12 @@
+---
+title: "Light and dark theme, dark by default"
+format:
+  revealjs:
+    theme:
+      dark: dark
+      light: default
+---
+
+## First slide
+
+## Second slide

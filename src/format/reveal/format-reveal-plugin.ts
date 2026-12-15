@@ -14,6 +14,7 @@ import {
 import { basename, join } from "../../deno_ral/path.ts";
 import {
   kIncludeInHeader,
+  kRespectUserColorScheme,
   kRevealjsMenuButtonLabel,
   kSelfContained,
 } from "../../config/constants.ts";
@@ -33,6 +34,7 @@ import { pathWithForwardSlashes } from "../../core/path.ts";
 import { formatResourcePath } from "../../core/resources.ts";
 import { TempContext } from "../../core/temp.ts";
 import { optionsToKebab, revealMetadataFilter } from "./metadata.ts";
+import { revealDarkMode } from "../html/format-html-info.ts";
 import { revealMultiplexPlugin } from "./format-reveal-multiplex.ts";
 import { isSelfContained } from "../../command/render/render-info.ts";
 
@@ -473,6 +475,22 @@ function revealMenuTools(format: Format) {
         .key || " "
     }</kbd> ${tool.title}</a></li>`;
   }));
+
+  // one item per color scheme for decks with a light and a dark theme
+  // (color-scheme.html marks the current one)
+  if (revealDarkMode(format) !== undefined) {
+    const schemes = [["light", "Light Theme"], ["dark", "Dark Theme"]];
+    if (format.metadata[kRespectUserColorScheme] === true) {
+      schemes.unshift(["auto", "Auto Theme"]);
+    }
+    lines.push(
+      ...schemes.map(([scheme, title], index) =>
+        `<li class="slide-tool-item" data-item="${
+          tools.length + index
+        }"><a href="#" role="button" aria-pressed="false" data-color-scheme="${scheme}" onclick="RevealMenuToolHandlers.setColorScheme(event)"><kbd class="slide-tool-check" aria-hidden="true">&nbsp;</kbd> ${title}</a></li>`
+      ),
+    );
+  }
 
   lines.push("</ul>");
   return lines.join("\n");

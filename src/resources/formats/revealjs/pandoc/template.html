@@ -28,7 +28,10 @@ $-- See llm-docs/revealjs-format-architecture.md
   <style>
     $styles.html()$
   </style>
-$if(theme)$
+$if(quarto-color-scheme)$
+  <link rel="stylesheet" href="$revealjs-url$/dist/theme/$theme$.css" class="quarto-color-scheme" data-mode="$quarto-color-scheme.light-mode$"$if(quarto-color-scheme.dark-default)$ media="not all"$endif$>
+  <link rel="stylesheet" href="$revealjs-url$/dist/theme/$quarto-color-scheme.dark$.css" class="quarto-color-scheme quarto-color-alternate" data-mode="$quarto-color-scheme.dark-mode$"$if(quarto-color-scheme.dark-default)$$else$ media="not all"$endif$>
+$elseif(theme)$
   <link rel="stylesheet" href="$revealjs-url$/dist/theme/$theme$.css">
 $else$
   <link rel="stylesheet" href="$revealjs-url$/dist/theme/black.css">

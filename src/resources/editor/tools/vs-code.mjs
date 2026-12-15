@@ -18156,7 +18156,8 @@ var init_yaml_intelligence_resources = __esm({
           default: false,
           tags: {
             formats: [
-              "$html-doc"
+              "$html-doc",
+              "revealjs"
             ]
           },
           description: {
@@ -25983,12 +25984,12 @@ var init_yaml_intelligence_resources = __esm({
         mermaid: "%%"
       },
       "handlers/mermaid/schema.yml": {
-        _internalId: 229192,
+        _internalId: 229193,
         type: "object",
         description: "be an object",
         properties: {
           "mermaid-format": {
-            _internalId: 229184,
+            _internalId: 229185,
             type: "enum",
             enum: [
               "png",
@@ -26004,7 +26005,7 @@ var init_yaml_intelligence_resources = __esm({
             exhaustiveCompletions: true
           },
           theme: {
-            _internalId: 229191,
+            _internalId: 229192,
             type: "anyOf",
             anyOf: [
               {

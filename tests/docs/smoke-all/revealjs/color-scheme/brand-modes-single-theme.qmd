@@ -1,0 +1,19 @@
+---
+title: "A brand with two modes doesn't make a theme pair"
+brand:
+  light:
+    logo:
+      medium: sun-face.png
+  dark:
+    logo:
+      medium: moon-face.png
+format: revealjs
+_quarto:
+  tests:
+    revealjs:
+      ensureHtmlElements:
+        - ['img.slide-logo[src="sun-face.png"]']
+        - ['link.quarto-color-scheme', 'script#quarto-revealjs-color-scheme', 'img[src="moon-face.png"]']
+---
+
+## Slide

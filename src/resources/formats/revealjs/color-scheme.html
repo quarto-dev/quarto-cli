@@ -1,0 +1,116 @@
+<script id="quarto-revealjs-color-scheme" type="application/javascript">
+  (function () {
+    // Both themes are loaded, and media decides which one applies, so switching
+    // needs no network and keeps the deck's state. The storage key and values
+    // are the ones that html pages use, so a deck follows the choice that its
+    // reader made elsewhere on the same site.
+    const storageKey = "quarto-color-scheme";
+    <% if (respectUserColorScheme) { %>
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+    const defaultAlternate = () => prefersDark.matches;
+    <% } else { %>
+    const defaultAlternate = () => <%= darkModeDefault %>;
+    <% } %>
+
+    // only used when storage isn't available
+    let localChoice = null;
+    const readChoice = () => {
+      try {
+        return window.localStorage.getItem(storageKey);
+      } catch {
+        return localChoice;
+      }
+    };
+    const writeChoice = (value) => {
+      localChoice = value;
+      try {
+        if (value === null) {
+          window.localStorage.removeItem(storageKey);
+        } else {
+          window.localStorage.setItem(storageKey, value);
+        }
+      } catch {
+        // the choice still holds while the deck is open
+      }
+    };
+
+    const isAlternate = () => {
+      const choice = readChoice();
+      return choice !== null ? choice === "alternate" : defaultAlternate();
+    };
+
+    const apply = () => {
+      const alternate = isAlternate();
+      const links = window.document.querySelectorAll("link.quarto-color-scheme");
+      for (const link of links) {
+        const active =
+          link.classList.contains("quarto-color-alternate") === alternate;
+        link.media = active ? "all" : "not all";
+        const mode = link.getAttribute("data-mode");
+        if (active && mode) {
+          window.document.body.classList.toggle("quarto-dark", mode === "dark");
+          window.document.body.classList.toggle("quarto-light", mode !== "dark");
+        }
+      }
+    };
+
+    // "auto" is only offered for decks that follow the preference of the browser
+    const setScheme = (scheme) => {
+      writeChoice(
+        scheme === "auto" ? null : scheme === "dark" ? "alternate" : "default"
+      );
+      update();
+    };
+    window.quartoSetColorScheme = setScheme;
+
+    // mark the current choice in the slide menu
+    const updateMenu = () => {
+      const current = <% if (respectUserColorScheme) { %>readChoice() === null ? "auto" : <% } %>isAlternate() ? "dark" : "light";
+      const items = window.document.querySelectorAll(".slide-menu [data-color-scheme]");
+      for (const item of items) {
+        const selected = item.getAttribute("data-color-scheme") === current;
+        item.setAttribute("aria-pressed", selected ? "true" : "false");
+      }
+    };
+    // (also runs when the menu is built later, with delay-init)
+    new MutationObserver((records, observer) => {
+      const menuAdded = records.some((record) =>
+        Array.from(record.addedNodes).some((node) =>
+          node.nodeType === 1 && node.querySelector("[data-color-scheme]")
+        )
+      );
+      if (menuAdded) {
+        observer.disconnect();
+        updateMenu();
+      }
+    }).observe(window.document.body, { childList: true, subtree: true });
+
+    // The axe scanner looks for this definition (src/command/call/axe/discover.ts)
+    window.quartoToggleColorScheme = () => {
+      setScheme(isAlternate() ? "light" : "dark");
+    };
+
+    const update = () => {
+      apply();
+      updateMenu();
+      // fonts and sizes can differ between themes
+      window.dispatchEvent(new Event("resize"));
+    };
+
+    <% if (respectUserColorScheme) { %>
+    prefersDark.addEventListener("change", () => {
+      if (readChoice() === null) {
+        update();
+      }
+    });
+    <% } %>
+    // keep the speaker view and other open decks in step
+    window.addEventListener("storage", (event) => {
+      if (event.key === storageKey || event.key === null) {
+        update();
+      }
+    });
+
+    apply();
+  })();
+</script>

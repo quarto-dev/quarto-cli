@@ -32,3 +32,6 @@ export const kScrollSnap = "scrollSnap";
 export const kScrollActivationWidth = "scrollActivationWidth";
 export const kScrollLayout = "scrollLayout";
 export const kScrollProgressAuto = "scrollProgressAuto";
+
+// template variables for decks with a light and a dark theme
+export const kRevealColorScheme = "quarto-color-scheme";

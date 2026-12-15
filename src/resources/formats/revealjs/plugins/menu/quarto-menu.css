@@ -21,6 +21,21 @@
   border-color: #555;
 }
 
+/* the box of a key without its looks, to line up with the other tools */
+.slide-menu-wrapper .slide-tool-item kbd.slide-tool-check {
+  position: relative;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.slide-menu-wrapper [aria-pressed="true"] .slide-tool-check::before {
+  content: "\2713";
+  position: absolute;
+  inset-inline: 0;
+  text-align: center;
+}
+
 .slide-menu-wrapper .slide-menu-toolbar > li.active-toolbar-button {
   text-decoration: none;
 }

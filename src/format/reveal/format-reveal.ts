@@ -11,9 +11,11 @@ import {
   kCodeLineNumbers,
   kFrom,
   kHtmlMathMethod,
+  kIncludeBeforeBody,
   kIncludeInHeader,
   kLinkCitations,
   kReferenceLocation,
+  kRespectUserColorScheme,
   kRevealJsScripts,
   kSlideLevel,
 } from "../../config/constants.ts";
@@ -34,6 +36,7 @@ import { renderEjs } from "../../core/ejs.ts";
 import { findParent } from "../../core/html.ts";
 import { createHtmlPresentationFormat } from "../formats-shared.ts";
 import { pandocFormatWith } from "../../core/pandoc/pandoc-formats.ts";
+import { revealDarkMode } from "../html/format-html-info.ts";
 import { htmlFormatExtras } from "../html/format-html.ts";
 import { revealPluginExtras } from "./format-reveal-plugin.ts";
 import { RevealPluginScript } from "./format-reveal-plugin-types.ts";
@@ -176,8 +179,30 @@ export function revealjsFormat() {
         );
         writeTextFileSync(stylesFile, styles);
 
-        // specify controlsAuto if there is no boolean 'controls'
         const metadataOverride: Metadata = {};
+
+        // script that switches between a light and a dark theme
+        const includeBeforeBody: string[] = [];
+        const darkMode = revealDarkMode(format);
+        if (darkMode !== undefined) {
+          const colorSchemeFile = services.temp.createFile({ suffix: ".html" });
+          writeTextFileSync(
+            colorSchemeFile,
+            renderEjs(
+              formatResourcePath("revealjs", "color-scheme.html"),
+              {
+                darkModeDefault: darkMode,
+                respectUserColorScheme:
+                  format.metadata[kRespectUserColorScheme] === true,
+              },
+            ),
+          );
+          includeBeforeBody.push(colorSchemeFile);
+          // filters keep the content of both modes
+          metadataOverride[kBrandMode] = "both";
+        }
+
+        // specify controlsAuto if there is no boolean 'controls'
         const controlsAuto = typeof (format.metadata["controls"]) !== "boolean";
         if (controlsAuto) {
           metadataOverride.controls = false;
@@ -294,6 +319,7 @@ export function revealjsFormat() {
             [kIncludeInHeader]: [
               stylesFile,
             ],
+            [kIncludeBeforeBody]: includeBeforeBody,
             html: {
               [kHtmlPostprocessors]: [
                 revealHtmlPostprocessor(
@@ -416,13 +442,26 @@ function revealMarkdownAfterBody(
     input,
     projectIsWebsite(project),
   );
-  if (logo && logo[brandMode]) {
-    const modeLogo = logo[brandMode]!;
-    const altText = modeLogo.alt ? `alt="${modeLogo.alt}" ` : "";
-    lines.push(
-      `<img src="${modeLogo.path}" ${altText}class="slide-logo" />`,
-    );
-    lines.push("\n");
+  const addLogo = (mode: "light" | "dark", clz = "") => {
+    const modeLogo = logo?.[mode];
+    if (modeLogo) {
+      const altText = modeLogo.alt ? `alt="${modeLogo.alt}" ` : "";
+      lines.push(
+        `<img src="${modeLogo.path}" ${altText}class="slide-logo${clz}" />`,
+      );
+      lines.push("\n");
+    }
+  };
+  if (revealDarkMode(format) === undefined) {
+    addLogo(brandMode);
+  } else if (
+    logo?.light && logo?.dark &&
+    (logo.light.path !== logo.dark.path || logo.light.alt !== logo.dark.alt)
+  ) {
+    addLogo("light", " light-content");
+    addLogo("dark", " dark-content");
+  } else {
+    addLogo(logo?.light ? "light" : "dark");
   }
   lines.push("::: {.footer .footer-default}");
   if (format.metadata[kSlideFooter]) {

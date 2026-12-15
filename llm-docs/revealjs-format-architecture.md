@@ -163,6 +163,17 @@ Pandoc's upstream `revealjs.template` (copied to `revealjs.template`) has type i
 
 Pandoc's viewport meta tag (`maximum-scale=1.0, user-scalable=no, minimal-ui`, inherited from reveal.js's `index.html`) disables pinch-zoom and fails WCAG 1.4.4. `template.html` uses `width=device-width, initial-scale=1.0` instead, matching reveal.js's own `demo.html` ([#14952](https://github.com/quarto-dev/quarto-cli/issues/14952)).
 
+## Light and Dark Themes
+
+A deck with `theme: {light: ..., dark: ...}` ships both themes and switches between them in the browser. `revealDarkMode(format)` (`src/format/html/format-html-info.ts`) is the predicate: `undefined` for a deck with a single theme, otherwise whether dark is the default (key order, as for `html`). A brand with a dark mode doesn't opt in, because `brand-mode` selects the brand mode of a deck at render time.
+
+- `revealTheme()` compiles each theme completely and passes the second file to `template.html` as `quarto-color-scheme`. `resolveSassBundles()` adds highlighting styles for both modes and turns off Pandoc's inline ones.
+- The links have the classes that `html` uses (`quarto-color-scheme`, `quarto-color-alternate`), but the modes are exclusive instead of layered: `media="not all"` turns a link off. Both files are always loaded.
+- `color-scheme.html` switches the links and the body class. It uses the storage key and values of `html` pages (no value means auto), marks the current choice in the slide menu, and defines `window.quartoToggleColorScheme`, which the axe scanner looks for.
+- Filters get `brand-mode: both`, so cell renderings and logos of both modes are kept as `.light-content` and `.dark-content`.
+
+`format.metadata.theme` is replaced with the compiled file name once the format extras are merged, so call `revealDarkMode()` before that.
+
 ## Adding New Reveal.js Options
 
 When adding support for a new reveal.js configuration option:

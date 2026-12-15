@@ -118,11 +118,11 @@ window.QuartoSupport = function () {
   // add logo image
   function addLogoImage(deck) {
     const revealParent = deck.getRevealElement();
-    const logoImg = document.querySelector(".slide-logo");
-    if (logoImg) {
+    // (there is one per mode for decks with a light and a dark theme)
+    document.querySelectorAll(".slide-logo").forEach((logoImg) => {
       revealParent.appendChild(logoImg);
       revealParent.classList.add("has-logo");
-    }
+    });
   }
 
   // tweak slide-number element
