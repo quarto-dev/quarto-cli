@@ -59,7 +59,7 @@ They become runtime-neutral through the Phase 1 codemods like the rest of `src/`
 Merge before PR 25, which assumes these files are gone and does not allow-list them. PR 08 is not a prerequisite (see "PR 39, order and inventory" in [OPEN-DECISIONS.md](OPEN-DECISIONS.md#settled-decisions)).
 After PR 39 merges, the coordinator removes the lines below from plans that have not executed yet:
 
-- PR 06: the `src/command/render/latexmk/quarto-latexmk.ts` Cliffy edits; that path in its `deno check`, `deno lint` and `git add` commands (keep their other targets); `common/compile-quarto-latexmk.ts` in its Cliffy inventory row; and `Test quarto-latexmk` in its PR checks.
+- PR 06: every line that `rg -n quarto-latexmk dev-docs/runtime-migration/06-*.md` prints (the Cliffy edits, the path in its `deno check`, `deno lint` and `git add` commands, the inventory row, the `Test quarto-latexmk` check), plus any step title or expected output that counts those targets; commands keep their other targets.
 - PR 11: the `quarto-latexmk.ts` row of its table.
 - PR 19: `import.meta.main` at `quarto-latexmk.ts:128` and `Deno.build.target` at `compile-quarto-latexmk.ts:58,107` (its Task 5).
 - PR 22: `quarto-latexmk.ts` in the `flags` seam list.
