@@ -1,0 +1,19 @@
+---
+title: "Margin menu with other links and no TOC"
+toc: false
+other-links:
+  - text: Example
+    href: https://example.com
+---
+
+## First section {#first-section}
+
+{{< lipsum 4 >}}
+
+::: {#first-block .column-screen-inset}
+{{< lipsum 6 >}}
+:::
+
+## Last section {#last-section}
+
+{{< lipsum 20 >}}
