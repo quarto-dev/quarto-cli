@@ -107,6 +107,12 @@ def _issue_body(row: Row, text: str | None, q2_ref: str) -> str:
             problems.append(f"missing section: ## {name}")
     if q2_ref not in body:
         problems.append(f"cite the pinned q2 ref {q2_ref} (see Where in q2)")
+    cited = re.findall(rf"{re.escape(CLI_REPO)}@([0-9a-f]{{7,40}})", body)
+    if not any(row.merge_commit.startswith(sha) for sha in cited):
+        problems.append(
+            f"cite Quarto 1 by the PR's merge commit {CLI_REPO}@{row.merge_commit[:9]}, "
+            "not the build tip"
+        )
     short = sorted(set(re.findall(r"(?<![\w/.-])quarto-cli#\d+", body)))
     if short:
         problems.append(

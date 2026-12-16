@@ -200,6 +200,14 @@ class PlanWritesTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, Q2_REF):
             plan(make_row("gap"), issue_body=BODY.replace(Q2_REF, "main"))
 
+    def test_issue_body_needs_the_merge_commit(self) -> None:
+        text = BODY.replace("0af78e312", "05a0dc9eb")
+        with self.assertRaisesRegex(ValueError, "0af78e312"):
+            plan(make_row("gap"), issue_body=text)
+
+    def test_issue_body_accepts_a_short_merge_commit(self) -> None:
+        plan(make_row("gap"), issue_body=BODY.replace("0af78e312", "0af78e3"))
+
     def test_issue_body_refuses_short_quarto_cli_references(self) -> None:
         text = BODY + "\n\nSee quarto-cli#15401."
         with self.assertRaisesRegex(ValueError, r"quarto-cli#15401"):
