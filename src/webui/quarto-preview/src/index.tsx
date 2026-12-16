@@ -21,6 +21,7 @@ export interface Options {
   search: string | null;
   inputFile: string | null;
   isPresentation: boolean;
+  token: string;
 }
 
 // Store the current options
@@ -38,7 +39,7 @@ function init(options: Options) {
     const disconnect = connectToServer([
       progressHandler(darkMode),
       navigationHandler(),
-    ]);
+    ], options.token);
 
     // handle commands
     handleCommands();
