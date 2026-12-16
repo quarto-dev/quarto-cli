@@ -106,7 +106,7 @@ def _issue_body(row: Row, text: str | None, q2_ref: str) -> str:
         if not re.search(rf"^## {pattern}\s*$", outside_fences, re.MULTILINE):
             problems.append(f"missing section: ## {name}")
     if q2_ref not in body:
-        problems.append(f"cite the pinned q2 ref {q2_ref} under Where in q2")
+        problems.append(f"cite the pinned q2 ref {q2_ref} (see Where in q2)")
     short = sorted(set(re.findall(r"(?<![\w/.-])quarto-cli#\d+", body)))
     if short:
         problems.append(
