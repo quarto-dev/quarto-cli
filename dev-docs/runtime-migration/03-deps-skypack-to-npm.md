@@ -1,17 +1,31 @@
 # PR 03: Replace every `cdn.skypack.dev` dependency with `npm:`
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task.
+> **For agentic workers:** execute this plan task by task as `AGENTS.md` says; any agent tool will do (superpowers:subagent-driven-development and superpowers:executing-plans are two options, neither is required).
 > Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Every `https://cdn.skypack.dev/...` entry in `src/import_map.json` becomes an `npm:` specifier at the same version, pinned in `deno.lock`, with no change to the importing code except where Deno's npm interop exposes a different module shape, and with the CommonJS packages proven to bundle by bundled renders.
 **Phase:** 0.
-**Depends on:** 02 (ratchet, `tests/asserts.ts`), 00b (frozen `deno.lock`, `update-lock.sh`, the three-OS bundle gate this PR extends).
-**Unblocks:** PR 26 (the Node bundle resolves `npm:` directly; it had to special-case skypack in the spike), PR 07's last task (Phase 0 exit check).
+**Depends on:** 02 (ratchet, `tests/asserts.ts`), 00b (frozen `deno.lock`, the `QUARTO_UPDATE_DENO_LOCK=1` switch of `configure`, the three-OS bundle gate this PR extends).
+**Unblocks:** PR 26 (the Node bundle resolves `npm:` directly; it had to special-case skypack in the spike), PR 07b (Phase 0 exit check).
 **Branch:** `rt/03-deps-skypack-to-npm`.
 **Suggested executor:** Sonnet.
 The specifiers and the one shape difference are verified below; the work is editing one JSON file, one unit test, and running the named tests.
-**Size:** M (import map, `deno.lock`, 1 new test file, 1 workflow line; 14 consumer files are re-verified but not edited).
+**Size:** M (import map, `deno.lock`, 1 new test file, 2 workflow lines; 15 consumer files are re-verified but not edited).
 **Ships on:** Deno; the existing test suite must stay green.
+
+## Ready to launch
+
+Prepared 2026-12-16 on `main` 05a0dc9 (Deno v2.9.8 from `configuration`), in a cloud container without the dev build: `deno.land` is unreachable there, so `configure` and the test harness could not run (see "Not verified").
+
+- Dependencies merged: PR 02, PR 00b (#15509). No open choice gates this plan.
+- `OPEN-DECISIONS.md`: applicable rows folded as of 05a0dc9. One row folded and retired: "PR 03 (from #15128 and #15135)" (`loadAll` in the shape table, the contract test and Task 2's `deno check`; the bibliography tests in Task 2 and Verification; the import-map line numbers; `--allow-import`). Shared rows folded and left in place for the other plans: "PRs 03, 04, 06 and 07, status steps" (the status task is gone; Task 7 is now the maintainer's push), "PRs 03, 04, 06, 07, 20 and 20b, every `update-lock.sh` step" (every call is now `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh`; the commit steps no longer run it a second time, since it re-runs the whole of `configure`), "PRs 03, 05, 06 and 07, `quarto run --dev` after `prepare-dist`" (Task 6 Step 1 saves and restores `package/dist/config`). Judged not applicable: "Any plan that type-checks `src/quarto.ts`" (the plan checks nine consumer files, each with `--allow-import`), "Any plan that adds ratchet replacement keys" (none added), the release correction (Phase 0, no changelog line, no release wording). "Any plan executed after PR 02b" applies only if PR 02b merges first: the one new TypeScript file has no type-only import.
+- Preflight: 0 blocking, 1 warning, 2 info. The warning is this section's own mention of the lock-update script that does not exist. The two info lines are `tests/unit/npm-deps-interop.test.ts`, created by Task 1, and `src/index.js`, a path inside the `@observablehq/parser` package, not a repository file.
+- Verified against `main`: the fourteen skypack entries of `src/import_map.json` and their line numbers (`yaml` `:33`, `dayjs/` `:43`, `lodash/` `:46`, `acorn/acorn` `:48`, `diff` `:52`, `js-yaml` `:54`, `scss-parser` `:58`); every consumer line of the shape table (15 files; `rg` finds no other importer of the twelve names, and none of `diff` or `js-yaml`); `package/scripts/vendoring/update-lock.sh` does not exist and `vendor.sh` reads `QUARTO_UPDATE_DENO_LOCK`; `deno.lock` holds 55 `cdn.skypack.dev` entries and five `npm:` specifiers; `.github/workflows/test-bundle.yml` has the step "Run the bundle from an empty DENO_DIR", the two anchor lines of Task 6 Step 2 and the config save and restore steps; `tools/check-bundle-externals.ts` and `tools/check-test-imports.ts` take the arguments the plan passes; `tests/run-tests.sh` and `tests/run-tests.ps1` accept `--agent`; every test file and fixture the plan names exists; the workflow names `Bundle Test`, `Smoke Tests`, `Runtime Boundary`; the ratchet baseline (`src` 86/7, `tests` 776/173), which this PR leaves unchanged.
+- Code blocks tried under Deno 2.9.8 (TypeScript 6.0.3), outside the repository, with an import map holding the twelve final `npm:` entries of "Interfaces": the contract test of Task 1 passes `deno check`, `deno fmt --check` and `deno lint`, and `deno test` reports `12 passed` (with a one-line stand-in for `unitTest` and `@std/assert@0.224.0` for `tests/asserts.ts`); a lockfile generated from it gives `12` for the acceptance `grep -cE`; an esbuild 0.27.1 bundle built with `@luca/esbuild-deno-loader` 0.11.1 from an entry importing `dayjs`, `moment-guess`, `blueimp-md5`, `scss-parser`, `@observablehq/parser`, `acorn`, `acorn-walk`, `ansi_up` and `js-yaml` keeps no external specifier and runs with `--cached-only` from an empty `DENO_DIR` (`moment-guess` guesses `YYYY/MM/D` for `2022/10/1`), so the CommonJS conversion Task 6 is about works for the three CommonJS packages. With `acorn@8.4.0` in the map, the peer of `acorn-class-fields@1.0.0` resolves to `acorn@8.4.0` instead of `8.19.0`, and `Parser.extend(classFields)` parses class fields (noted in Task 3).
+- Commands are written for Linux and macOS; on Windows use `configure.cmd`, `package\dist\bin\quarto.cmd`, `tests\run-tests.ps1` and the lock-update form given in Task 2 Step 1. Task 6 Step 1 is a POSIX shell sequence: run it in Git Bash with `quarto.cmd`, or leave the local bundle run to the `Bundle Test` workflow, which runs it on Windows, and say so in the PR description (`AGENTS.md`).
+- Maintainer steps: Task 7 Step 1 (push to `upstream`, open the PR).
+- Tests to run, in order: `unit/npm-deps-interop.test.ts` (Task 1, then after every map change); `unit/yaml.test.ts`, `unit/sass-cache.test.ts`, `unit/bibliography-csl-json.test.ts`, `unit/scholar-references.test.ts`, `smoke/render/render-date.test.ts`, `smoke/render/render-title-block.test.ts`, `smoke/scholar/render-scholar.test.ts`, `docs/smoke-all/jupyter/error/traceback.qmd`, `docs/smoke-all/2024/02/03/8580-b.qmd` (Task 2; the last two need the test Python environment); `smoke/render/render-ojs.test.ts`, `smoke/ojs/complex-layout.test.ts`, `smoke/ojs/dependency-traversal.test.ts`, `smoke/ojs/ojs-define-precision.test.ts` (Task 3); `unit/scss-analyzer-parse.test.ts`, `smoke/site/render-site-themes.test.ts` (Task 4); `unit/binary-search.test.ts`, `docs/smoke-all/2024/09/30/10931.qmd`, `docs/smoke-all/2024/04/26/9365.qmd`, `docs/smoke-all/crossrefs/float/docx/docx-jupyter-1.qmd` (Task 5).
+- Not verified, for the executor on a configured checkout: Task 1 Step 2 under the current skypack map (skypack is unreachable from the container); `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` itself and the exact `deno.lock` diff it writes (whether it rewrites the `acorn-class-fields` peer line); every `run-tests.sh` command, `deno check` of the consumer files through `src/import_map.json`, `dev-call build-artifacts`, and Task 6 Step 1 on the real bundle (`prepare-dist`, the three renders).
 
 ## Spec
 
@@ -24,24 +38,26 @@ The same packages exist on npm at the same versions; `zod`, `lodash`, `pdfjs-dis
 How the import maps work (verified by reading the code):
 
 - `src/import_map.json` is the only map in use.
-  The dev launcher passes `--importmap=$QUARTO_SRC_PATH/import_map.json`; `tests/run-tests.sh` passes the same; `quarto run --dev` passes it (`src/core/run/deno.ts:39-43`); `tools/deno-esbuild-bundle.ts` passes it to the esbuild loader.
+  The dev launcher passes `--importmap=$QUARTO_SRC_PATH/import_map.json`; `tests/run-tests.sh` passes the same; `quarto run --dev` passes it (`importMap` in `src/core/run/deno.ts`); `tools/deno-esbuild-bundle.ts` passes it to the esbuild loader.
 - `src/dev_import_map.json` is generated by `package/src/common/create-dev-import-map.ts` from `import_map.json` plus a `vendor/import_map.json` that no longer exists (`src/vendor/` has 0 tracked files; vendoring was replaced by the `deno install` cache).
-  Nothing calls `create-dev-import-map.ts` and nothing reads `dev_import_map.json` (only an old command line quoted in `tests/README.md:369`).
+  Nothing calls `create-dev-import-map.ts` and nothing reads `dev_import_map.json` (only an old command line quoted in `tests/README.md:374`).
   It is stale and out of scope here (see Decisions).
-- After PR 00b, `deno.lock` is committed and `configure`, `quarto-bld`, the bundle and the dev launcher run with `--frozen`; the dev launcher also passes `--cached-only` (`package/scripts/common/quarto:71`).
-  Every import-map edit below is therefore followed by `package/scripts/vendoring/update-lock.sh` (re-vendors `package/dist/bin/deno_cache` and adds the new modules to `deno.lock`), and `deno.lock` is committed with the map.
+- After PR 00b, `deno.lock` is committed and `configure`, `quarto-bld`, the bundle and the dev launcher run with `--frozen`; the dev launcher also passes `--cached-only` (`QUARTO_CACHE_OPTIONS` in `package/scripts/common/quarto`).
+  Every import-map edit below is therefore followed by `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` (Windows: `set "QUARTO_UPDATE_DENO_LOCK=1" && configure.cmd`), and `deno.lock` is committed with the map.
+  The switch makes `package/scripts/vendoring/vendor.sh` install with `--frozen=false`: it re-runs the whole of `configure`, re-vendors `package/dist/bin/deno_cache` and adds the new modules to `deno.lock` (it only adds entries).
+  There is no separate lock-update script, and none is to be created.
   Without that step every manual `package/dist/bin/quarto` command fails with `The lockfile is out of date` or `not found in cache`.
 - CI's dev-cache key hashes `src/import_map.json` and `deno.lock` (`dev-docs/ci-deno-caching.md`), but `restore-keys` still restores an older superset cache in most jobs; only the `Bundle Test` gate (PR 00b) configures from an empty cache, so it is the job that proves the npm packages download and bundle.
 - Skypack outside `src/import_map.json` is not this PR's: `package/scripts/deno_std/deno_std.ts:84` (`juice` from `https://cdn.skypack.dev/juice@10.0.0`), its mirror `src/resources/deno_std/run_import_map.json:38` (`stdlib/juice`) and the 25 skypack entries of `src/resources/deno_std/deno_std.lock` serve the user-script stdlib of `quarto run` (shipped in `share/deno_std/`); PR 35 replaces that stdlib.
   `tests/docs/reveal/actors.js` and `src/resources/tools/ast-tracing/*.js` import from skypack in the browser, not in Deno.
-  These are on the Phase 0 exit allow-list in PR 07's last task.
-- `dev-docs/add-typescript-dependency.md` is marked "FIXME needs updating"; this PR does not rewrite it but the Decisions section proposes the one-paragraph replacement.
+  These are on the Phase 0 exit allow-list of PR 07b.
+- `dev-docs/add-typescript-dependency.md` was rewritten by PR 00b (#15509) and already asks for `npm:` or `jsr:` specifiers and describes the lock update; this PR does not change it.
 
-Module shapes under Deno's npm interop, verified in this sandbox with Deno 2.7.14 (`package/dist/bin/tools/x86_64/deno`) against the registry (runtime and `deno check`):
+Module shapes under Deno's npm interop, verified with Deno 2.9.8 (TypeScript 6.0.3) against the registry (runtime and `deno check`; first measured on 2.7.14, re-run 2026-12-16):
 
 | Import-map name | npm specifier | Package shape | Import form used in Quarto | Verified |
 |---|---|---|---|---|
-| `yaml` | `npm:js-yaml@4.1.1` | ESM via `exports.import` (`dist/js-yaml.mjs`) | named `Schema, types, Type, FAILSAFE_SCHEMA, load, dump` (`src/core/yaml.ts:31-37`) | all six resolve |
+| `yaml` | `npm:js-yaml@4.1.1` | ESM via `exports.import` (`dist/js-yaml.mjs`) | named `Schema, types, Type, FAILSAFE_SCHEMA, load, dump` (`src/core/yaml.ts:31-37`) and `FAILSAFE_SCHEMA, loadAll, Type` (`src/core/bibliography.ts:16`) | all seven resolve; `loadAll(text, null, options)` returns the array of documents |
 | `dayjs/` | `npm:/dayjs@1.8.21/` | UMD, `main: dayjs.min.js` | default from `dayjs/dayjs.min.js` (`src/core/date.ts:9`) | `dayjs().format("YYYY")` works |
 | `moment-guess` | `npm:moment-guess@1.2.4` | CJS `dist/bundle.js` | default (`src/core/date.ts:6`) | default is a function |
 | `ansi_up` | `npm:ansi_up@6.0.2` | ESM (`type: module`) | named `AnsiUp` (`src/core/ansi-colors.ts:7`) | class |
@@ -51,7 +67,7 @@ Module shapes under Deno's npm interop, verified in this sandbox with Deno 2.7.1
 | `blueimpMd5` | `npm:blueimp-md5@2.19.0` | CJS | default (`src/core/hash.ts:8`) | `md5("a") === "0cc175b9c0f1b6a831c399e269772661"` |
 | `observablehq/parser` | `npm:@observablehq/parser@4.5.0/src/index.js` | CJS `main` (`dist/parser.min.js`); **named exports are not detected** from it (`parseModule` is `undefined`, only `default` and `module.exports`). The package has no `exports` map, so its ESM source `src/index.js` is importable directly and exposes `parseModule` and `parseCell` as named exports; its `acorn`/`acorn-walk` imports resolve to the package's own dependencies. | named `parseModule` (`src/execute/ojs/compile.ts:11`, `src/execute/ojs/extract-resources.ts:17`) | named export works from `/src/index.js`; no wrapper module needed |
 | `slimdom` | `npm:slimdom@4.2.0` | ESM via `exports.import` | named `parseXmlDocument` (`tests/verify.ts:11`), namespace (`tests/verify-snapshot.ts:12`, `tests/test-deps.ts:3`) | function |
-| `fontoxpath` | `npm:fontoxpath@3.29.1` | CJS `main` | default `xpath` then `xpath.evaluateXPath(...)` (`tests/verify.ts:12,946`, `tests/verify-snapshot.ts:13`) | `default.evaluateXPath` is a function; the named `evaluateXPath` is `undefined` (CJS), which matches the default-import usage |
+| `fontoxpath` | `npm:fontoxpath@3.29.1` | CJS `main` | default `xpath` then `xpath.evaluateXPath(...)` (`tests/verify.ts:12,959`, `tests/verify-snapshot.ts:13`) | `default.evaluateXPath` is a function; the named `evaluateXPath` is `undefined` (CJS), which matches the default-import usage |
 | `scss-parser` | `npm:scss-parser@1.0.6` | CJS | named `parse` (`src/core/sass/add-css-vars.ts:10`, `tests/unit/scss-analyzer-parse.test.ts:16`) | cjs-module-lexer exposes `parse` |
 | `diff` | (removed) | — | **no importer** (`grep -rn 'from "diff' src package/src tests tools` is empty) | — |
 | `js-yaml` | (removed) | — | **no importer** (`yaml` is the name in use) | — |
@@ -74,12 +90,13 @@ Out:
 - `src/vendor_deps.ts` (`https://dev.jspm.io/jszip@3.5.0` and the `deno.land` puppeteer URLs; PR 07);
 - the `quarto run` stdlib (`deno_std.ts`, `run_import_map.json`, `deno_std.lock`; PR 35);
 - adding `@types/*` packages for the untyped modules (a typing improvement, not a re-sourcing);
-- the `deno.jsonc` lint exclude for `src/vendor/cdn.skypack.dev/dayjs@1.8.21/dayjs.min.js` (dead entry, harmless; `deno.jsonc` is regenerated by `package/src/common/create-deno-config.ts`).
+- the `deno.jsonc` lint exclude for `src/vendor/cdn.skypack.dev/dayjs@1.8.21/dayjs.min.js` (dead entry, harmless; `deno.jsonc` is regenerated by `package/src/common/create-deno-config.ts`);
+- changelog: every package keeps its version and nothing changes for a user, so there is no line under `## Dependencies`.
 
 ### Interfaces
 
 No TypeScript interface changes.
-Besides the test, the files that change are `src/import_map.json`, `deno.lock` and one line of `.github/workflows/test-bundle.yml`.
+Besides the test, the files that change are `src/import_map.json`, `deno.lock` and two lines of `.github/workflows/test-bundle.yml`.
 Final state of the affected entries (the surrounding entries keep their current order):
 
 ```json
@@ -104,11 +121,10 @@ Final state of the affected entries (the surrounding entries keep their current 
 
 ### Files
 
-- Modify: `src/import_map.json:32` (`yaml`), `:42-44` (`dayjs/`, `moment-guess`, `ansi_up`), `:47-53` (`acorn/acorn`, `acorn/walk`, `binary-search-bounds`, `blueimpMd5`, `diff` removed, `observablehq/parser`, `js-yaml` removed), `:55-57` (`slimdom`, `fontoxpath`, `scss-parser`)
-- Modify: `deno.lock` (via `package/scripts/vendoring/update-lock.sh` after each map edit)
+- Modify: `src/import_map.json:33` (`yaml`), `:43-45` (`dayjs/`, `moment-guess`, `ansi_up`), `:48-54` (`acorn/acorn`, `acorn/walk`, `binary-search-bounds`, `blueimpMd5`, `diff` removed, `observablehq/parser`, `js-yaml` removed), `:56-58` (`slimdom`, `fontoxpath`, `scss-parser`)
+- Modify: `deno.lock` (via `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` after each map edit)
 - Modify: `.github/workflows/test-bundle.yml` (one render and one assertion, Task 6)
 - Test: `tests/unit/npm-deps-interop.test.ts` (new)
-- Modify: `dev-docs/runtime-migration/README.md` (PR 03 row status)
 
 ### Acceptance criteria
 
@@ -118,7 +134,7 @@ Final state of the affected entries (the surrounding entries keep their current 
 - `package/dist/bin/quarto dev-call build-artifacts && git status --short src/resources` → no changes (acorn-based IDE syntax check still runs and the bundles are unchanged).
 - The tests named in Verification pass.
 - `deno.lock` gains the twelve npm packages (`grep -cE '"npm:(js-yaml|dayjs|moment-guess|ansi_up|acorn|acorn-walk|binary-search-bounds|blueimp-md5|@observablehq/parser|slimdom|fontoxpath|scss-parser)@' deno.lock` prints at least `12`).
-  Entries for the replaced skypack URLs may stay in the file: `update-lock.sh` only adds, and nothing resolves them any more (the `Bundle Test` gate configures from an empty cache, so a stale entry cannot hide a missing download); `update-lock.sh --refresh`, a deliberate dependency update, drops them.
+  Entries for the replaced skypack URLs may stay in the file (it holds 55 `cdn.skypack.dev` entries today): the lock update only adds, and nothing resolves them any more (the `Bundle Test` gate configures from an empty cache, so a stale entry cannot hide a missing download); deleting `deno.lock` before the update, a deliberate dependency refresh that re-resolves every range, drops them and is not part of this PR.
   Skypack entries for `juice` stay legitimately (`package/scripts/deno_std/deno_std.ts` is a lockfile entrypoint).
 - The `Bundle Test` workflow (PR 00b: three OSes, empty caches, external-specifier scan, renders) is green, including the `date` render this PR adds (moment-guess and dayjs through esbuild's CommonJS conversion).
 
@@ -130,6 +146,7 @@ Final state of the affected entries (the surrounding entries keep their current 
 - Test: `tests/unit/npm-deps-interop.test.ts`
 
 This test is written against the *current* map and must pass before any entry changes; it then guards every later task.
+It uses `unitTest` from `tests/test.ts` and the assertions of `tests/asserts.ts`; it defines no helper.
 (It is a characterization test, not a red test: the behaviour it pins already exists.)
 
 - [ ] **Step 1: Write the test**
@@ -144,7 +161,7 @@ Create `tests/unit/npm-deps-interop.test.ts`:
  * src/import_map.json resolves to npm (formerly cdn.skypack.dev). Each test
  * imports exactly the way the consuming source file does, so a change in the
  * import map that alters ESM/CJS interop fails here before it fails in a
- * render. See dev-docs/runtime-migration/03-deps-skypack-to-npm.md.
+ * render.
  *
  * Copyright (C) 2026 Posit Software, PBC
  */
@@ -152,8 +169,16 @@ Create `tests/unit/npm-deps-interop.test.ts`:
 import { unitTest } from "../test.ts";
 import { assert, assertEquals } from "../asserts.ts";
 
-// src/core/yaml.ts
-import { dump, FAILSAFE_SCHEMA, load, Schema, Type, types } from "yaml";
+// src/core/yaml.ts, src/core/bibliography.ts
+import {
+  dump,
+  FAILSAFE_SCHEMA,
+  load,
+  loadAll,
+  Schema,
+  Type,
+  types,
+} from "yaml";
 // src/core/date.ts
 import dayjs from "dayjs/dayjs.min.js";
 import momentGuess from "moment-guess";
@@ -182,6 +207,11 @@ unitTest("npm interop - js-yaml named exports", async () => {
   assert(typeof Schema === "function" && typeof Type === "function");
   assert(typeof FAILSAFE_SCHEMA === "object" && typeof types === "object");
   assert(typeof types.int === "object", "types.int is a js-yaml Type");
+  // the iterator-less form of src/core/bibliography.ts returns every document
+  assertEquals(
+    loadAll("a: 1\n---\nb: 2", null, { schema: FAILSAFE_SCHEMA }),
+    [{ a: "1" }, { b: "2" }],
+  );
 });
 
 // deno-lint-ignore require-await
@@ -191,28 +221,40 @@ unitTest("npm interop - dayjs default export is callable", async () => {
 });
 
 // deno-lint-ignore require-await
-unitTest("npm interop - moment-guess default export guesses a format", async () => {
-  assertEquals(momentGuess("2020-01-02"), "YYYY-MM-DD");
-});
+unitTest(
+  "npm interop - moment-guess default export guesses a format",
+  async () => {
+    assertEquals(momentGuess("2020-01-02"), "YYYY-MM-DD");
+  },
+);
 
 // deno-lint-ignore require-await
 unitTest("npm interop - ansi_up named class export", async () => {
   const a = new AnsiUp();
   a.use_classes = true;
   // bold is emitted as an inline style even with use_classes; ansi-colors.ts strips it afterwards
-  assertEquals(a.ansi_to_html("\x1b[1mx\x1b[0m"), '<span style="font-weight:bold">x</span>');
+  assertEquals(
+    a.ansi_to_html("\x1b[1mx\x1b[0m"),
+    '<span style="font-weight:bold">x</span>',
+  );
 });
 
 // deno-lint-ignore require-await
 unitTest("npm interop - acorn named exports", async () => {
-  const ast = parseES6("const a = 1;", { ecmaVersion: 2020, sourceType: "module" });
+  const ast = parseES6("const a = 1;", {
+    ecmaVersion: 2020,
+    sourceType: "module",
+  });
   assertEquals(ast.type, "Program");
   assert(typeof Parser.extend === "function");
 });
 
 // deno-lint-ignore require-await
 unitTest("npm interop - acorn-walk named exports", async () => {
-  const ast = parseES6("const a = 1;", { ecmaVersion: 2020, sourceType: "module" });
+  const ast = parseES6("const a = 1;", {
+    ecmaVersion: 2020,
+    sourceType: "module",
+  });
   let visited = 0;
   simple(ast, { VariableDeclaration: () => visited++ });
   assertEquals(visited, 1);
@@ -260,7 +302,7 @@ unitTest("npm interop - scss-parser named parse", async () => {
 - [ ] **Step 2: Run it against the current (skypack) map**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts` Expected: twelve dots, `12 passed`.
-If skypack is unreachable from your network the run fails with a download error; in that case skip to Task 2, change the whole map in one go, and run this test afterwards (the sandbox this plan was written in had exactly that constraint).
+If skypack is unreachable from your network the run fails with a download error (`configure` would have failed the same way); in that case stop and tell the coordinator: Tasks 2 to 5 are then done with the whole map changed in one go, and this test is run afterwards (it passes under the final map: "Ready to launch").
 
 - [ ] **Step 3: Commit**
 
@@ -272,7 +314,8 @@ git commit -m "Add contract test for third-party package module shapes"
 ### Task 2: Core packages: `yaml`, `dayjs/`, `moment-guess`, `ansi_up`, `blueimpMd5`
 
 **Files:**
-- Modify: `src/import_map.json:32,42-44,50`
+- Modify: `src/import_map.json:33,43-45,51`
+- Modify: `deno.lock`
 
 - [ ] **Step 1: Edit the five entries**
 
@@ -307,21 +350,21 @@ with
 ```
 
 (`ansi_up@v6.0.2` loses its `v`: npm versions have no prefix.
-The `npm:/dayjs@1.8.21/` form with the leading slash is the prefix-mapping form already used by `"lodash/": "npm:/lodash@4.17.21/"` at line 45.)
+The `npm:/dayjs@1.8.21/` form with the leading slash is the prefix-mapping form already used by `"lodash/": "npm:/lodash@4.17.21/"` at line 46.)
 
-Then re-vendor and update the lockfile (needed after every import-map edit in this plan; the commit steps run it again so `deno.lock` is always committed with the map):
+Then re-vendor and update the lockfile (needed after every import-map edit in this plan, before any `package/dist/bin/quarto` command or test):
 
-Run: `package/scripts/vendoring/update-lock.sh && git diff --stat deno.lock` Expected: `deno.lock updated; commit it with the import-map change.` and a non-empty diff for `deno.lock` (the new `npm:` packages).
+Run: `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh && git diff --stat deno.lock` (Windows: `set "QUARTO_UPDATE_DENO_LOCK=1" && configure.cmd`) Expected: `configure` ends without error and `deno.lock` has a non-empty diff that only adds lines (the new `npm:` packages).
 
 - [ ] **Step 2: Type-check the consumers and run the contract test**
 
-Run: `package/dist/bin/tools/x86_64/deno check --import-map src/import_map.json src/core/yaml.ts src/core/date.ts src/core/ansi-colors.ts src/core/hash.ts` Expected: four `Check` lines, exit 0 (`deno check` without `--cached-only` downloads the packages on first use).
+Run: `package/dist/bin/tools/x86_64/deno check --allow-import --import-map src/import_map.json src/core/yaml.ts src/core/bibliography.ts src/core/date.ts src/core/ansi-colors.ts src/core/hash.ts` Expected: five `Check` lines, exit 0 (`--allow-import` because the graph still reaches the skypack entries of Tasks 3 to 5).
 
-Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts unit/yaml.test.ts unit/sass-cache.test.ts` Expected: all passed (`yaml.test.ts` exercises `load`/`dump` through `src/core/yaml.ts`; `sass-cache.test.ts` hashes with `md5HashSync`).
+Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts unit/yaml.test.ts unit/sass-cache.test.ts unit/bibliography-csl-json.test.ts unit/scholar-references.test.ts` Expected: all passed (`yaml.test.ts` exercises `load`/`dump` through `src/core/yaml.ts`; `sass-cache.test.ts` hashes with `md5HashSync`; the two bibliography tests call `renderToCSLJSON`, which reads a YAML bibliography with `loadAll`).
 
-- [ ] **Step 3: Render the date and ANSI fixtures**
+- [ ] **Step 3: Render the date, bibliography and ANSI fixtures**
 
-Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/render/render-date.test.ts smoke/render/render-title-block.test.ts` Expected: all passed.
+Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/render/render-date.test.ts smoke/render/render-title-block.test.ts smoke/scholar/render-scholar.test.ts` Expected: all passed.
 `render-date.test.ts` renders `tests/docs/date/fr.qmd`, `fr-FR.qmd`, `fr-CA.qmd` and asserts `octobre`, which exercises `dayjs.locale(...)` with the dynamically imported resource locale and `moment-guess` for the date format.
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent docs/smoke-all/jupyter/error/traceback.qmd docs/smoke-all/2024/02/03/8580-b.qmd` Expected: all passed (Jupyter tracebacks with ANSI escapes go through `AnsiUp`; requires the test Python environment from `./configure-test-env.sh`).
@@ -329,7 +372,6 @@ Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent docs/smoke-
 - [ ] **Step 4: Commit**
 
 ```bash
-package/scripts/vendoring/update-lock.sh
 git add src/import_map.json deno.lock
 git commit -m "Resolve js-yaml, dayjs, moment-guess, ansi_up and blueimp-md5 from npm"
 ```
@@ -337,7 +379,8 @@ git commit -m "Resolve js-yaml, dayjs, moment-guess, ansi_up and blueimp-md5 fro
 ### Task 3: OJS and build tooling: `acorn/acorn`, `acorn/walk`, `observablehq/parser`
 
 **Files:**
-- Modify: `src/import_map.json:47-48,52`
+- Modify: `src/import_map.json:48-49,53`
+- Modify: `deno.lock`
 
 - [ ] **Step 1: Edit the three entries**
 
@@ -361,12 +404,13 @@ with
 ```
 
 The `/src/index.js` subpath is deliberate: the package's CJS `main` does not expose `parseModule` as a named export under Deno's interop (verified: `Object.keys(mod)` is `["default", "module.exports"]`), while the ESM source does.
+In `deno.lock` the package brings its own `acorn@7.4.1` and `acorn-walk@7.2.0`, and the peer of `acorn-class-fields@1.0.0` may move from `acorn@8.19.0` to `acorn@8.4.0`, the copy `build-artifacts/cmd.ts` extends (`Parser.extend(classFields)`); Step 4 exercises it.
 
-Re-vendor: `package/scripts/vendoring/update-lock.sh` (as in Task 2 Step 1).
+Re-vendor: `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` (as in Task 2 Step 1).
 
 - [ ] **Step 2: Type-check and run the contract test**
 
-Run: `package/dist/bin/tools/x86_64/deno check --import-map src/import_map.json src/execute/ojs/extract-resources.ts src/execute/ojs/compile.ts src/execute/ojs/ojs-tools.ts src/command/dev-call/build-artifacts/cmd.ts` Expected: exit 0.
+Run: `package/dist/bin/tools/x86_64/deno check --allow-import --import-map src/import_map.json src/execute/ojs/extract-resources.ts src/execute/ojs/compile.ts src/execute/ojs/ojs-tools.ts src/command/dev-call/build-artifacts/cmd.ts` Expected: exit 0.
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts` Expected: `12 passed`.
 
@@ -381,7 +425,6 @@ Run: `package/dist/bin/quarto dev-call build-artifacts && git status --short src
 - [ ] **Step 5: Commit**
 
 ```bash
-package/scripts/vendoring/update-lock.sh
 git add src/import_map.json deno.lock
 git commit -m "Resolve acorn, acorn-walk and @observablehq/parser from npm
 
@@ -392,7 +435,8 @@ the CJS main does not expose parseModule as a named export under Deno."
 ### Task 4: Sass: `scss-parser`
 
 **Files:**
-- Modify: `src/import_map.json:57`
+- Modify: `src/import_map.json:58`
+- Modify: `deno.lock`
 
 - [ ] **Step 1: Edit the entry**
 
@@ -405,7 +449,7 @@ with
     "scss-parser": "npm:scss-parser@1.0.6",
 ```
 
-Re-vendor: `package/scripts/vendoring/update-lock.sh` (as in Task 2 Step 1).
+Re-vendor: `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` (as in Task 2 Step 1).
 
 - [ ] **Step 2: Run the Sass analyzer tests and a themed render**
 
@@ -414,7 +458,6 @@ Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-de
 - [ ] **Step 3: Commit**
 
 ```bash
-package/scripts/vendoring/update-lock.sh
 git add src/import_map.json deno.lock
 git commit -m "Resolve scss-parser from npm"
 ```
@@ -422,7 +465,8 @@ git commit -m "Resolve scss-parser from npm"
 ### Task 5: Test-only packages and the two unused entries
 
 **Files:**
-- Modify: `src/import_map.json:49,51,53,55-56`
+- Modify: `src/import_map.json:50,52,54,56-57`
+- Modify: `deno.lock`
 
 - [ ] **Step 1: Confirm `diff` and `js-yaml` have no importers**
 
@@ -457,7 +501,7 @@ with
     "fontoxpath": "npm:fontoxpath@3.29.1",
 ```
 
-Re-vendor: `package/scripts/vendoring/update-lock.sh` (as in Task 2 Step 1).
+Re-vendor: `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` (as in Task 2 Step 1).
 
 - [ ] **Step 3: Confirm no skypack reference remains and the JSON is valid**
 
@@ -472,7 +516,6 @@ Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent docs/smoke-
 - [ ] **Step 5: Commit**
 
 ```bash
-package/scripts/vendoring/update-lock.sh
 git add src/import_map.json deno.lock
 git commit -m "Resolve test-only packages from npm; drop unused diff and js-yaml entries"
 ```
@@ -480,7 +523,7 @@ git commit -m "Resolve test-only packages from npm; drop unused diff and js-yaml
 ### Task 6: Prove the CommonJS packages bundle
 
 **Files:**
-- Modify: `.github/workflows/test-bundle.yml` (the "Run the bundle from an empty DENO_DIR" step from PR 00b)
+- Modify: `.github/workflows/test-bundle.yml` (the "Run the bundle from an empty DENO_DIR" step)
 
 Skypack served every package as pre-converted ESM.
 From npm, three of the bundled packages are CommonJS and reach esbuild's CommonJS-to-ESM conversion through `@luca/esbuild-deno-loader`: `moment-guess` (`main: dist/bundle.js`; dependencies `arg`, `chalk`), `blueimp-md5` (a UMD script whose CommonJS branch exports `md5`) and `scss-parser` (`main: lib/index.js`, which requires `lodash` and `invariant`).
@@ -489,18 +532,27 @@ The dev-mode tests above run on Deno's own interop, not on the bundle, so this t
 
 - [ ] **Step 1: Build the bundle and render with it**
 
-Run (Linux; on macOS replace the `XDG_CACHE_HOME` line by `rm -rf ~/Library/Caches/quarto/sass`):
+`quarto-bld prepare-dist` deletes `package/dist/config`, and the dev launcher then fails with "Quarto requires reconfiguration"; save the directory and put it back, as `.github/workflows/test-bundle.yml` does (steps "Save the dev configuration" and "Restore the dev configuration for quarto run --dev").
+The launchers run the dev sources while `src/quarto.ts` exists, so it is moved aside for the renders and restored whatever their exit status.
+
+Run (Linux; on macOS replace the `XDG_CACHE_HOME` export by `rm -rf ~/Library/Caches/quarto/sass`):
 ```bash
-cd package/src && ./quarto-bld prepare-dist --set-version $(cat ../../version.txt) && cd ../..
+SAVE=$(mktemp -d) && cp -R package/dist/config "$SAVE/dist-config"
+(cd package/src && ./quarto-bld prepare-dist --set-version $(cat ../../version.txt))
+rm -rf package/dist/config && cp -R "$SAVE/dist-config" package/dist/config
 package/dist/bin/quarto run --dev tools/check-bundle-externals.ts package/pkg-working/bin/quarto.js
 mv src/quarto.ts src/quarto1.ts
-export DENO_DIR=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d)
-package/pkg-working/bin/quarto render tests/docs/date/fr.qmd --to html && grep -c octobre tests/docs/date/fr.html
-package/pkg-working/bin/quarto render tests/docs/callouts.qmd --to html
-package/pkg-working/bin/quarto render tests/docs/ojs/test-ojs.qmd --to html
-mv src/quarto1.ts src/quarto.ts; unset DENO_DIR XDG_CACHE_HOME
+(
+  set -e
+  export DENO_DIR=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d)
+  package/pkg-working/bin/quarto render tests/docs/date/fr.qmd --to html
+  grep -c octobre tests/docs/date/fr.html
+  package/pkg-working/bin/quarto render tests/docs/callouts.qmd --to html
+  package/pkg-working/bin/quarto render tests/docs/ojs/test-ojs.qmd --to html
+); status=$?
+mv src/quarto1.ts src/quarto.ts; echo "renders exit: $status"
 ```
-Expected: `OK: no external module specifiers in package/pkg-working/bin/quarto.js`; the date render succeeds and `grep -c` prints a number of at least `1` (`moment-guess` guessed `2022/10/1`, `dayjs` formatted it in French); the callouts render compiles the Bootstrap theme on an empty Sass cache (`md5HashBytes` through `blueimp-md5`, the CSS-variables block through `scss-parser`); the OJS render parses cells with `@observablehq/parser` and `acorn`.
+Expected: `OK: no external module specifiers in package/pkg-working/bin/quarto.js`; `renders exit: 0`; `git status --short src` shows `src/quarto.ts` back in place; the date render succeeds and `grep -c` prints a number of at least `1` (`moment-guess` guessed `2022/10/1`, `dayjs` formatted it in French); the callouts render compiles the Bootstrap theme on an empty Sass cache (`md5HashBytes` through `blueimp-md5`, the CSS-variables block through `scss-parser`); the OJS render parses cells with `@observablehq/parser` and `acorn`.
 A `Dynamic require of "..." is not supported` or `... is not a function` error here is a CommonJS conversion failure: revert that package's map line (its task is one commit) and record the package in the PR.
 Remove the outputs: `git clean -fdx tests/docs/date tests/docs/callouts.html tests/docs/callouts_files tests/docs/ojs` after checking `git clean -ndx` lists only render outputs.
 
@@ -530,60 +582,62 @@ git add .github/workflows/test-bundle.yml
 git commit -m "Bundle gate: render a French date (moment-guess and dayjs from npm)"
 ```
 
-### Task 7: Status row
+### Task 7: Push and open the PR
 
-**Files:**
-- Modify: `dev-docs/runtime-migration/README.md`
+- [ ] **Step 1 (maintainer): Push the branch and open the PR**
 
-- [ ] **Step 1: Set the PR 03 row's status to `in progress` and commit**
+After the wrap-up (the Verification below and `AGENTS.md` "Coordinator"), push `rt/03-deps-skypack-to-npm` to `upstream` and open the PR from there.
 
-```bash
-git add dev-docs/runtime-migration/README.md
-git commit -m "runtime-migration: PR 03 in progress"
-```
+- [ ] **Step 2: Read the PR checks**
+
+`Bundle Test` (three OSes, including the date render of Task 6), `Smoke Tests` and `Runtime Boundary` are green; paste the output of Task 6 Step 1 in the PR description.
 
 ## Verification
 
-Before opening the PR, from a clean cache to prove nothing depends on a previously cached skypack module:
+Before Task 7, from the repository root and from a clean cache to prove nothing depends on a previously cached skypack module:
 
 ```bash
 rm -rf package/dist/bin/deno_cache && ./configure.sh      # frozen deno.lock; re-populates the cache without skypack
 git status --short                                          # empty: configure wrote nothing, deno.lock is committed
 package/dist/bin/quarto --version                           # 99.9.9
 package/dist/bin/quarto check                               # all sections OK
-cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent \
+(cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent \
   unit/npm-deps-interop.test.ts unit/yaml.test.ts unit/binary-search.test.ts \
   unit/scss-analyzer-parse.test.ts unit/sass-cache.test.ts \
+  unit/bibliography-csl-json.test.ts unit/scholar-references.test.ts \
   smoke/render/render-date.test.ts smoke/render/render-title-block.test.ts \
+  smoke/scholar/render-scholar.test.ts \
   smoke/render/render-ojs.test.ts $(find smoke/ojs -name '*.test.ts') \
-  smoke/site/render-site-themes.test.ts
-cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent \
+  smoke/site/render-site-themes.test.ts)
+(cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent \
   docs/smoke-all/jupyter/error/traceback.qmd docs/smoke-all/2024/09/30/10931.qmd \
-  docs/smoke-all/2024/04/26/9365.qmd docs/smoke-all/crossrefs/float/docx/docx-jupyter-1.qmd
+  docs/smoke-all/2024/04/26/9365.qmd docs/smoke-all/crossrefs/float/docx/docx-jupyter-1.qmd)
 package/dist/bin/quarto dev-call build-artifacts && git status --short src/resources   # empty
-quarto run --dev tools/check-runtime-boundary.ts            # unchanged counts: no counted file changes Deno.* or std imports
+package/dist/bin/quarto run --dev tools/check-test-imports.ts     # every remote module the tests reach is pinned by deno.lock
+package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts # unchanged counts (src 86/7, tests 776/173): no counted file changes Deno.* or std imports
 ```
 
 Plus Task 6 (the bundle on an empty `DENO_DIR`).
-On the PR: `Bundle Test` (three OSes, including the date render), `Smoke Tests` (both OSes) and `Runtime Boundary` green.
+On the PR (Task 7 Step 2): `Bundle Test` (three OSes, including the date render), `Smoke Tests` (both OSes) and `Runtime Boundary` green.
 
 ## Review checklist
 
 - [ ] Versions are identical to the skypack entries (`js-yaml@4.1.1`, `dayjs@1.8.21`, `moment-guess@1.2.4`, `ansi_up@6.0.2`, `acorn@8.4.0`, `acorn-walk@8.2.0`, `binary-search-bounds@2.0.5`, `blueimp-md5@2.19.0`, `@observablehq/parser@4.5.0`, `slimdom@4.2.0`, `fontoxpath@3.29.1`, `scss-parser@1.0.6`).
 - [ ] `observablehq/parser` points at `/src/index.js` and the commit message says why.
 - [ ] `dayjs/` keeps the trailing-slash prefix form so `dayjs/dayjs.min.js` still resolves.
-- [ ] No consumer file changed (`git diff --stat` touches `src/import_map.json`, `deno.lock`, the new test, `.github/workflows/test-bundle.yml` and the README only).
+- [ ] No consumer file changed (`git diff --stat` touches `src/import_map.json`, `deno.lock`, the new test, `.github/workflows/test-bundle.yml` and this plan's execution log only).
 - [ ] Every commit that changes `src/import_map.json` also changes `deno.lock`.
 - [ ] Task 6 ran the bundle on an empty `DENO_DIR` and Sass cache; the PR description pastes its output.
 - [ ] `diff` and `js-yaml` removals are backed by the empty grep in Task 5 step 1.
-- [ ] The contract test imports each name exactly as the consumer does (default vs named).
+- [ ] The contract test imports each name exactly as the consumer does (default vs named), `loadAll` included.
+- [ ] Each `deno.lock` diff only adds lines, apart from the `acorn-class-fields` peer line named in Task 3.
 
 ## Risks and rollback
 
 - A consumer relies on a skypack-specific ESM shim that npm's CJS build lacks.
   The contract test and the named smoke tests cover every importer; if a render still breaks, revert the single map line for that package (each task is one commit) and open an issue with the stack trace.
 - The release bundle resolves `npm:` through `@luca/esbuild-deno-loader`, and three of the packages are CommonJS on npm (Task 6).
-  The gate is PR 00b's `Bundle Test` (empty caches, three OSes, renders that call each CommonJS package) plus Task 6's local run.
+  The gate is the `Bundle Test` workflow (empty caches, three OSes, renders that call each CommonJS package) plus Task 6's local run.
   The `/src/index.js` subpath of `@observablehq/parser` is resolved by the same node-resolution code path as `lodash/cloneDeep.js`.
 - Offline builds: `src/import_map.json` no longer needs skypack, but `configure` still does: `package/scripts/deno_std/deno_std.ts` (vendored by `vendor.sh` and cached by `download.sh`) imports `juice` from skypack and `@std` 0.224 modules from `deno.land` until PR 35.
   After Phase 0 the hosts `configure` needs are jsr.io, registry.npmjs.org, deno.land and cdn.skypack.dev (the last two for the `quarto run` stdlib only).
@@ -593,16 +647,11 @@ On the PR: `Bundle Test` (three OSes, including the date render), `Smoke Tests` 
 
 None left open.
 Recorded:
-1. **`src/dev_import_map.json` and `package/src/common/create-dev-import-map.ts`** (dead: no reader, no caller, they reference a `vendor/` directory that no longer exists) are deleted in PR 07's last task (Phase 0 exit), where every remaining `deno.land`/skypack reference is removed or allow-listed; `.claude/CLAUDE.md:25` and `tests/README.md:369` are updated there.
-2. **`dev-docs/add-typescript-dependency.md`** is rewritten by PR 00b with the lockfile workflow.
+1. **`src/dev_import_map.json` and `package/src/common/create-dev-import-map.ts`** (dead: no reader, no caller, they reference a `vendor/` directory that no longer exists) are deleted in PR 07b (Phase 0 exit), where every remaining `deno.land`/skypack reference is removed or allow-listed; `.claude/CLAUDE.md:25` and `tests/README.md:374` are updated there.
+2. **`dev-docs/add-typescript-dependency.md`** was rewritten by PR 00b (#15509) with the lockfile workflow.
 
-Review items closed here: the false `--cached-only` claim (Context and Task 2), the missing re-vendor step (every map edit is followed by `update-lock.sh`), skypack outside the import map (Context, Out), the weak CommonJS gate (Task 6 and the `date` render in the bundle gate).
+Review items closed here: the false `--cached-only` claim (Context and Task 2), the missing re-vendor step (every map edit is followed by the lock update), skypack outside the import map (Context, Out), the weak CommonJS gate (Task 6 and the `date` render in the bundle gate).
 
-## Preparation notes (2026-12-14, `main` adcd282, re-checked on f79a11b)
+## Execution log
 
-Not yet a "Ready to launch" section (`PREPARE-A-PLAN.md`); facts already verified so the preparatory session does not redo them (this section sits at the end of the plan so that the line numbers cited by `OPEN-DECISIONS.md` rows stay valid):
-
-- The twelve `npm:` specifiers of "Interfaces", imported exactly as the consumers do, pass `deno check` and run under Deno 2.9.8 (TypeScript 6.0.3), including `loadAll` from `yaml` for `src/core/bibliography.ts:16` (the `OPEN-DECISIONS.md` PR 03 row); the Context's "Deno 2.7.14" is superseded.
-- `src/import_map.json` line numbers in this plan are all one too low on `main` (`yaml` is `:33`, `dayjs/` `:43`, `acorn/acorn` `:48`, `scss-parser` `:58`); `deno.lock` holds 55 `cdn.skypack.dev` entries that stay (the update only adds).
-- `.github/workflows/test-bundle.yml` has the step "Run the bundle from an empty DENO_DIR" and the two anchor lines Task 6 Step 2 inserts after; `tools/check-bundle-externals.ts` takes the bundle path as Task 6 Step 1 writes it; `version.txt` exists; every existing test file and fixture this plan names exists (`tests/unit/npm-deps-interop.test.ts` is new, created by Task 1).
-- Still to fold or fix before launch: the 13 `update-lock.sh` mentions (`QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh`), `--allow-import` on the two `deno check` commands, Task 7 and the README entries of "Files" and the review checklist (cancelled: no status edit on a PR branch), the PR 03 row (`loadAll` in the shape table, the test and Task 2's `deno check` list; `--allow-import`), and the row "PRs 03, 05, 06 and 07, `quarto run --dev` after `prepare-dist`" (from #15509: Task 6's bundle scan saves `package/dist/config` before `prepare-dist` and restores it after, as `.github/workflows/test-bundle.yml` does).
+One entry per task: the commands run and their quoted output.
