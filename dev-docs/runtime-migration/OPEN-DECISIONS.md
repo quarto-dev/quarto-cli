@@ -14,7 +14,7 @@ A plan is prepared before it runs (`PREPARE-A-PLAN.md`): the preparatory session
 2. Check each row under [Several plans](#several-plans) for applicability, then read [Any plan](#any-plan).
 3. Apply the release correction in [Settled decisions](#settled-decisions) if you are working on a Phase 1 plan or on PRs 33–38.
 
-Plans 05, 18 and HL have their corrections folded into the plan text; 05 and HL also have rows added after that rewrite (00b was folded the same way and merged as #15509). Rows about merged or closed plans are kept for reference in the last subsection.
+Plans 05, 18 and HL have their corrections folded into the plan text; 05 also has rows added after that rewrite (00b was folded the same way and merged as #15509; HL's later rows were folded when it was prepared, 2026-12-16). Rows about merged or closed plans are kept for reference in the last subsection.
 
 You can also search by the PR labels in the first column ("PR NN …", "PRs NN, NN and NN …", "Any plan …").
 To print the rows for one plan, set `NN` to its row id in README "The sequence" (`08`, `14b`, `27b`) and run from the repository root:
@@ -121,13 +121,6 @@ See also, for PR 07 — Open choices: "PRs 06 and 07 Decision 1". Settled decisi
 | PR 02b (audit of 2026-11-16) | Skip the `deno cache --lock=deno.lock --frozen=false … tools/codemod-import-type.ts` step (`02b-node-compatible-ts-syntax.md:901`) and drop `deno.lock` from "Files" and from the Task 5 `git add`: the committed lock covers the six vendored entrypoints only, PR 09 did not add `npm:ts-morph` to it, and tools run through `quarto run --dev` unlocked. In Task 7 step 2 the "Codemod contract tests" step already exists (`.github/workflows/runtime-boundary.yml:59-60`): add only the `--check` step, and add `tools/codemod-import-type.ts` to both `paths:` lists of that workflow. Moved lines: `website-listing-shared.ts:185,202` are 191, 208; `src/config/types.ts:368,377` are 372, 381. The syntax inventory is unchanged: 48 rejected files of 1,172 | PR 02b executor | PR 02b step 0 |
 | PR 02b Task 6 Step 4, the `TS1484` probe | `src/core/text.ts` has no import the codemod can turn into `import type` (its imports are `sprintf`, `rgb24` and `lines`, all values), so the probe cannot run on that file. Probe a file the codemod changed (read the list from `git diff --stat` after Step 3), for example `src/command/render/render.ts`, whose `FormatPandoc` import (`:30`) is used only as a type (`:557`). `git checkout -- <file>` restores the whole file to `HEAD`, and Step 3's codemod changes stay uncommitted until Step 5, so the checkout would also discard every `import type` the tool added to that file, and the `--check` run after it would report a changed file. Undo the probe by editing the one line back to `import type`, then check that `git diff --stat` matches the one taken before the probe | executor | step 0 of PR 02b |
 | PR 02b, moved lines and re-measured counts (2026-12-09) | The two enums of `src/project/types/website/listing/website-listing-shared.ts` are at lines 192 and 209 (plan: 185, 202; the audit row above: 191, 208). Informative, since the codemod recomputes it: TypeScript 6.0.2 `transpileModule` drops about 2,100 import bindings in 521 files (`src` 1,796 in 357, `tests` 249 in 136, `package/src` 55 in 28), against the plan's 2,067 in 504 | PR 02b executor | PR 02b step 0 |
-
-### PR HL
-
-| Where | Decision | Decider | Trigger |
-|---|---|---|---|
-| PR HL Task 4 Step 2, rule D's row (from the 2026-12-10 review) | Under rule D, do not add the new row `HL-test-harness-leak-repair.md:287` asks for ("PRs HL, 23 and 31"): the lookup command at the top of this file does not find a first column with `HL` before the numbers for NN=23 or 31, and PRs 15 and 16 would still read the three `?? true` defaults in the row "PRs 15, 16, 23 and 31, sanitizer checks". Edit that row instead: add the cluster table, state the defaults `tests/test.ts` then has (`exit` `?? true`; `resources` and `ops` `test.type !== "smoke"`), say that unit tests, which PRs 15, 16 and 31 rely on, keep all three sanitizers, and say what replaces the `?? true` check of PR 23's `registerTest`. Add `HL` to that row's first column after the numbers ("PRs 15, 16, 23, 31 and HL, sanitizer checks") | executor | step 0 of PR HL |
-| PR HL Task 4 Step 1, leaks without a trace (from the 2026-12-10 review) | The step clusters leaks by "first trace frame outside Deno and `@std`", but the CI runs do not pass `--trace-leaks`, and the plan records a file leak that Deno 2.9.8 reports with no trace even with it (`HL-test-harness-leak-repair.md:36`, `:204`). For a CI report without a frame, rerun that test file locally with `--trace-leaks`: `QUARTO_DENO_EXTRA_OPTIONS=--trace-leaks ./run-tests.sh <file>` on POSIX; on Windows set the PowerShell variable `$QUARTO_DENO_EXTRA_OPTIONS = "--trace-leaks"` in the session that runs `.\run-tests.ps1 <file>` (the script reads that variable, not `$env:QUARTO_DENO_EXTRA_OPTIONS`, `tests/run-tests.ps1:241`). If it still has no frame, record the origin as `unknown` and cluster by the reported resource or op, listing the test files in each cluster; handle a cluster of at most 10 files under rule C, and for more, stop and ask the maintainer as rule D does | executor | step 0 of PR HL |
 
 ### PR 15
 
@@ -331,6 +324,7 @@ See also, for PR 37 — Settled decisions: "PR 33 Tasks 3, 5, 14, 15, and PR 37 
 No row of their own; rows in "Open choices" or "Settled decisions" that name them in the first column:
 
 - PR 18 — Settled decisions: "PR 18 Decision 1".
+- PR HL — none; prepared, see the plan's "Ready to launch". Under "Several plans", "PRs 15, 16, 23 and 31, sanitizer checks" is the row its Task 4 rule D edits.
 - PR 38 — Settled decisions: "Phase 1 plans, PRs 33–37 and tooling PR 38, release correction".
 
 ### Several plans
