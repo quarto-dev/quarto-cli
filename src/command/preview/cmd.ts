@@ -66,7 +66,7 @@ export const previewCommand = new Command()
   )
   .option(
     "--host [host:string]",
-    "Hostname to bind to (defaults to 127.0.0.1)",
+    "Hostname to bind to (defaults to 127.0.0.1). A preview bound beyond localhost is unauthenticated: anyone who can reach it can view its pages, trigger renders and stop it.",
   )
   .option(
     "--render [format:string]",

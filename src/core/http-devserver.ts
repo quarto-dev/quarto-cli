@@ -39,6 +39,9 @@ export function httpDevServer(
   stopServer: VoidFunction,
   isPresentation?: boolean,
 ): HttpDevServer {
+  // the injected client sends this token when it opens its socket
+  const token = crypto.randomUUID();
+
   // track clients
   interface Client {
     socket: WebSocket;
@@ -104,6 +107,7 @@ export function httpDevServer(
   };
 
   const kQuartoPreviewJs = "quarto-preview.js";
+  const kTokenParam = "quartoPreviewToken";
   return {
     handle: (req: Request) => {
       // handle requests for quarto-preview.js
@@ -126,6 +130,9 @@ export function httpDevServer(
         const contents = await Deno.readFile(path);
         return httpContentResponse(contents, "text/javascript");
       } else {
+        if (url.searchParams.get(kTokenParam) !== token) {
+          return new Response("Forbidden", { status: 403 });
+        }
         try {
           const { socket, response } = Deno.upgradeWebSocket(req);
           const client: Client = { socket };
@@ -153,6 +160,7 @@ export function httpDevServer(
         inputFile,
         isPresentation,
         getiFrameURL(req),
+        token,
       );
       return script;
     },
@@ -166,6 +174,7 @@ export function httpDevServer(
         inputFile,
         isPresentation,
         getiFrameURL(req),
+        token,
       );
       const scriptContents = new TextEncoder().encode("\n" + script);
       const fileWithScript = new Uint8Array(
@@ -312,18 +321,33 @@ export class HttpDevServerRenderMonitor {
   private static lastRenderTime_: number | undefined;
 }
 
-function devServerClientScript(
+export function devServerClientScript(
   inputFile?: string,
   isPresentation?: boolean,
   iframeURL?: URL,
+  token?: string,
 ): string {
   const options = {
-    origin: iframeURL ? devserverOrigin(iframeURL) : null,
-    search: iframeURL ? iframeURL.search : null,
-    inputFile: inputFile || null,
+    // unset values are empty strings, not null: the client treats a null
+    // inputFile as missing and skips posting navigate/openfile to the IDE
+    origin: iframeURL ? devserverOrigin(iframeURL) : "",
+    search: iframeURL ? iframeURL.search : "",
+    inputFile: inputFile || "",
     isPresentation: !!isPresentation,
+    token: token || "",
   };
-  return renderEjs(resourcePath(`preview/quarto-preview.html`), options);
+  return renderEjs(resourcePath(`preview/quarto-preview.html`), {
+    optionsJson: previewClientOptionsJson(options),
+  });
+}
+
+// JSON literal safe to emit inside a <script> element: no `<` survives, so
+// neither `</script>` nor `<!--` can appear in the output.
+export function previewClientOptionsJson(
+  options: Record<string, unknown>,
+): string {
+  return JSON.stringify(options).replaceAll("<", "\\u003c")
+    .replaceAll(">", "\\u003e");
 }
 
 function devserverOrigin(iframeURL: URL) {

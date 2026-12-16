@@ -35,8 +35,6 @@ import { isHtmlContent, isPdfContent, isTextContent } from "../../core/mime.ts";
 import { PromiseQueue } from "../../core/promise.ts";
 import { inputFilesDir } from "../../core/render.ts";
 
-import { kQuartoRenderCommand } from "../render/constants.ts";
-
 import {
   previewUnableToRenderResponse,
   printWatchingForChangesMessage,
@@ -302,22 +300,13 @@ export async function preview(
 }
 
 export interface PreviewRenderRequest {
-  version: 1 | 2;
   path: string;
   format?: string;
 }
 
 export function isPreviewRenderRequest(req: Request) {
-  if (req.url.includes(kQuartoRenderCommand)) {
-    return true;
-  } else {
-    const token = renderToken();
-    if (token) {
-      return req.url.includes(token);
-    } else {
-      return false;
-    }
-  }
+  const token = renderToken();
+  return token ? req.url.includes(token) : false;
 }
 
 export function isPreviewTerminateRequest(req: Request) {
@@ -325,34 +314,43 @@ export function isPreviewTerminateRequest(req: Request) {
   return req.url.includes(kTerminateToken);
 }
 
+// Control requests come from IDEs on the same machine, server side: no
+// Origin or Sec-Fetch-Site header (Chromium and Firefox add at least one of
+// them to requests to localhost, 127.0.0.1 and [::1]) and one of these hosts.
+export function isTrustedControlRequest(req: Request): boolean {
+  if (req.headers.has("Origin") || req.headers.has("Sec-Fetch-Site")) {
+    return false;
+  }
+  return ["localhost", "127.0.0.1", "[::1]"].includes(
+    new URL(req.url).hostname,
+  );
+}
+
+// A subresource load (img, script, fetch) initiated by a page of another
+// origin, including another port on localhost. Rendering runs document code,
+// so the preview server must not render for it. Same-origin is exempt because
+// our own pages fetch outputs (e.g. pdf.js fetching the PDF); navigations are
+// exempt because IDE viewers load the preview in a cross-site iframe. No
+// Sec-Fetch headers (IDEs, curl) is not a cross-site request.
+export function isCrossSiteSubresourceRequest(req: Request): boolean {
+  const site = req.headers.get("Sec-Fetch-Site");
+  return site !== null && site !== "same-origin" && site !== "none" &&
+    req.headers.get("Sec-Fetch-Mode") !== "navigate";
+}
+
 export function previewRenderRequest(
   req: Request,
   hasClients: boolean,
-  baseDir?: string,
 ): PreviewRenderRequest | undefined {
-  // look for v1 rstudio format (requires baseDir b/c its a relative path)
-  const match = req.url.match(
-    new RegExp(`/${kQuartoRenderCommand}/(.*)$`),
-  );
-  if (match && baseDir) {
-    return {
-      version: 1,
-      path: join(baseDir, match[1]),
-    };
-  } else {
-    const token = renderToken();
-    if (token && req.url.includes(token)) {
-      const url = new URL(req.url);
-      const path = url.searchParams.get("path");
-      if (path) {
-        if (hasClients) {
-          return {
-            version: 2,
-            path,
-            format: url.searchParams.get("format") || undefined,
-          };
-        }
-      }
+  const token = renderToken();
+  if (token && req.url.includes(token)) {
+    const url = new URL(req.url);
+    const path = url.searchParams.get("path");
+    if (path && hasClients) {
+      return {
+        path,
+        format: url.searchParams.get("format") || undefined,
+      };
     }
   }
 }
@@ -362,38 +360,34 @@ export async function previewRenderRequestIsCompatible(
   project: ProjectContext,
   format?: string,
 ) {
-  if (request.version === 1) {
-    return true; // rstudio manages its own request compatibility state
-  } else {
-    // When the caller does not pin a format, the compatibility check
-    // resolves the format from the file via renderFormats, which consults
-    // fileInformationCache. The cache may carry frontmatter from a prior
-    // render; invalidate it here so a format edit since the last render
-    // is detected on this request (#14533).
-    //
-    // Skip the invalidation while a render is in flight. invalidateForFile
-    // removes the transient .quarto_ipynb that the in-flight render is
-    // writing or reading, which would either throw from safeRemoveSync
-    // (Windows file lock) or orphan the inode (Linux). The in-flight
-    // render's own renderForPreview already invalidates and repopulates
-    // the cache at its start, so the cache reflects the in-flight render's
-    // view until it completes. A frontmatter edit made during the
-    // in-flight window is picked up on the next compatibility check after
-    // the render finishes.
-    if (
-      request.format === undefined &&
-      !HttpDevServerRenderMonitor.isRendering()
-    ) {
-      project.fileInformationCache?.invalidateForFile(request.path);
-    }
-    const reqFormat = await previewFormat(
-      request.path,
-      project,
-      request.format,
-      undefined,
-    );
-    return reqFormat === format;
+  // When the caller does not pin a format, the compatibility check
+  // resolves the format from the file via renderFormats, which consults
+  // fileInformationCache. The cache may carry frontmatter from a prior
+  // render; invalidate it here so a format edit since the last render
+  // is detected on this request (#14533).
+  //
+  // Skip the invalidation while a render is in flight. invalidateForFile
+  // removes the transient .quarto_ipynb that the in-flight render is
+  // writing or reading, which would either throw from safeRemoveSync
+  // (Windows file lock) or orphan the inode (Linux). The in-flight
+  // render's own renderForPreview already invalidates and repopulates
+  // the cache at its start, so the cache reflects the in-flight render's
+  // view until it completes. A frontmatter edit made during the
+  // in-flight window is picked up on the next compatibility check after
+  // the render finishes.
+  if (
+    request.format === undefined &&
+    !HttpDevServerRenderMonitor.isRendering()
+  ) {
+    project.fileInformationCache?.invalidateForFile(request.path);
   }
+  const reqFormat = await previewFormat(
+    request.path,
+    project,
+    request.format,
+    undefined,
+  );
+  return reqFormat === format;
 }
 
 // determine the format to preview
@@ -751,7 +745,7 @@ function htmlFileRequestHandler(
   );
 }
 
-function htmlFileRequestHandlerOptions(
+export function htmlFileRequestHandlerOptions(
   baseDir: string,
   defaultFile: string,
   inputFile: string,
@@ -772,13 +766,13 @@ function htmlFileRequestHandlerOptions(
     onRequest: async (req: Request) => {
       if (devserver.handle(req)) {
         return Promise.resolve(devserver.request(req));
+      } else if (
+        (isPreviewTerminateRequest(req) || isPreviewRenderRequest(req)) &&
+        !isTrustedControlRequest(req)
+      ) {
+        return Promise.resolve(new Response("Forbidden", { status: 403 }));
       } else if (isPreviewTerminateRequest(req)) {
         exitWithCleanup(0);
-      } else if (req.url.endsWith("/quarto-render/")) {
-        // don't wait for the promise so the
-        // caller gets an immediate reply
-        renderHandler();
-        return Promise.resolve(httpContentResponse("rendered"));
       } else if (isPreviewRenderRequest(req)) {
         const outputFile = format.pandoc[kOutputFile];
         const prevReq = previewRenderRequest(
@@ -843,7 +837,10 @@ function htmlFileRequestHandlerOptions(
         );
         if (input) {
           renderFormat = input.format;
-          if (renderFormat !== format && fileRequiresRender(input.file, file)) {
+          if (
+            renderFormat !== format && fileRequiresRender(input.file, file) &&
+            !isCrossSiteSubresourceRequest(req)
+          ) {
             invalidateDevServerReRender = true;
             await renderHandler(renderFormat.identifier[kTargetFormat]);
           }

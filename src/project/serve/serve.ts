@@ -62,6 +62,7 @@ import {
 
 import {
   httpContentResponse,
+  httpControlRequestHandler,
   httpFileRequestHandler,
   isBrowserPreviewable,
 } from "../../core/http.ts";
@@ -69,8 +70,10 @@ import { HttpFileRequestOptions } from "../../core/http-types.ts";
 import { ProjectWatcher, ServeOptions } from "./types.ts";
 import { watchProject } from "./watch.ts";
 import {
+  isCrossSiteSubresourceRequest,
   isPreviewRenderRequest,
   isPreviewTerminateRequest,
+  isTrustedControlRequest,
   previewRenderRequest,
   previewRenderRequestIsCompatible,
 } from "../../command/preview/preview.ts";
@@ -401,13 +404,9 @@ function externalPreviewServer(
   // if there was a renderToken() passed
   let stop: () => void | undefined;
   if (renderToken()) {
-    const outputDir = projectOutputDir(project);
-    const handlerOptions: HttpFileRequestOptions = {
-      //  base dir
-      baseDir: outputDir,
-
-      // handle websocket upgrade and render requests
-      onRequest: previewControlChannelRequestHandler(
+    // answers render and terminate requests only
+    const handler = httpControlRequestHandler(
+      previewControlChannelRequestHandler(
         project,
         renderManager,
         watcher,
@@ -416,10 +415,9 @@ function externalPreviewServer(
         flags,
         pandocArgs,
         false,
+        false,
       ),
-    };
-
-    const handler = httpFileRequestHandler(handlerOptions);
+    );
     const port = findOpenPort();
     ({ stop } = handleHttpRequests({
       port,
@@ -521,6 +519,7 @@ async function internalPreviewServer(
       flags,
       pandocArgs,
       isBrowserPreviewable(finalOutput),
+      true,
     ),
 
     // handle html file requests w/ re-renders
@@ -573,7 +572,11 @@ async function internalPreviewServer(
           }
         }
 
-        if (!inputFile || !existsSync(inputFile.file)) {
+        // a cross-site subresource load serves the existing output: it never
+        // refreshes the project or renders
+        const crossSite = isCrossSiteSubresourceRequest(req);
+
+        if (!crossSite && (!inputFile || !existsSync(inputFile.file))) {
           // If we got here, we need to look harder for an input file.
           inputFile = await inputFileForOutputFile(
             await watcher.refreshProject(),
@@ -582,7 +585,7 @@ async function internalPreviewServer(
         }
         let result: RenderResult | undefined;
         let renderError: Error | undefined;
-        if (inputFile) {
+        if (inputFile && !crossSite) {
           // render the file if we haven't already done a render for the current input state
           if (
             renderManager.fileRequiresReRender(
@@ -787,7 +790,7 @@ async function internalPreviewServer(
   };
 }
 
-function previewControlChannelRequestHandler(
+export function previewControlChannelRequestHandler(
   project: ProjectContext,
   renderManager: ServeRenderManager,
   watcher: ProjectWatcher,
@@ -796,17 +799,22 @@ function previewControlChannelRequestHandler(
   flags: RenderFlags,
   pandocArgs: string[],
   requireActiveClient: boolean,
+  serveClient: boolean,
 ): (req: Request) => Promise<Response | undefined> {
   return async (req: Request) => {
-    if (watcher.handle(req)) {
+    if (serveClient && watcher.handle(req)) {
       return await watcher.request(req);
+    } else if (
+      (isPreviewTerminateRequest(req) || isPreviewRenderRequest(req)) &&
+      !isTrustedControlRequest(req)
+    ) {
+      return new Response("Forbidden", { status: 403 });
     } else if (isPreviewTerminateRequest(req)) {
       exitWithCleanup(0);
     } else if (isPreviewRenderRequest(req)) {
       const prevReq = previewRenderRequest(
         req,
         requireActiveClient ? watcher.hasClients() : true,
-        project!.dir,
       );
       if (
         prevReq &&
