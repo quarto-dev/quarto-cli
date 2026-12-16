@@ -37,7 +37,7 @@ To check several named PRs, give each its own report path: `select` takes one PR
    python3 .claude/skills/checking-q2-impact/scripts/main.py record --report <report.json>
    ```
 
-   This combines the verdict, searches for existing q2 work, prints every planned write, and writes any q2 issue draft under `drafts/` beside the report. Read [references/verdicts.md](references/verdicts.md) before interpreting the result.
+   This combines the verdict, searches for existing q2 work, prints every planned write, and writes any q2 issue draft under `drafts/` beside the report. It builds each draft from the `issue-body/<pr>.md` the agent step wrote and stops with an error naming any that is missing or off-layout. Read [references/verdicts.md](references/verdicts.md) before interpreting the result.
 
 3. Show the user each verdict, its reasons and evidence, every dedupe candidate, and every issue draft. A candidate is a possible match, not proof of coverage. If the user rejects every candidate for PR N, repeat the dry run with `--file-anyway N`. The skill always reuses its own issue for the same PR and issue kind (port or prerequisite).
 
