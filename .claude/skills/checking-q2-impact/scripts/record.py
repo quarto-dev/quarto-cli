@@ -74,26 +74,48 @@ def _hide_local_paths(text: str) -> str:
     )
 
 
-def _issue_body(row: Row) -> str:
-    evidence = row.evidence or row.reasons or ["Agent-confirmed q2 divergence."]
-    lines = [
-        "## Source",
-        "",
-        f"{CLI_REPO}#{row.number}: {row.title}",
-        "",
-        "## Evidence",
-        "",
-        *(f"- {item}" for item in evidence),
-        "",
-        "## Routing",
-        "",
-    ]
-    lines.extend(
-        f"- {area.area} ({area.q2}; {area.formats}): {area.reason}"
-        for area in row.areas
-    )
-    lines.extend(["", f"<!-- quarto-cli-pr: {row.number} -->"])
-    return _hide_local_paths("\n".join(lines))
+ISSUE_SECTIONS = [
+    ("Expected behavior", r"Expected behavior"),
+    ("Reproduce", r"Reproduce"),
+    ("Where in q2", r"Where in q2"),
+    ("Test in Quarto 1", r"Tests? in Quarto 1"),
+]
+
+
+def issue_body_path(report_path: str, number: int) -> Path:
+    """The agent-written q2 issue body for a PR, beside the report."""
+    return Path(report_path).parent / "issue-body" / f"{number}.md"
+
+
+def _issue_body(row: Row, text: str | None, q2_ref: str) -> str:
+    """Check the agent-written body against the layout in agent-step.md, then
+    append the PR marker."""
+    where = f"issue-body/{row.number}.md"
+    if not text or not text.strip():
+        raise ValueError(
+            f"PR {row.number}: write the q2 issue body to {where} beside the report "
+            "(see agent-step.md)"
+        )
+    body = text.replace("\r\n", "\n").strip()
+    problems = []
+    opening = body.split("\n\n", 1)[0]
+    if not re.search(rf"{re.escape(CLI_REPO)}#{row.number}(?!\d)", opening):
+        problems.append(f"the opening paragraph must cite {CLI_REPO}#{row.number}")
+    outside_fences = re.sub(r"^(```+|~~~+).*?^\1\s*$", "", body, flags=re.M | re.S)
+    for name, pattern in ISSUE_SECTIONS:
+        if not re.search(rf"^## {pattern}\s*$", outside_fences, re.MULTILINE):
+            problems.append(f"missing section: ## {name}")
+    if q2_ref not in body:
+        problems.append(f"cite the pinned q2 ref {q2_ref} (see Where in q2)")
+    short = sorted(set(re.findall(r"(?<![\w/.-])quarto-cli#\d+", body)))
+    if short:
+        problems.append(
+            f"write {', '.join(short)} as {CLI_REPO}#N: a short ref does not "
+            "link from q2"
+        )
+    if problems:
+        raise ValueError(f"PR {row.number}: {where}: " + "; ".join(problems))
+    return _hide_local_paths(f"{body}\n\n<!-- quarto-cli-pr: {row.number} -->")
 
 
 def _needs_q2_issue(row: Row) -> bool:
@@ -137,6 +159,8 @@ def plan_writes(
     missing_labels: list[str],
     file_anyway: bool = False,
     own_issue: str | None = None,
+    issue_body: str | None = None,
+    q2_ref: str = "",
 ) -> list[Write]:
     """Build an ordered, idempotent write plan for one report row."""
     if row.verdict is None:
@@ -179,7 +203,7 @@ def plan_writes(
                     _issue_prefix(row)
                     + (row.prerequisite if row.verdict == "unclear" else row.title)
                 ),
-                body=_issue_body(row),
+                body=_issue_body(row, issue_body, q2_ref),
                 labels=[q2_gap_label] if q2_label_exists else [],
             )
         )
@@ -463,8 +487,12 @@ def _record(args: Any) -> int:
         for row in report.rows.values():
             own_issue: str | None = None
             candidates: list[Candidate] = []
+            issue_body: str | None = None
             if _needs_q2_issue(row):
                 own_issue, candidates = deduper.run(row)
+                body_path = issue_body_path(args.report, row.number)
+                if body_path.is_file():
+                    issue_body = body_path.read_text(encoding="utf-8")
             final_label = f"q2-impact:{row.verdict}"
             missing = [final_label] if final_label not in available else []
             available.add(final_label)
@@ -475,6 +503,8 @@ def _record(args: Any) -> int:
                 missing_labels=missing,
                 file_anyway=row.number in file_anyway,
                 own_issue=own_issue,
+                issue_body=issue_body,
+                q2_ref=report.q2_ref,
             )
             planned.append((row, writes, candidates))
     except (GhError, RuntimeError, ValueError) as error:

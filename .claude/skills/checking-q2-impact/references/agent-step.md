@@ -103,7 +103,7 @@ python3 .claude/skills/checking-q2-impact/scripts/main.py set-verdict \
   --evidence "<command and output or q2 file:line>"
 ```
 
-Evidence for a `gap` or a prerequisite goes into a public q2 issue: write paths relative to the repo or the repro folder. Identify the Quarto 1 build by a public reference: the release version, or the upstream `main` commit it was built from. A local development build reports `99.9.9` and may sit on an unpushed commit; cite the upstream commit it is based on instead, after checking that the local commits do not affect the behavior under test. `record` replaces any remaining home or temp folder with `[home]` or `[tmp]`, but it cannot recognize other machine-specific details. The first evidence line becomes the area's `agent:` reason.
+`record` does not copy the `--evidence` lines into the q2 issue: summarize the relevant findings in the body described under "Write the q2 issue body". Still write paths relative to the repo or the repro folder, and identify the Quarto 1 build by a public reference: the release version, or the upstream `main` commit it was built from. A local development build reports `99.9.9` and may sit on an unpushed commit; cite the upstream commit it is based on instead, after checking that the local commits do not affect the behavior under test. The first evidence line becomes the area's `agent:` reason.
 
 Pass the report's area id to `--area`. A bare area name works only when it matches one `needs-check` area; an ambiguous name is rejected before any area changes, and the error lists the matching ids and paths. `--area` may be omitted only when exactly one area is `needs-check`; naming ids explicitly is safer. A repro for one change must not settle a different untested area. `set-verdict` changes only unresolved areas, so a `handled` native result cannot conceal a `pending-revendor` hybrid result. `record` still applies severity across the whole row.
 
@@ -120,13 +120,25 @@ python3 .claude/skills/checking-q2-impact/scripts/main.py set-verdict \
 
 For PRs outside the budget, or investigations without decisive evidence and no named prerequisite, leave the area unresolved rather than inventing a result. Test failures remain evidence for the agent; they never replace the behavioral comparison and spot-check.
 
+## Write the q2 issue body
+
+For every PR left `gap`, or `unclear` with a prerequisite, write the q2 issue body as Markdown to `issue-body/<pr>.md` beside the report, following this layout. `record` checks only that the opening paragraph cites the PR, the four headings are present, the report's q2 ref appears somewhere in the body, and no `quarto-cli#N` short reference is used; it refuses to plan the issue until those pass, then hides home and temp folders as `[home]` and `[tmp]` and appends the `<!-- quarto-cli-pr: N -->` marker. Write for a q2 developer who has not read the quarto-cli PR, possibly q2's autofix agent, so keep one request per issue.
+
+1. Opening paragraph, before any heading: cite the PR as `quarto-dev/quarto-cli#N` with its title in parentheses, then say what q2 does differently (port), or which missing q2 feature keeps the change from being ported (prerequisite). For a gap with a blocked area on the same PR, name that area here.
+2. `## Expected behavior`: the q2 behavior that would close the issue, stated so a test can check it.
+3. `## Reproduce`: each repro input file, named in a code span and followed by a fenced block with its content; then one bullet for Quarto 1, cited as `quarto-dev/quarto-cli@<sha>` with a note that the build includes the fix, and one for q2, cited by the report's `q2_version` (the nightly) or, when that is empty for a local build, by `quarto-dev/q2@<q2_ref>`, each with the observed output. If q2 cannot run the repro, say what blocked it.
+4. `## Where in q2`: q2 `file:line` pointers in code spans, at the report's q2 ref (include the ref here), with what each line does, plus any q2 strand or issue that already tracks the work.
+5. `## Test in Quarto 1` (or `## Tests in Quarto 1`): the quarto-cli test files that cover the behavior, the natural model for a q2 test. Pick them from the PR's diff; leave out fixtures such as `.gitignore`. If no test in the diff covers the behavior, say so; the heading is still required.
+
+Throughout, put code, attributes, selectors, class names, options, warnings and paths in code spans, and write cross-repo references in full (`quarto-dev/quarto-cli#N`, `quarto-dev/quarto-cli@<sha>`): inside q2, `#N` and a bare SHA link to q2's own issues and commits. Quarto 1 issue numbers count too, so cite the PR's linked issue the same way.
+
 ## Side findings
 
 A q2-only bug found during investigation is separate from the source PR's gap verdict. Draft a separate q2 issue with its own minimal repro and evidence, show that draft to the user, and file it only after explicit approval. Do not attach it automatically to the source PR's planned issue or label write.
 
 `record` neither dedupes nor files side findings, so the agent does both by hand:
 
-- Write each draft to `drafts/side-<pr>-<slug>.md` beside the report, where `<pr>` is the PR whose investigation found it and `<slug>` names the problem in a few words. One draft per problem: when another PR shows the same problem, mention it in the existing draft. Cite public references only, as for `set-verdict` evidence.
+- Write each draft to `drafts/side-<pr>-<slug>.md` beside the report, where `<pr>` is the PR whose investigation found it and `<slug>` names the problem in a few words. One draft per problem: when another PR shows the same problem, mention it in the existing draft. Cite public references only and follow the Markdown conventions of "Write the q2 issue body".
 - Before showing the draft, search open and closed `quarto-dev/q2` issues and the q2 strands (`braid search` in a q2 checkout, or `.braid/snapshot.jsonl` at the report's q2 ref) for the problem's terms.
 - End the draft with a `## Dedupe notes (for the reviewer, remove before filing)` section listing the searches, any candidate matches, and the PRs that revealed the problem.
 - `--file-anyway` applies only to issues `record` plans, not to these drafts. When the user confirms a candidate, reuse it and file nothing new; otherwise file the draft only after the user dismisses every candidate and approves the draft text.

@@ -16,8 +16,7 @@ from record import (
     saved_issue,
     unapproved_rows,
 )
-from report import Area, DocResult, Report, Row, TestFailure, read_report
-from verdict import combine, resolve_areas
+from report import Area, Report, Row, read_report
 
 
 def make_row(verdict: str, **changes: object) -> Row:
@@ -52,11 +51,43 @@ def make_row(verdict: str, **changes: object) -> Row:
     return Row(**values)  # type: ignore[arg-type]
 
 
+Q2_REF = "888a7eab1"
+
+BODY = """quarto-dev/quarto-cli#15481 (Fix typeless Lua callouts) changed Quarto 1 so that a typeless callout renders. q2 still fails.
+
+## Expected behavior
+
+A `quarto.Callout()` with no type renders as a plain callout.
+
+## Reproduce
+
+```markdown
+::: {.callout}
+Body.
+:::
+```
+
+- Quarto 1 (quarto-dev/quarto-cli@0af78e312): renders.
+- q2 2.0.51-nightly.20261209: fails.
+
+## Where in q2
+
+- `crates/quarto-core/src/transforms/callout.rs:320` (at 888a7eab1)
+
+## Test in Quarto 1
+
+`tests/docs/smoke-all/callouts/typeless.qmd`"""
+
+MARKER = "<!-- quarto-cli-pr: 15481 -->"
+
+
 def plan(row: Row, **changes: object):
     values = {
         "q2_gap_label": "from-quarto-1",
         "q2_label_exists": True,
         "missing_labels": [],
+        "issue_body": BODY,
+        "q2_ref": Q2_REF,
     }
     values.update(changes)
     return plan_writes(row, **values)  # type: ignore[arg-type]
@@ -114,29 +145,69 @@ class PlanWritesTests(unittest.TestCase):
         )
         self.assertEqual(issue.labels, ["from-quarto-1"])
         self.assertIn("quarto-dev/quarto-cli#15481", issue.body or "")
-        self.assertIn("## Evidence", issue.body or "")
-        self.assertIn("## Routing", issue.body or "")
+        self.assertIn("## Expected behavior", issue.body or "")
+        self.assertNotIn("## Routing", issue.body or "")
         self.assertTrue((issue.body or "").endswith("<!-- quarto-cli-pr: 15481 -->"))
         self.assertEqual(writes[1].labels, ["q2-impact:unclear"])
         self.assertEqual(row.action, "file-prerequisite")
 
-    def test_gap_issue_body_carries_agent_evidence_only(self) -> None:
-        failure = TestFailure(
-            format="html",
-            kind="render",
-            stage="render",
-            message="Error: unrelated Lua filter error",
+    def test_issue_body_is_the_agent_text_and_the_marker(self) -> None:
+        body = plan(make_row("gap"))[0].body
+        self.assertEqual(body, BODY + "\n\n" + MARKER)
+
+    def test_issue_body_ignores_surrounding_whitespace_and_crlf(self) -> None:
+        text = "\n" + BODY.replace("\n", "\r\n") + "\r\n\r\n"
+        self.assertEqual(plan(make_row("gap"), issue_body=text)[0].body, BODY + "\n\n" + MARKER)
+
+    def test_plural_tests_heading_is_accepted(self) -> None:
+        text = BODY.replace("## Test in Quarto 1", "## Tests in Quarto 1")
+        self.assertIn("## Tests in Quarto 1", plan(make_row("gap"), issue_body=text)[0].body or "")
+
+    def test_missing_issue_body_is_refused(self) -> None:
+        with self.assertRaisesRegex(ValueError, r"issue-body/15481\.md"):
+            plan(make_row("gap"), issue_body=None)
+
+    def test_issue_body_needs_the_pr_reference_first(self) -> None:
+        text = "q2 still fails.\n\n" + BODY
+        with self.assertRaisesRegex(ValueError, r"quarto-dev/quarto-cli#15481"):
+            plan(make_row("gap"), issue_body=text)
+
+    def test_issue_body_needs_every_section(self) -> None:
+        for heading in [
+            "## Expected behavior",
+            "## Reproduce",
+            "## Where in q2",
+            "## Test in Quarto 1",
+        ]:
+            with self.subTest(heading=heading):
+                text = BODY.replace(heading, "## Other")
+                with self.assertRaisesRegex(ValueError, heading.removeprefix("## ")):
+                    plan(make_row("gap"), issue_body=text)
+
+    def test_issue_body_needs_the_exact_pr_number(self) -> None:
+        text = BODY.replace("quarto-cli#15481 ", "quarto-cli#154810 ", 1)
+        with self.assertRaisesRegex(ValueError, r"quarto-dev/quarto-cli#15481\b"):
+            plan(make_row("gap"), issue_body=text)
+
+    def test_heading_inside_a_fenced_repro_is_not_a_section(self) -> None:
+        text = BODY.replace("## Expected behavior", "## Other").replace(
+            "::: {.callout}", "## Expected behavior\n\n::: {.callout}"
         )
-        row = make_row(
-            "needs-check",
-            evidence=[],
-            tests=[DocResult("callout-typeless.qmd", "failed", [failure])],
-        )
-        resolve_areas(row, "gap", None, ["Typst callout title differs from Quarto 1"])
-        row.verdict, row.reasons = combine(row)
-        body = plan(row)[0].body or ""
-        self.assertIn("Typst callout title differs from Quarto 1", body)
-        self.assertNotIn("unrelated Lua filter error", body)
+        with self.assertRaisesRegex(ValueError, "Expected behavior"):
+            plan(make_row("gap"), issue_body=text)
+
+    def test_issue_body_needs_the_pinned_q2_ref(self) -> None:
+        with self.assertRaisesRegex(ValueError, Q2_REF):
+            plan(make_row("gap"), issue_body=BODY.replace(Q2_REF, "main"))
+
+    def test_issue_body_refuses_short_quarto_cli_references(self) -> None:
+        text = BODY + "\n\nSee quarto-cli#15401."
+        with self.assertRaisesRegex(ValueError, r"quarto-cli#15401"):
+            plan(make_row("gap"), issue_body=text)
+
+    def test_linked_row_needs_no_issue_body(self) -> None:
+        row = make_row("gap", existing=["quarto-dev/q2#1485"])
+        self.assertEqual([w.kind for w in plan(row, issue_body=None)], ["label-add"])
 
     def test_prerequisite_title_hides_local_paths(self) -> None:
         home = str(Path.home())
@@ -172,15 +243,14 @@ class PlanWritesTests(unittest.TestCase):
     def test_issue_body_hides_local_home_and_temp_paths(self) -> None:
         home = str(Path.home())
         temp = tempfile.gettempdir()
-        row = make_row(
-            "gap",
-            evidence=[
-                f"q2 render {temp}{os.sep}q2-impact-pr-1{os.sep}doc.qmd failed",
-                f"repro in {home.replace(os.sep, '/')}/scratch/doc.qmd",
-            ],
+        text = BODY + (
+            f"\n\nq2 render {temp}{os.sep}q2-impact-pr-1{os.sep}doc.qmd failed"
+            f"\nrepro in {home.replace(os.sep, '/')}/scratch/doc.qmd"
+            f"\nagent: compared {home}{os.sep}out.html"
         )
-        row.areas[0].reason = f"agent: compared {home}{os.sep}out.html"
-        issue = next(w for w in plan(row) if w.kind == "issue-create")
+        issue = next(
+            w for w in plan(make_row("gap"), issue_body=text) if w.kind == "issue-create"
+        )
         body = issue.body or ""
         for local in {home, home.replace(os.sep, "/"), temp}:
             self.assertNotIn(local, body)
@@ -295,8 +365,8 @@ class ApprovedPlanTests(unittest.TestCase):
     def test_digest_changes_with_issue_text(self) -> None:
         row = make_row("gap")
         approved = plan_digest(row, plan(row))
-        row.evidence = ["a different agent finding"]
-        self.assertNotEqual(plan_digest(row, plan(row)), approved)
+        text = BODY.replace("still fails", "fails differently")
+        self.assertNotEqual(plan_digest(row, plan(row, issue_body=text)), approved)
 
     def test_digest_is_stable_for_the_same_plan(self) -> None:
         row = make_row("gap", existing=["quarto-dev/q2#1485"])
