@@ -99,10 +99,11 @@ def _issue_body(row: Row, text: str | None, q2_ref: str) -> str:
     body = text.replace("\r\n", "\n").strip()
     problems = []
     opening = body.split("\n\n", 1)[0]
-    if f"{CLI_REPO}#{row.number}" not in opening:
+    if not re.search(rf"{re.escape(CLI_REPO)}#{row.number}(?!\d)", opening):
         problems.append(f"the opening paragraph must cite {CLI_REPO}#{row.number}")
+    outside_fences = re.sub(r"^(```+|~~~+).*?^\1\s*$", "", body, flags=re.M | re.S)
     for name, pattern in ISSUE_SECTIONS:
-        if not re.search(rf"^## {pattern}\s*$", body, re.MULTILINE):
+        if not re.search(rf"^## {pattern}\s*$", outside_fences, re.MULTILINE):
             problems.append(f"missing section: ## {name}")
     if q2_ref not in body:
         problems.append(f"cite the pinned q2 ref {q2_ref} under Where in q2")

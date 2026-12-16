@@ -184,6 +184,18 @@ class PlanWritesTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, heading.removeprefix("## ")):
                     plan(make_row("gap"), issue_body=text)
 
+    def test_issue_body_needs_the_exact_pr_number(self) -> None:
+        text = BODY.replace("quarto-cli#15481 ", "quarto-cli#154810 ", 1)
+        with self.assertRaisesRegex(ValueError, r"quarto-dev/quarto-cli#15481\b"):
+            plan(make_row("gap"), issue_body=text)
+
+    def test_heading_inside_a_fenced_repro_is_not_a_section(self) -> None:
+        text = BODY.replace("## Expected behavior", "## Other").replace(
+            "::: {.callout}", "## Expected behavior\n\n::: {.callout}"
+        )
+        with self.assertRaisesRegex(ValueError, "Expected behavior"):
+            plan(make_row("gap"), issue_body=text)
+
     def test_issue_body_needs_the_pinned_q2_ref(self) -> None:
         with self.assertRaisesRegex(ValueError, Q2_REF):
             plan(make_row("gap"), issue_body=BODY.replace(Q2_REF, "main"))

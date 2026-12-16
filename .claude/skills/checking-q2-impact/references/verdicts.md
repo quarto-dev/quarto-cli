@@ -70,7 +70,7 @@ Notes apply per asset. A note that mixes copied and patched files does not quali
 
 - Check only PRs closed by merging. Open and closed-unmerged PRs are refused. Backlog selection targets merged PRs on `main`.
 - The only quarto-cli write is one `q2-impact:<verdict>` label per PR. Never add a PR comment in any mode. The existing `q2` label has a different meaning and is not reused.
-- Evidence lives in the local JSON report and, for gaps and prerequisites, the q2 issue. Later CI may also expose it through its summary and artifact.
+- Evidence lives in the local JSON report. Later CI may also expose it through its summary and artifact. A q2 issue for a gap or prerequisite carries the agent-written body instead: repro, results and q2 pointers.
 - `q2-impact:unclear` is eligible for later selection; other verdict labels count as done unless `--recheck` is requested.
 - A gap issue is titled `Port from Quarto 1: <PR title>`, carries the agent-written body from `issue-body/<pr>.md`, and ends with `<!-- quarto-cli-pr: N -->`. Routing stays in the local report.
 - Write order: any missing `q2-impact:*` label is created in quarto-cli first, then the q2 issue, then the new `q2-impact:<verdict>` label is added, then removal of old `q2-impact:*` labels. If issue creation succeeds and a later write fails, the report retains the issue identity for an idempotent rerun.

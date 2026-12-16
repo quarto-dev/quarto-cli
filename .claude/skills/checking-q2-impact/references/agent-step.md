@@ -126,7 +126,7 @@ For every PR left `gap`, or `unclear` with a prerequisite, write the q2 issue bo
 
 1. Opening paragraph, before any heading: cite the PR as `quarto-dev/quarto-cli#N` with its title in parentheses, then say what q2 does differently (port), or which missing q2 feature keeps the change from being ported (prerequisite). For a gap with a blocked area on the same PR, name that area here.
 2. `## Expected behavior`: the q2 behavior that would close the issue, stated so a test can check it.
-3. `## Reproduce`: each repro input file, named in a code span and followed by a fenced block with its content; then one bullet for Quarto 1, cited as `quarto-dev/quarto-cli@<sha>` with a note that the build includes the fix, and one for the q2 nightly version from the report, each with the observed output.
+3. `## Reproduce`: each repro input file, named in a code span and followed by a fenced block with its content; then one bullet for Quarto 1, cited as `quarto-dev/quarto-cli@<sha>` with a note that the build includes the fix, and one for q2, cited by the report's `q2_version` (the nightly) or, when that is empty for a local build, by `quarto-dev/q2@<q2_ref>`, each with the observed output.
 4. `## Where in q2`: q2 `file:line` pointers in code spans, at the report's q2 ref (write the ref; `record` checks it is there), with what each line does, plus any q2 strand or issue that already tracks the work.
 5. `## Test in Quarto 1` (or `## Tests in Quarto 1`): the quarto-cli test files that cover the behavior, the natural model for a q2 test. Pick them from the PR's diff; leave out fixtures such as `.gitignore`.
 
