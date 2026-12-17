@@ -77,14 +77,17 @@
     "npm:acorn-walk@8.2.0": "8.2.0",
     "npm:acorn@8.4.0": "8.4.0",
     "npm:ansi_up@6.0.2": "6.0.2",
+    "npm:binary-search-bounds@2.0.5": "2.0.5",
     "npm:blueimp-md5@2.19.0": "2.19.0",
     "npm:dayjs@1.8.21": "1.8.21",
     "npm:esbuild@0.27.1": "0.27.1",
+    "npm:fontoxpath@3.29.1": "3.29.1",
     "npm:js-yaml@4.1.1": "4.1.1",
     "npm:lodash@4.17.21": "4.17.21",
     "npm:moment-guess@1.2.4": "1.2.4",
     "npm:pdfjs-dist@4.9.155": "4.9.155",
     "npm:scss-parser@1.0.6": "1.0.6",
+    "npm:slimdom@4.2.0": "4.2.0",
     "npm:zod@3.24.4": "3.24.4"
   },
   "jsr": {
@@ -583,6 +586,9 @@
     "argparse@2.0.1": {
       "integrity": "sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q=="
     },
+    "binary-search-bounds@2.0.5": {
+      "integrity": "sha512-H0ea4Fd3lS1+sTEB2TgcLoK21lLhwEJzlQv3IN47pJS976Gx4zoWe0ak3q+uYh60ppQxg9F16Ri4tS1sfD4+jA=="
+    },
     "blueimp-md5@2.19.0": {
       "integrity": "sha512-DRQrD6gJyy8FbiE4s+bDoXS9hiW3Vbx5uCdwvcCf3zLHL+Iv7LtGHLpr+GZV8rHG8tK766FGYBwRbu8pELTt+w=="
     },
@@ -638,6 +644,13 @@
       "scripts": true,
       "bin": true
     },
+    "fontoxpath@3.29.1": {
+      "integrity": "sha512-Ht1fm8v7vT52EoKWE+LIUH4fJhMICOYsDjUy0GZv1UgFcP3Mz0W6Xq9waCBNfOme70BgAxKrJPwLJhz2zlfIsw==",
+      "dependencies": [
+        "prsc",
+        "xspattern"
+      ]
+    },
     "has-flag@4.0.0": {
       "integrity": "sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ=="
     },
@@ -681,6 +694,9 @@
         "@napi-rs/canvas"
       ]
     },
+    "prsc@4.0.0": {
+      "integrity": "sha512-OmXQ2v76RlXNx/gqv7+oB6jyKnudJ/rsMfAIVexhbDFxXAJPoWKMxJkZU2ohlu4miCiSQCG+horf2DV4/kNc1Q=="
+    },
     "scss-parser@1.0.6": {
       "integrity": "sha512-SH3TaoaJFzfAtqs3eG1j5IuHJkeEW5rKUPIjIN+ZorLAyJLHItQGnsgwHk76v25GtLtpT9IqfAcqK4vFWdiw+w==",
       "dependencies": [
@@ -688,10 +704,22 @@
         "lodash"
       ]
     },
+    "slimdom@4.2.0": {
+      "integrity": "sha512-/1YQIUApqH7OmIoFSGhNDmPYqWfLWpdREbXSoHRvHmIG7b3rSi3bUr8Mo4YYiyKoeQCAGhHtWQe0XbErPRL1nA=="
+    },
     "supports-color@7.2.0": {
       "integrity": "sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==",
       "dependencies": [
         "has-flag"
+      ]
+    },
+    "whynot@5.0.0": {
+      "integrity": "sha512-cGGfDPYYqoHoMWqXVc3G+N74u1FhFhrBa+pOO906b9ktRc/JFUdwroTkfPqjKzyoCLVcKr6yy6bYIcWT7jTg2A=="
+    },
+    "xspattern@3.1.0": {
+      "integrity": "sha512-rxtOX8ORJizRqswIdZ72G3thKrHd0Q+TvyUCMByc5VdjDz1nkuZKfPXM3xGdrGi0fwEy+DDJN7DqtAZ06Re4bA==",
+      "dependencies": [
+        "whynot"
       ]
     },
     "zod@3.24.4": {

@@ -468,11 +468,11 @@ git commit -m "Resolve scss-parser from npm"
 - Modify: `src/import_map.json:50,52,54,56-57`
 - Modify: `deno.lock`
 
-- [ ] **Step 1: Confirm `diff` and `js-yaml` have no importers**
+- [x] **Step 1: Confirm `diff` and `js-yaml` have no importers**
 
 Run: `grep -rn 'from "diff"\|from "diff/\|from "js-yaml"\|from "js-yaml/' src package/src tests tools --include=*.ts --include=*.js` Expected: no output.
 
-- [ ] **Step 2: Edit the entries**
+- [x] **Step 2: Edit the entries**
 
 Replace
 ```json
@@ -503,17 +503,17 @@ with
 
 Re-vendor: `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` (as in Task 2 Step 1).
 
-- [ ] **Step 3: Confirm no skypack reference remains and the JSON is valid**
+- [x] **Step 3: Confirm no skypack reference remains and the JSON is valid**
 
 Run: `grep -c skypack src/import_map.json; package/dist/bin/tools/x86_64/deno eval 'JSON.parse(Deno.readTextFileSync("src/import_map.json")); console.log("valid")'` Expected: `0` then `valid`.
 
-- [ ] **Step 4: Run the tests that use the verifiers built on slimdom and fontoxpath**
+- [x] **Step 4: Run the tests that use the verifiers built on slimdom and fontoxpath**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts unit/binary-search.test.ts` Expected: all passed.
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent docs/smoke-all/2024/09/30/10931.qmd docs/smoke-all/2024/04/26/9365.qmd docs/smoke-all/crossrefs/float/docx/docx-jupyter-1.qmd` Expected: all passed (these documents declare `ensureDocxXpath` / `ensurePptxXpath` checks, which parse OOXML with `parseXmlDocument` and query it with `xpath.evaluateXPath`).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/import_map.json deno.lock
@@ -811,3 +811,58 @@ One entry per task: the commands run and their quoted output.
   ```
 - Outstanding: Tasks 5 to 7, including the maintainer-only push and PR creation in Task 7 Step 1.
 - Deviations: none.
+
+### Task 5: Test-only packages and the two unused entries
+
+- `grep -rn 'from "diff"\|from "diff/\|from "js-yaml"\|from "js-yaml/' src package/src tests tools --include=*.ts --include=*.js`:
+  ```text
+  exit=1 (no matches)
+  ```
+- Step 2's map edits and re-vendored lockfile were present on resume; `git diff --numstat deno.lock`:
+  ```text
+  28	0	deno.lock
+  ```
+- `grep -c skypack src/import_map.json; package/dist/bin/tools/x86_64/deno eval 'JSON.parse(Deno.readTextFileSync("src/import_map.json")); console.log("valid")'`:
+  ```text
+  0
+  valid
+  ```
+- `package/dist/bin/tools/x86_64/deno check --allow-import --import-map src/import_map.json src/quarto.ts tests/verify.ts tests/verify-snapshot.ts tests/test-deps.ts`:
+  ```text
+  Check src/quarto.ts
+  Check tests/verify.ts
+  Check tests/verify-snapshot.ts
+  Check tests/test-deps.ts
+  ```
+- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts unit/binary-search.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
+  ```text
+  ok | 14 passed | 0 failed (2s)
+  ```
+- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent docs/smoke-all/2024/09/30/10931.qmd docs/smoke-all/2024/04/26/9365.qmd docs/smoke-all/crossrefs/float/docx/docx-jupyter-1.qmd` (same Windows test setup):
+  ```text
+  ok | 4 passed | 0 failed (50s)
+  ```
+- `package/dist/bin/quarto.cmd run --dev tools/check-runtime-boundary.ts`:
+  ```text
+  Runtime boundary check (baseline: tools/runtime-boundary-baseline.json)
+  scope         Deno.* calls            std-import files
+  src           86 (baseline 86)        7 (baseline 7)
+  src-js        7 (baseline 7)          0 (baseline 0)
+  resources     12 (baseline 12)        1 (baseline 1)
+  package/src   194 (baseline 194)      0 (baseline 0)
+  tests         776 (baseline 776)      173 (baseline 173)
+  OK: no count exceeds the baseline.
+  ```
+- `package/dist/bin/tools/x86_64/deno fmt src/deno_ral/process.ts src/import_map.json`:
+  ```text
+  Checked 2 files
+  ```
+- `git diff --shortstat` before and after formatting:
+  ```text
+  3 files changed, 33 insertions(+), 7 deletions(-)
+  ```
+  ```text
+  3 files changed, 33 insertions(+), 7 deletions(-)
+  ```
+- Outstanding: Tasks 6 and 7, including the maintainer-only push and PR creation in Task 7 Step 1.
+- Deviations: maintainer-approved exception to "No consumer file changed": maintainer decision: type deno_ral spawn() stdout and stderr as ReadableStream<Uint8Array<ArrayBuffer>> | null to match Deno.ChildProcess, rerun the required checks, and include this sole consumer change in Task 5.

@@ -47,14 +47,12 @@
     "acorn-class-fields": "npm:/acorn-class-fields@1.0.0",
     "acorn/acorn": "npm:acorn@8.4.0",
     "acorn/walk": "npm:acorn-walk@8.2.0",
-    "binary-search-bounds": "https://cdn.skypack.dev/binary-search-bounds@2.0.5",
+    "binary-search-bounds": "npm:binary-search-bounds@2.0.5",
     "blueimpMd5": "npm:blueimp-md5@2.19.0",
-    "diff": "https://cdn.skypack.dev/diff@5.0.0",
     "observablehq/parser": "npm:@observablehq/parser@4.5.0/src/index.js",
-    "js-yaml": "https://cdn.skypack.dev/js-yaml@4.1.0",
 
-    "slimdom": "https://cdn.skypack.dev/slimdom@4.2.0",
-    "fontoxpath": "https://cdn.skypack.dev/fontoxpath@3.29.1",
+    "slimdom": "npm:slimdom@4.2.0",
+    "fontoxpath": "npm:fontoxpath@3.29.1",
     "scss-parser": "npm:scss-parser@1.0.6",
 
     "puppeteer": "https://deno.land/x/puppeteer@9.0.2/mod.ts",
