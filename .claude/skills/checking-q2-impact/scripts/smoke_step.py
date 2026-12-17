@@ -176,18 +176,19 @@ def cli(args: Any) -> int:
     report = read_report(args.report)
     build = report.q2_version or f"build {report.q2_ref}"
     q2_bin = report.q2_bin or ensure_nightly(report.q2_version, args.cache_dir or "")
-    try:
-        require_json_support(q2_bin, build)
-    except Q2WithoutJson as error:
-        print(error, file=sys.stderr)
-        return 1
+    rows = [
+        row
+        for row in report.rows.values()
+        if row.smoke_docs and any(area.status == "needs-check" for area in row.areas)
+    ]
+    if rows:
+        try:
+            require_json_support(q2_bin, build)
+        except Q2WithoutJson as error:
+            print(error, file=sys.stderr)
+            return 1
 
-    for row in report.rows.values():
-        if not row.smoke_docs or not any(
-            area.status == "needs-check" for area in row.areas
-        ):
-            continue
-
+    for row in rows:
         row.tests = []
         groups: dict[str, list[str]] = defaultdict(list)
         for doc in row.smoke_docs:

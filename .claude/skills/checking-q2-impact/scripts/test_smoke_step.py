@@ -406,9 +406,11 @@ class TestStepTests(unittest.TestCase):
         ]
         rows: list[Row] = []
         expected: list[int] = []
-        for group in grouped:
-            for item in group:
-                number = len(rows) + 1
+        # Later groups get smaller PR numbers, so merging two adjacent groups
+        # would reorder the queue instead of hiding behind the number tie-break.
+        for group_index, group in enumerate(grouped):
+            for item_index, item in enumerate(group):
+                number = 100 * (len(grouped) - group_index) + item_index
                 expected.append(number)
                 if item is None:
                     result = DocResult("no-docs.qmd", "negative-only", [])
@@ -512,6 +514,26 @@ class TestStepTests(unittest.TestCase):
                 "then recheck each agent verdict from the old report on that build "
                 "before entering it with set-verdict.",
             )
+
+    def test_cli_old_binary_without_smoke_docs_still_prints_queue(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            row = replace(
+                row_with(DocResult("doc.qmd", "unavailable", []), [area("all")]),
+                smoke_docs=[],
+                tests=[],
+            )
+            report = report_with([row], q2_bin=old_q2(root))
+            path = root / "report.json"
+            write_report(str(path), report)
+            args = SimpleNamespace(report=str(path), cache_dir=None)
+            stdout = io.StringIO()
+
+            with contextlib.redirect_stdout(stdout):
+                status = cli(args)
+
+            self.assertEqual(status, 0)
+            self.assertIn("Agent queue: 1", stdout.getvalue())
 
 
 if __name__ == "__main__":
