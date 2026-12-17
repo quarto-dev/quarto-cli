@@ -98,6 +98,13 @@ class DedupeQueriesTests(unittest.TestCase):
         self.assertIn("bd-repo-actions-missing-99ezd2fe", queries)
         self.assertNotIn("bd-adjacent", queries)
 
+    def test_short_suffix_slug_id_yields_no_fragment(self) -> None:
+        row = make_row("gap", evidence=["tracked as bd-listing-template-068k."])
+
+        self.assertEqual(
+            [query for query in dedupe_queries(row) if query.startswith("bd-")], []
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
