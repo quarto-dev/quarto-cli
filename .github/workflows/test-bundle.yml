@@ -118,12 +118,14 @@ jobs:
           run mermaid render tests/docs/smoke-all/2026/02/12/mermaid-typst.qmd --to typst
           run manuscript render tests/docs/manuscript/base
           run date render tests/docs/date/fr-compact.qmd --to html
+          run sass render tests/docs/smoke-all/2026/07/14/issue-14687.qmd --to html
           test -f tests/docs/callouts.html
           test -f tests/docs/website-image-base/_site/index.html
           test -f tests/docs/ojs/test-ojs.html
           test -f tests/docs/smoke-all/2026/02/12/mermaid-typst.pdf
           test -f tests/docs/manuscript/base/_manuscript/index.html
           grep -qF "1 octobre 2022" tests/docs/date/fr-compact.html
+          grep -rqF -e "--quarto-scss-export-issue-14687-color" tests/docs/smoke-all/2026/07/14/issue-14687_files
 
       - name: Upload bundle logs
         if: always()
