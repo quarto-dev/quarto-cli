@@ -45,8 +45,6 @@ class SearchSnapshotTests(unittest.TestCase):
         self.assertEqual(search_snapshot(jsonl, [marker]), ["strand-marker"])
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class DedupeQueriesTests(unittest.TestCase):
@@ -85,3 +83,21 @@ class DedupeQueriesTests(unittest.TestCase):
         self.assertEqual(
             search_snapshot(jsonl, dedupe_queries(row)), ["bd-hj1ehfn8"]
         )
+
+    def test_slug_tracker_id_is_a_query_whole(self) -> None:
+        row = make_row(
+            "gap",
+            evidence=[
+                "tracked as bd-adjacent-footnote-definitions-miif1k1z and "
+                "bd-repo-actions-missing-99ezd2fe."
+            ],
+        )
+
+        queries = dedupe_queries(row)
+        self.assertIn("bd-adjacent-footnote-definitions-miif1k1z", queries)
+        self.assertIn("bd-repo-actions-missing-99ezd2fe", queries)
+        self.assertNotIn("bd-adjacent", queries)
+
+
+if __name__ == "__main__":
+    unittest.main()

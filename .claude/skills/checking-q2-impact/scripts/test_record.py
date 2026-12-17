@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import tempfile
 import unittest
@@ -275,6 +277,25 @@ class PlanWritesTests(unittest.TestCase):
             self.assertIsNotNone(path)
             self.assertIn("Conditional draft", path.read_text(encoding="utf-8"))
         self.assertIsNone(_execute(writes[0]))
+
+    def test_linked_row_without_issue_body_warns_it_has_no_draft(self) -> None:
+        row = make_row("gap", existing=["quarto-dev/q2#1485"])
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            writes = plan(row, issue_body=None)
+        self.assertEqual([write.kind for write in writes], ["label-add"])
+        self.assertIn("issue-body/15481.md", stderr.getvalue())
+
+    def test_linked_row_with_invalid_issue_body_warns_instead_of_failing(self) -> None:
+        row = make_row("gap", existing=["quarto-dev/q2#1485"])
+        invalid = BODY.replace("## Where in q2", "## Elsewhere")
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            writes = plan(row, issue_body=invalid)
+        self.assertEqual([write.kind for write in writes], ["label-add"])
+        self.assertIn("Where in q2", stderr.getvalue())
+
+    def test_filed_row_with_invalid_issue_body_still_fails(self) -> None:
+        with self.assertRaises(ValueError):
+            plan(make_row("gap"), issue_body=BODY.replace("## Where in q2", "## Elsewhere"))
 
     def test_own_issue_gets_no_conditional_draft(self) -> None:
         row = make_row("gap", existing=["quarto-dev/q2#1485"])

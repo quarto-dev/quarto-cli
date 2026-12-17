@@ -150,6 +150,36 @@ def _issue_title(row: Row) -> str:
     )
 
 
+def _conditional_draft(
+    row: Row, issue_body: str | None, q2_ref: str
+) -> Write | None:
+    """The issue the row would file if the user rejects its dedupe candidates.
+    A missing or invalid body only warns: the row files nothing today."""
+    if issue_body is None:
+        print(
+            f"warning: PR {row.number} has no issue-body/{row.number}.md, so the "
+            "dry run shows no draft to review before rejecting its candidates",
+            file=sys.stderr,
+        )
+        return None
+    try:
+        body = _issue_body(row, issue_body, q2_ref)
+    except ValueError as error:
+        print(f"warning: no draft to review for PR {row.number}: {error}", file=sys.stderr)
+        return None
+    return Write(
+        kind="issue-draft",
+        repo=Q2_REPO,
+        title=_issue_title(row),
+        body=(
+            "Conditional draft: file only if you reject "
+            + ", ".join(row.existing)
+            + ".\n\n"
+            + body
+        ),
+    )
+
+
 def saved_issue(row: Row) -> str | None:
     """The issue already filed for this row, if it is of the kind now planned."""
     if row.q2_issue and row.q2_issue_kind == issue_kind(row):
@@ -218,20 +248,10 @@ def plan_writes(
             )
         )
 
-    elif _needs_q2_issue(row) and own_issue is None and issue_body is not None:
-        writes.append(
-            Write(
-                kind="issue-draft",
-                repo=Q2_REPO,
-                title=_issue_title(row),
-                body=(
-                    "Conditional draft: file only if you reject "
-                    + ", ".join(row.existing)
-                    + ".\n\n"
-                    + _issue_body(row, issue_body, q2_ref)
-                ),
-            )
-        )
+    elif _needs_q2_issue(row) and own_issue is None:
+        draft = _conditional_draft(row, issue_body, q2_ref)
+        if draft is not None:
+            writes.append(draft)
 
     final_label = f"q2-impact:{row.verdict}"
     writes.append(
