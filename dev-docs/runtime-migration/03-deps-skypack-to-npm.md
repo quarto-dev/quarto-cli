@@ -317,7 +317,7 @@ git commit -m "Add contract test for third-party package module shapes"
 - Modify: `src/import_map.json:33,43-45,51`
 - Modify: `deno.lock`
 
-- [ ] **Step 1: Edit the five entries**
+- [x] **Step 1: Edit the five entries**
 
 In `src/import_map.json` replace
 
@@ -356,20 +356,20 @@ Then re-vendor and update the lockfile (needed after every import-map edit in th
 
 Run: `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh && git diff --stat deno.lock` (Windows: `set "QUARTO_UPDATE_DENO_LOCK=1" && configure.cmd`) Expected: `configure` ends without error and `deno.lock` has a non-empty diff that only adds lines (the new `npm:` packages).
 
-- [ ] **Step 2: Type-check the consumers and run the contract test**
+- [x] **Step 2: Type-check the consumers and run the contract test**
 
 Run: `package/dist/bin/tools/x86_64/deno check --allow-import --import-map src/import_map.json src/core/yaml.ts src/core/bibliography.ts src/core/date.ts src/core/ansi-colors.ts src/core/hash.ts` Expected: five `Check` lines, exit 0 (`--allow-import` because the graph still reaches the skypack entries of Tasks 3 to 5).
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts unit/yaml.test.ts unit/sass-cache.test.ts unit/bibliography-csl-json.test.ts unit/scholar-references.test.ts` Expected: all passed (`yaml.test.ts` exercises `load`/`dump` through `src/core/yaml.ts`; `sass-cache.test.ts` hashes with `md5HashSync`; the two bibliography tests call `renderToCSLJSON`, which reads a YAML bibliography with `loadAll`).
 
-- [ ] **Step 3: Render the date, bibliography and ANSI fixtures**
+- [x] **Step 3: Render the date, bibliography and ANSI fixtures**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/render/render-date.test.ts smoke/render/render-title-block.test.ts smoke/scholar/render-scholar.test.ts` Expected: all passed.
 `render-date.test.ts` renders `tests/docs/date/fr.qmd`, `fr-FR.qmd`, `fr-CA.qmd` and asserts `octobre`, which exercises `dayjs.locale(...)` with the dynamically imported resource locale and `moment-guess` for the date format.
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent docs/smoke-all/jupyter/error/traceback.qmd docs/smoke-all/2024/02/03/8580-b.qmd` Expected: all passed (Jupyter tracebacks with ANSI escapes go through `AnsiUp`; requires the test Python environment from `./configure-test-env.sh`).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add src/import_map.json deno.lock
@@ -675,4 +675,50 @@ One entry per task: the commands run and their quoted output.
   1 file changed, 143 insertions(+)
   ```
 - Outstanding: Tasks 2 to 7, including the maintainer-only push and PR creation in Task 7 Step 1.
+- Deviations: none.
+
+### Task 2: Core packages: `yaml`, `dayjs/`, `moment-guess`, `ansi_up`, `blueimpMd5`
+
+- `set "QUARTO_UPDATE_DENO_LOCK=1" && configure.cmd` (Windows equivalent of the plan command), then `git diff --stat deno.lock`:
+  ```text
+  99.9.9
+   deno.lock | 66 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+   1 file changed, 66 insertions(+)
+  ```
+- `git diff --numstat deno.lock`:
+  ```text
+  66	0	deno.lock
+  ```
+- `package/dist/bin/tools/x86_64/deno check --allow-import --import-map src/import_map.json src/core/yaml.ts src/core/bibliography.ts src/core/date.ts src/core/ansi-colors.ts src/core/hash.ts`:
+  ```text
+  Check src/core/yaml.ts
+  Check src/core/bibliography.ts
+  Check src/core/date.ts
+  Check src/core/ansi-colors.ts
+  Check src/core/hash.ts
+  ```
+- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts unit/yaml.test.ts unit/sass-cache.test.ts unit/bibliography-csl-json.test.ts unit/scholar-references.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
+  ```text
+  ok | 38 passed | 0 failed (11s)
+  ```
+- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent smoke/render/render-date.test.ts smoke/render/render-title-block.test.ts smoke/scholar/render-scholar.test.ts` (same Windows test setup):
+  ```text
+  ok | 16 passed | 0 failed (33s)
+  ```
+- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent docs/smoke-all/jupyter/error/traceback.qmd docs/smoke-all/2024/02/03/8580-b.qmd` (same Windows test setup):
+  ```text
+  ok | 2 passed | 0 failed (50s)
+  ```
+- `package/dist/bin/tools/x86_64/deno fmt src/import_map.json`:
+  ```text
+  Checked 1 file
+  ```
+- `git diff --shortstat` before and after formatting:
+  ```text
+  2 files changed, 71 insertions(+), 5 deletions(-)
+  ```
+  ```text
+  2 files changed, 71 insertions(+), 5 deletions(-)
+  ```
+- Outstanding: Tasks 3 to 7, including the maintainer-only push and PR creation in Task 7 Step 1.
 - Deviations: none.
