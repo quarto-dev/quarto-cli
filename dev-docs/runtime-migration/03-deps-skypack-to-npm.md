@@ -137,7 +137,7 @@ Final state of the affected entries (the surrounding entries keep their current 
 - `deno.lock` gains the twelve npm packages (`grep -cE '"npm:(js-yaml|dayjs|moment-guess|ansi_up|acorn|acorn-walk|binary-search-bounds|blueimp-md5|@observablehq/parser|slimdom|fontoxpath|scss-parser)@' deno.lock` prints at least `12`).
   Entries for the replaced skypack URLs may stay in the file (it holds 55 `cdn.skypack.dev` entries today): the lock update only adds, and nothing resolves them any more (the `Bundle Test` gate configures from an empty cache, so a stale entry cannot hide a missing download); deleting `deno.lock` before the update, a deliberate dependency refresh that re-resolves every range, drops them and is not part of this PR.
   Skypack entries for `juice` stay legitimately (`package/scripts/deno_std/deno_std.ts` is a lockfile entrypoint).
-- The `Bundle Test` workflow (PR 00b: three OSes, empty caches, external-specifier scan, renders) is green, including the `date` render this PR adds (moment-guess and dayjs through esbuild's CommonJS conversion).
+- The `Bundle Test` workflow (PR 00b: three OSes, empty caches, external-specifier scan, renders) is green, including the `date` and `sass` renders this PR adds (moment-guess through its ESM entry, dayjs and scss-parser through esbuild's CommonJS conversion).
 
 ## Plan
 
@@ -526,7 +526,7 @@ git commit -m "Resolve test-only packages from npm; drop unused diff and js-yaml
 ### Task 6: Prove the CommonJS packages bundle
 
 **Files:**
-- Modify: `.github/workflows/test-bundle.yml` (the "Run the bundle from an empty DENO_DIR" step)
+- Modify: `.github/workflows/test-bundle.yml` (the "Run the bundle from an empty DENO_DIR" step: the date render with its `1 octobre 2022` check, and the `issue-14687.qmd` Sass render with its CSS check)
 - Create: `tests/docs/date/fr-compact.qmd` (`date: "20221001"`, `lang: fr`): only `moment-guess` and Day.js parse the compact form; the `new Date` fallback in `parsePandocDate` yields `Invalid Date`, so a non-callable `moment-guess` fails the gate instead of passing on the fallback
 
 Skypack served every package as pre-converted ESM.
@@ -561,7 +561,7 @@ Expected: `OK: no external module specifiers in package/pkg-working/bin/quarto.j
 A `Dynamic require of "..." is not supported` or `... is not a function` error here is a CommonJS conversion failure: revert that package's map line (its task is one commit) and record the package in the PR.
 Remove the outputs: `git clean -fdx tests/docs/date tests/docs/callouts.html tests/docs/callouts_files tests/docs/ojs` after checking `git clean -ndx` lists only render outputs.
 
-- [x] **Step 2: Add the date render to the bundle gate**
+- [x] **Step 2: Add the date and Sass renders to the bundle gate**
 
 In `.github/workflows/test-bundle.yml`, step "Run the bundle from an empty DENO_DIR", after the line
 ```bash
@@ -570,6 +570,7 @@ In `.github/workflows/test-bundle.yml`, step "Run the bundle from an empty DENO_
 add
 ```bash
           run date render tests/docs/date/fr-compact.qmd --to html
+          run sass render tests/docs/smoke-all/2026/07/14/issue-14687.qmd --to html
 ```
 and after the line
 ```bash
@@ -578,7 +579,9 @@ and after the line
 add
 ```bash
           grep -qF "1 octobre 2022" tests/docs/date/fr-compact.html
+          grep -rqF -e "--quarto-scss-export-issue-14687-color" tests/docs/smoke-all/2026/07/14/issue-14687_files
 ```
+The second render is there because a broken `scss-parser` only drops the exported color variables with a warning, so the render succeeds and only the CSS check fails.
 
 - [x] **Step 3: Commit**
 
@@ -642,7 +645,7 @@ On the PR (Task 7 Step 2): `Bundle Test` (three OSes, including the date render)
 - A consumer relies on a skypack-specific ESM shim that npm's CJS build lacks.
   The contract test and the named smoke tests cover every importer; if a render still breaks, revert the single map line for that package (each task is one commit) and open an issue with the stack trace.
 - The release bundle resolves `npm:` through `@luca/esbuild-deno-loader`, and three of the packages are CommonJS on npm (Task 6).
-  The gate is the `Bundle Test` workflow (empty caches, three OSes, renders that call each bundled npm package: the date render reaches `moment-guess` (its ESM entry) and Day.js, the `issue-14687.qmd` render `scss-parser` (a broken parser only drops the exported color variables with a warning, so the gate greps the CSS for `--quarto-scss-export-issue-14687-color`), and the Typst render `blueimp-md5` through `md5HashSync`, which keys the Typst font cache in `availableFontsCacheKey`, `src/core/typst.ts`) plus Task 6's local run.
+  The gate is the `Bundle Test` workflow (empty caches, three OSes, renders that call the packages named here (`ansi_up`, already ESM, is reached only through Jupyter output and no render covers it): the date render reaches `moment-guess` (its ESM entry) and Day.js, the `issue-14687.qmd` render `scss-parser` (a broken parser only drops the exported color variables with a warning, so the gate greps the CSS for `--quarto-scss-export-issue-14687-color`), and the Typst render `blueimp-md5` through `md5HashSync`, which keys the Typst font cache in `availableFontsCacheKey`, `src/core/typst.ts`) plus Task 6's local run.
   The `/src/index.js` subpath of `@observablehq/parser` is resolved by the same node-resolution code path as `lodash/cloneDeep.js`.
 - Offline builds: `src/import_map.json` no longer needs skypack, but `configure` still does: `package/scripts/deno_std/deno_std.ts` (vendored by `vendor.sh` and cached by `download.sh`) imports `juice` from skypack and `@std` 0.224 modules from `deno.land` until PR 35.
   After Phase 0 the hosts `configure` needs are jsr.io, registry.npmjs.org, deno.land and cdn.skypack.dev (the last two for the `quarto run` stdlib only).
