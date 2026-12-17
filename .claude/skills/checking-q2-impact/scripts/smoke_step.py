@@ -6,6 +6,7 @@ import posixpath
 import sys
 import tempfile
 from collections import defaultdict
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Literal
 
@@ -13,6 +14,7 @@ from call_test_report import (
     detail_line,
     doc_results,
     marker_polarity,
+    rollup,
 )
 from q2 import (
     DocUnavailable,
@@ -141,9 +143,37 @@ def _doc_queue_group(doc: DocResult) -> int:
     return groups[doc.status]
 
 
+# Mirrors q2's FormatIdentifier::is_native(); every other format is hybrid.
+NATIVE_FORMATS = {"html", "revealjs", "dashboard"}
+
+
+def _covers(area_formats: str, format: str) -> bool:
+    if area_formats == "all":
+        return True
+    if area_formats == "none":
+        return False
+    return (format in NATIVE_FORMATS) == (area_formats == "native")
+
+
+def _row_doc_group(row: Row, doc: DocResult) -> int | None:
+    """Queue group of a doc counting only formats the row's open areas cover."""
+    if not doc.formats:
+        return _doc_queue_group(doc)
+    open_areas = [a.formats for a in row.areas if a.status == "needs-check"]
+    classes = [
+        cls
+        for format, cls in doc.formats.items()
+        if any(_covers(formats, format) for formats in open_areas)
+    ]
+    if not classes:
+        return None
+    return _doc_queue_group(replace(doc, status=rollup(classes)))
+
+
 def agent_queue(report: Report) -> list[int]:
     def priority(row: Row) -> tuple[int, bool, str, int]:
-        group = min((_doc_queue_group(doc) for doc in row.tests), default=3)
+        groups = [_row_doc_group(row, doc) for doc in row.tests]
+        group = min((g for g in groups if g is not None), default=3)
         return group, row.merged_at is None, row.merged_at or "", row.number
 
     rows = [

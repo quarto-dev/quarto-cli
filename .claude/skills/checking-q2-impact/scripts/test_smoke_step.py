@@ -430,6 +430,22 @@ class TestStepTests(unittest.TestCase):
                 rows.append(row)
         self.assertEqual(agent_queue(report_with(list(reversed(rows)))), expected)
 
+    def test_agent_queue_ranks_row_by_formats_its_open_areas_cover(self) -> None:
+        doc = DocResult(
+            "mixed.qmd",
+            "positive-fail",
+            [TestFailure("typst", "ensureTypstFileRegexMatches", "assertion", "x")],
+            {"html": "positive-pass", "typst": "positive-fail"},
+        )
+        native = replace(row_with(doc, [area("native")]), number=1)
+        hybrid = replace(row_with(doc, [area("hybrid")]), number=2)
+        everything = replace(row_with(doc, [area("all")]), number=3)
+        no_docs = replace(row_with(doc, [area("none")]), number=4)
+        report = report_with([native, hybrid, everything, no_docs])
+        # native covers only html (group 4); hybrid and all see the typst failure (group 0);
+        # "none" covers no format, so the doc contributes nothing (default group 3).
+        self.assertEqual(agent_queue(report), [2, 3, 4, 1])
+
     def test_agent_queue_orders_no_docs_negative_only_then_project_warning(self) -> None:
         warning = json_result(
             "call-test-json-project-implicit.json", "post-preview.qmd"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from typing import Literal
 
 from report import DocResult, TestFailure
@@ -32,6 +33,12 @@ ROLLUP_ORDER = [
     "skipped",
     "project-warning",
 ]
+
+
+def rollup(classes: Iterable[str]) -> str:
+    """The highest-priority class in ROLLUP_ORDER; negative-only when none match."""
+    present = set(classes)
+    return next((item for item in ROLLUP_ORDER if item in present), "negative-only")
 
 
 def _clean_line(line: str) -> str:
@@ -229,9 +236,6 @@ def doc_results(report: dict, files: dict[str, str]) -> list[DocResult]:
         elif file_status == "skipped" and not formats:
             status = "skipped"
         else:
-            status = next(
-                (item for item in ROLLUP_ORDER if item in formats.values()),
-                "negative-only",
-            )
+            status = rollup(formats.values())
         results.append(DocResult(doc, status, failures, formats))
     return results

@@ -6,12 +6,12 @@ When several PRs are queued, use one focused subagent per investigated PR; the c
 
 ## Choose the work
 
-Read the report after `test` and follow its printed `Agent queue:` order. A PR takes the earliest group among its documents' summary classes. The queue has six groups, in order:
+Read the report after `test` and follow its printed `Agent queue:` order. A PR takes the earliest group among its documents' classes, counting only the formats its open `needs-check` areas cover: `native` covers HTML, Revealjs and Dashboard, `hybrid` every other format, and `all` every format. A document from a text-era report counts with its summary class. The queue has six groups, in order:
 
 0. `positive-fail`, and legacy failures with a positive marker;
 1. `unknown-fail`, `render-failed`, `q2-failed`, `q2-expected-failure`, and legacy failures with unknown polarity;
 2. `negative-fail` and other legacy failures;
-3. `unsupported`, `error`, `skipped`, `unavailable`, legacy non-failure results, and rows without documents;
+3. `unsupported`, `error`, `skipped`, `unavailable`, legacy non-failure results, and rows without documents or without a covered format;
 4. documents that passed with positive assertions (`positive-pass`) or without positive behavioral evidence (`negative-only`);
 5. project-only Q-5-53 warnings (`project-warning`).
 
