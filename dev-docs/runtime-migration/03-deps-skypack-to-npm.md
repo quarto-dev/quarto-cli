@@ -530,7 +530,7 @@ From npm, three of the bundled packages are CommonJS and reach esbuild's CommonJ
 `binary-search-bounds`, `slimdom` and `fontoxpath` are imported by tests only and never bundled; `@observablehq/parser` is imported from its ESM source.
 The dev-mode tests above run on Deno's own interop, not on the bundle, so this task runs the bundle.
 
-- [ ] **Step 1: Build the bundle and render with it**
+- [x] **Step 1: Build the bundle and render with it**
 
 `quarto-bld prepare-dist` deletes `package/dist/config`, and the dev launcher then fails with "Quarto requires reconfiguration"; save the directory and put it back, as `.github/workflows/test-bundle.yml` does (steps "Save the dev configuration" and "Restore the dev configuration for quarto run --dev").
 The launchers run the dev sources while `src/quarto.ts` exists, so it is moved aside for the renders and restored whatever their exit status.
@@ -556,7 +556,7 @@ Expected: `OK: no external module specifiers in package/pkg-working/bin/quarto.j
 A `Dynamic require of "..." is not supported` or `... is not a function` error here is a CommonJS conversion failure: revert that package's map line (its task is one commit) and record the package in the PR.
 Remove the outputs: `git clean -fdx tests/docs/date tests/docs/callouts.html tests/docs/callouts_files tests/docs/ojs` after checking `git clean -ndx` lists only render outputs.
 
-- [ ] **Step 2: Add the date render to the bundle gate**
+- [x] **Step 2: Add the date render to the bundle gate**
 
 In `.github/workflows/test-bundle.yml`, step "Run the bundle from an empty DENO_DIR", after the line
 ```bash
@@ -575,7 +575,7 @@ add
           grep -q octobre tests/docs/date/fr.html
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add .github/workflows/test-bundle.yml
@@ -866,3 +866,25 @@ One entry per task: the commands run and their quoted output.
   ```
 - Outstanding: Tasks 6 and 7, including the maintainer-only push and PR creation in Task 7 Step 1.
 - Deviations: maintainer-approved exception to "No consumer file changed": maintainer decision: type deno_ral spawn() stdout and stderr as ReadableStream<Uint8Array<ArrayBuffer>> | null to match Deno.ChildProcess, rerun the required checks, and include this sole consumer change in Task 5.
+
+### Task 6: Prove the CommonJS packages bundle
+
+- Step 1's full POSIX sequence ran in Git Bash with `quarto.cmd` for the dev and bundled launchers, as prescribed for Windows. The configuration was saved and restored, `src/quarto.ts` was moved aside for the renders and restored, and both `DENO_DIR` and `XDG_CACHE_HOME` were empty temporary directories. Full output is preserved at `.claude/docs/task6-bundle.log`; trimmed output:
+  ```text
+  Writing version: 1.12.3
+  Building JS assets
+  OK: no external module specifiers in package/pkg-working/bin/quarto.js
+  Output created: fr.html
+  1
+  Output created: callouts.html
+  Output created: test-ojs.html
+  renders exit: 0
+  ```
+- `git status --short src` after the sequence showed `src/quarto.ts` restored and one generated file rewritten by `prepare-dist`:
+  ```text
+   M src/resources/formats/html/esbuild-analysis-cache.json
+  ```
+- `git clean -ndx tests/docs/date tests/docs/callouts.html tests/docs/callouts_files tests/docs/ojs` listed only the six render outputs (`fr.html`, `fr_files/`, `callouts.html`, `callouts_files/`, `test-ojs.html`, and `test-ojs_files/`). The prescribed `git clean -fdx` removed those outputs; `git restore -- src/resources/formats/html/esbuild-analysis-cache.json` restored the generated file. A subsequent `git status --short` printed nothing.
+- Step 2 added the prescribed `run date render tests/docs/date/fr.qmd --to html` and `grep -q octobre tests/docs/date/fr.html` lines. `git diff --check` printed nothing and returned exit 0.
+- Outstanding: Task 7 Step 1 (maintainer-only push and PR creation) and Task 7 Step 2 (PR checks after the maintainer opens the PR).
+- Deviations: `prepare-dist` rewrote the generated `src/resources/formats/html/esbuild-analysis-cache.json`; it was restored and not committed.
