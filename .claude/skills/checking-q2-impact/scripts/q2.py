@@ -139,24 +139,6 @@ def ensure_nightly(version: str, cache_dir: str) -> str:
     return str(binary)
 
 
-def run_call_test(q2_bin: str, cwd: str, files: list[str]) -> str:
-    result = subprocess.run(
-        [q2_bin, "call", "test", "--color", "never", *files],
-        cwd=cwd,
-        # Quarto 1 CI is the baseline: CI=true makes q2 skip the docs that CI
-        # skips with `_quarto.tests.run.ci: false`, as it already does for
-        # `skip`, `os` and `not_os`.
-        env={**os.environ, "CI": "true"},
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        encoding="utf-8",
-        check=False,
-    )
-    if result.returncode not in {0, 1}:
-        raise RuntimeError(f"q2 call test exited with status {result.returncode}:\n{result.stdout}")
-    return result.stdout.replace("\r\n", "\n")
-
-
 def require_json_support(q2_bin: str, build: str) -> None:
     result = subprocess.run(
         [q2_bin, "call", "test"],

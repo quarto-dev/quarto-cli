@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
+from call_test_report import doc_results
 from dedupe import dedupe_queries, search_snapshot
 from main import build_parser
-from parse_call_test import parse_call_test
-from report import Area, DocResult, Row, TestFailure
+from report import Area, DocResult, Report, Row, read_report
 from verdict import combine, resolve_areas
 
 
@@ -52,6 +54,12 @@ def area(
     )
 
 
+def json_result(fixture: str, file: str) -> DocResult:
+    path = Path(__file__).parent / "fixtures" / fixture
+    report = json.loads(path.read_text(encoding="utf-8"))
+    return doc_results(report, {file: file})[0]
+
+
 class CombineTests(unittest.TestCase):
     def test_pending_revendor_outranks_not_applicable(self) -> None:
         row = make_row([area("docs", "not-applicable"), area("filter", "pending-revendor")])
@@ -64,59 +72,53 @@ class CombineTests(unittest.TestCase):
         self.assertIn("format: test area", reasons)
 
     def test_positive_added_doc_with_green_ci_is_unclear(self) -> None:
-        failure = TestFailure(
-            format="html",
-            kind="ensureHtmlElements",
-            stage="assertion",
-            message="Expected selector to match: .callout",
-        )
+        result = json_result("call-test-json-synthetic.json", "positive-fail.qmd")
         row = make_row(
             [area("render", "needs-check"), area("filter", "pending-revendor")],
-            files=["tests/docs/smoke-all/example.qmd"],
-            file_status={"tests/docs/smoke-all/example.qmd": "added"},
-            tests=[DocResult("tests/docs/smoke-all/example.qmd", "failed", [failure])],
+            files=[result.file],
+            file_status={result.file: "added"},
+            tests=[result],
         )
         verdict, _ = combine(row)
         self.assertEqual(verdict, "unclear")
         self.assertEqual(
             row.test_evidence,
             [
-                "tests/docs/smoke-all/example.qmd html [ensureHtmlElements] "
-                "positive: Expected selector to match: .callout"
+                "positive-fail.qmd: positive-fail (html positive-fail)",
+                "positive-fail.qmd html [ensureHtmlElements] positive: "
+                "Expected selector to match: div.not-there",
             ],
         )
 
     def test_15481_render_errors_are_evidence_for_unclear_row(self) -> None:
-        fixture = Path(__file__).parent / "fixtures" / "call-test-render-error.txt"
-        result = parse_call_test(
-            fixture.read_text(encoding="utf-8"), ["callout-typeless.qmd"]
-        )[0]
+        result = json_result(
+            "call-test-json-callout-typeless.json", "callout-typeless.qmd"
+        )
         row = make_row(
             [area("render", "needs-check")],
-            files=["callout-typeless.qmd"],
-            file_status={"callout-typeless.qmd": "added"},
+            files=[result.file],
+            file_status={result.file: "added"},
             tests=[result],
         )
         verdict, _ = combine(row)
         self.assertEqual(verdict, "unclear")
-        self.assertEqual(len(row.test_evidence), 4)
+        self.assertEqual(len(row.test_evidence), 5)
         self.assertEqual(
-            [item.split()[1] for item in row.test_evidence],
+            [item.split()[1] for item in row.test_evidence[1:]],
             ["html", "latex", "docx", "typst"],
         )
-        self.assertTrue(all("[render] render error:" in item for item in row.test_evidence))
+        self.assertTrue(all("[render] render:" in item for item in row.test_evidence[1:]))
 
     def test_rerun_drops_test_evidence_from_earlier_results(self) -> None:
-        fixture = Path(__file__).parent / "fixtures" / "call-test-render-error.txt"
-        failed = parse_call_test(
-            fixture.read_text(encoding="utf-8"), ["callout-typeless.qmd"]
-        )[0]
+        failed = json_result(
+            "call-test-json-callout-typeless.json", "callout-typeless.qmd"
+        )
         row = make_row([area("render", "needs-check")], tests=[failed])
         combine(row)
-        row.tests = [DocResult("callout-typeless.qmd", "passed", [])]
+        row.tests = [json_result("call-test-json-15430.json", "issue-15430.qmd")]
         combine(row)
-        self.assertFalse(any("render error" in item for item in row.evidence))
-        self.assertFalse(any("render error" in item for item in row.test_evidence))
+        self.assertFalse(any("[render] render:" in item for item in row.evidence))
+        self.assertFalse(any("[render] render:" in item for item in row.test_evidence))
 
     def test_all_not_applicable(self) -> None:
         row = make_row([area("docs", "not-applicable"), area("ci", "not-applicable")])
@@ -125,7 +127,7 @@ class CombineTests(unittest.TestCase):
 
 class CombineReasonTests(unittest.TestCase):
     def unresolved_row(self) -> Row:
-        passed = DocResult("tests/docs/smoke-all/a.qmd", "passed", [])
+        passed = json_result("call-test-json-15430.json", "issue-15430.qmd")
         return make_row([area("render", "needs-check")], tests=[passed], tested=True)
 
     def test_unresolved_row_lists_ci_hint_last(self) -> None:
@@ -158,6 +160,42 @@ class CombineReasonTests(unittest.TestCase):
         self.assertIn(
             "render: blocked by missing q2 prerequisite: citation elements", reasons
         )
+
+    def test_legacy_report_recompute_removes_old_pass_wording(self) -> None:
+        doc = "tests/docs/smoke-all/a.qmd"
+        old = f"{doc}: passed; per-assertion output unavailable"
+        row = make_row(
+            [area("render", "needs-check")],
+            tests=[DocResult(doc, "passed", [])],
+            tested=True,
+            reasons=[old],
+            test_evidence=[old],
+        )
+        report = Report(
+            version=1,
+            created="2026-12-09T00:00:00Z",
+            q2_version="nightly",
+            q2_ref="0123456789abcdef",
+            q2_bin="q2",
+            strand_source=None,
+            rows={str(row.number): row},
+        )
+        data = report.to_dict()
+        del data["rows"][str(row.number)]["tests"][0]["formats"]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "report.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            loaded = read_report(str(path)).rows[str(row.number)]
+
+        self.assertEqual(loaded.tests[0].status, "legacy-passed")
+        _, reasons = combine(loaded)
+        self.assertIn(
+            f"{doc}: saved from q2 text output (passed); select into a new "
+            "report for per-assertion results",
+            reasons,
+        )
+        self.assertFalse(any(old in item for item in reasons))
+        self.assertFalse(any(old in item for item in loaded.test_evidence))
 
     def test_unavailable_fixture_reason_survives_recompute(self) -> None:
         missing = DocResult("tests/docs/smoke-all/a.qmd", "unavailable", [])
