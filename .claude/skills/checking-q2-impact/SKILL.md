@@ -57,7 +57,7 @@ Start with the backlog selector, then run the same `classify` → `test` → age
 python3 .claude/skills/checking-q2-impact/scripts/main.py select --backlog --report <report.json>
 ```
 
-The default window starts at `v1.11.6` and selects 20 eligible PRs. Use `--since <tag|YYYY-MM-DD>`, `--limit N`, or `--recheck` when requested. Unchecked PRs are considered before recurring `unclear` rows. Apply writes only after the user approves every row in the dry run.
+The default window starts at `v1.11.6` and selects 20 eligible PRs. Use `--since <tag|YYYY-MM-DD>`, `--limit N`, or `--recheck` when requested. Selection order is: `gap` PRs whose q2 issue is closed with the fix in the pinned nightly, unchecked PRs, then recurring `unclear` rows. It prints each PR it reselects or skips; see "Recheck after q2 closes an issue" in [references/verdicts.md](references/verdicts.md). Apply writes only after the user approves every row in the dry run.
 
 For fresher strand dedupe when a q2 checkout is available, pass `--q2-checkout <dir>` to `record` or set `Q2_CHECKOUT`. Otherwise `record` uses the snapshot at the report's q2 ref and records that source.
 
@@ -68,7 +68,7 @@ python3 .claude/skills/checking-q2-impact/scripts/main.py summary
 python3 .claude/skills/checking-q2-impact/scripts/main.py summary --since YYYY-MM-DD --json
 ```
 
-`summary` is read-only and groups PRs by their `q2-impact:*` label.
+`summary` is read-only. It groups PRs by their `q2-impact:*` label and lists each PR's own q2 issues with their state. A header such as `gap (3, 2 closed in q2)` counts PRs whose issue q2 has closed, and `--json` adds a `q2_issues` list to each row.
 
 ## Load references when needed
 
