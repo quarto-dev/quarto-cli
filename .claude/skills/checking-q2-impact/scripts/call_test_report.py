@@ -48,6 +48,20 @@ def _warning_code(line: str) -> str | None:
     return match.group(1) if match else None
 
 
+def marker_polarity(message: str) -> Literal["positive", "negative", "unknown"]:
+    if any(marker in message for marker in _POSITIVE_MARKERS):
+        return "positive"
+    if any(marker in message for marker in _NEGATIVE_MARKERS):
+        return "negative"
+    return "unknown"
+
+
+def _is_unknown_format(failure: dict) -> bool:
+    return failure.get("kind") == "render" and (
+        failure.get("message") or ""
+    ).startswith("Unknown format:")
+
+
 def assertion_polarity(
     a: dict,
 ) -> Literal["positive", "negative", "unknown", "project-warning"]:
@@ -69,11 +83,7 @@ def assertion_polarity(
     if positive == 0 and negative > 0:
         return "negative"
     if positive > 0 and negative > 0:
-        message = a.get("message") or ""
-        if any(marker in message for marker in _POSITIVE_MARKERS):
-            return "positive"
-        if any(marker in message for marker in _NEGATIVE_MARKERS):
-            return "negative"
+        return marker_polarity(a.get("message") or "")
     return "unknown"
 
 
@@ -91,11 +101,7 @@ def classify_spec(spec: dict) -> str:
     ):
         return f"q2-{spec['status']}"
     if any(
-        failure.get("kind") in _RENDER_FAILURES
-        and not (
-            failure.get("kind") == "render"
-            and (failure.get("message") or "").startswith("Unknown format:")
-        )
+        failure.get("kind") in _RENDER_FAILURES and not _is_unknown_format(failure)
         for failure in failures
     ):
         return "render-failed"
@@ -108,11 +114,9 @@ def classify_spec(spec: dict) -> str:
         return "unknown-fail"
     if "negative" in polarities:
         return "negative-fail"
-    if any(
-        failure.get("kind") == "render"
-        and (failure.get("message") or "").startswith("Unknown format:")
-        for failure in failures
-    ) or any(item.get("status") == "unsupported" for item in assertions):
+    if any(_is_unknown_format(failure) for failure in failures) or any(
+        item.get("status") == "unsupported" for item in assertions
+    ):
         return "unsupported"
     if failed and all(polarity == "project-warning" for polarity in polarities):
         return "project-warning"
@@ -149,18 +153,15 @@ def detail_line(message: str, kind: str = "") -> str:
     return lines[0] if lines else ""
 
 
-def _spec_details(spec: dict) -> list[TestFailure]:
+def _spec_result(spec: dict) -> tuple[str, list[TestFailure]]:
+    spec_class = classify_spec(spec)
     format = spec["format"]
     details: list[TestFailure] = []
     for failure in spec.get("failures", []):
         kind = failure["kind"]
         message = failure.get("message") or ""
         if kind in _RENDER_FAILURES:
-            stage = (
-                "unsupported"
-                if kind == "render" and message.startswith("Unknown format:")
-                else "render"
-            )
+            stage = "unsupported" if _is_unknown_format(failure) else "render"
         else:
             stage = kind
         details.append(TestFailure(format, kind, stage, message))
@@ -183,12 +184,11 @@ def _spec_details(spec: dict) -> list[TestFailure]:
         )
 
     reason = spec.get("reason")
-    spec_class = classify_spec(spec)
     if reason is not None and spec_class == "skipped":
         details.append(TestFailure(format, "skipped", "skipped", reason))
     elif reason is not None and spec_class.startswith("q2-"):
         details.append(TestFailure(format, "q2-status", "q2-status", reason))
-    return details
+    return spec_class, details
 
 
 def doc_results(report: dict, files: dict[str, str]) -> list[DocResult]:
@@ -212,9 +212,9 @@ def doc_results(report: dict, files: dict[str, str]) -> list[DocResult]:
 
         formats: dict[str, str] = {}
         for spec in file.get("specs", []):
-            spec_class = classify_spec(spec)
+            spec_class, details = _spec_result(spec)
             formats[spec["format"]] = spec_class
-            failures.extend(_spec_details(spec))
+            failures.extend(details)
 
         if file_status == "error":
             status = "error"

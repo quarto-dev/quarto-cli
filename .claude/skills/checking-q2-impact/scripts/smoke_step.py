@@ -10,10 +10,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 from call_test_report import (
-    _NEGATIVE_MARKERS,
-    _POSITIVE_MARKERS,
     detail_line,
     doc_results,
+    marker_polarity,
 )
 from q2 import (
     DocUnavailable,
@@ -28,12 +27,7 @@ from report import DocResult, Report, Row, TestFailure, read_report, write_repor
 
 
 def failure_polarity(f: TestFailure) -> Literal["positive", "negative", "unknown"]:
-    lines = f.message.splitlines()
-    if any(marker in line for line in lines for marker in _POSITIVE_MARKERS):
-        return "positive"
-    if any(marker in line for line in lines for marker in _NEGATIVE_MARKERS):
-        return "negative"
-    return "unknown"
+    return marker_polarity(f.message)
 
 
 def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
