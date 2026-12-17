@@ -594,7 +594,7 @@ After the wrap-up (the Verification below and `AGENTS.md` "Coordinator"), push `
 
 - [ ] **Step 2: Read the PR checks**
 
-`Bundle Test` (three OSes, including the date render of Task 6), `Smoke Tests` and `Runtime Boundary` are green; paste the output of Task 6 Step 1 in the PR description.
+`Bundle Test` (three OSes, including the date render of Task 6), `Smoke Tests` and `Runtime Boundary` are green; paste the output of Task 6 Step 1 in the PR description, and say there that no bundle-gate render reaches `blueimp-md5` (only `md5HashSync` calls it, from freeze, axe and the dev config): its bundled CommonJS conversion rests on the esbuild check run during preparation ("Ready to launch") and its export on the contract test. Covering it in the gate would need a freeze render, so a Jupyter or knitr engine in the bundle job; decided 2026-12-17 not to add one.
 
 ## Verification
 
