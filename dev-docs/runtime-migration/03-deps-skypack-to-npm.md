@@ -149,7 +149,7 @@ This test is written against the *current* map and must pass before any entry ch
 It uses `unitTest` from `tests/test.ts` and the assertions of `tests/asserts.ts`; it defines no helper.
 (It is a characterization test, not a red test: the behaviour it pins already exists.)
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test**
 
 Create `tests/unit/npm-deps-interop.test.ts`:
 
@@ -299,12 +299,12 @@ unitTest("npm interop - scss-parser named parse", async () => {
 });
 ```
 
-- [ ] **Step 2: Run it against the current (skypack) map**
+- [x] **Step 2: Run it against the current (skypack) map**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts` Expected: twelve dots, `12 passed`.
 If skypack is unreachable from your network the run fails with a download error (`configure` would have failed the same way); in that case stop and tell the coordinator: Tasks 2 to 5 are then done with the whole map changed in one go, and this test is run afterwards (it passes under the final map: "Ready to launch").
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/unit/npm-deps-interop.test.ts
@@ -655,3 +655,24 @@ Review items closed here: the false `--cached-only` claim (Context and Task 2), 
 ## Execution log
 
 One entry per task: the commands run and their quoted output.
+
+### Task 1: Contract test for the module shapes
+
+- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
+  ```text
+  ............
+  ok | 12 passed | 0 failed (255ms)
+  ```
+- `package/dist/bin/tools/x86_64/deno fmt tests/unit/npm-deps-interop.test.ts`:
+  ```text
+  Checked 1 file
+  ```
+- `git diff --shortstat` before and after formatting:
+  ```text
+  1 file changed, 143 insertions(+)
+  ```
+  ```text
+  1 file changed, 143 insertions(+)
+  ```
+- Outstanding: Tasks 2 to 7, including the maintainer-only push and PR creation in Task 7 Step 1.
+- Deviations: none.
