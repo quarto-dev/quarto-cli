@@ -6,7 +6,6 @@ import posixpath
 import sys
 import tempfile
 from collections import defaultdict
-from dataclasses import replace
 from pathlib import Path
 from typing import Any, Literal
 
@@ -14,7 +13,6 @@ from call_test_report import (
     detail_line,
     doc_results,
     marker_polarity,
-    rollup,
 )
 from q2 import (
     DocUnavailable,
@@ -79,8 +77,8 @@ def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
             )
         elif doc.status.startswith("q2-"):
             add_reason(
-                f"{doc.file}: q2 reported {doc.status.removeprefix('q2-')} "
-                "under its own expect-fail tag"
+                f"{doc.file}: {doc.status.removeprefix('q2-')} "
+                "under q2's own expect-fail tag"
             )
         elif doc.status == "error":
             add_reason(f"{doc.file}: q2 could not set it up")
@@ -121,26 +119,28 @@ def _doc_queue_group(doc: DocResult) -> int:
         if "unknown" in polarities:
             return 1
         return 2
-    groups = {
-        "positive-fail": 0,
-        "unknown-fail": 1,
-        "render-failed": 1,
-        "q2-failed": 1,
-        "q2-expected-failure": 1,
-        "negative-fail": 2,
-        "unsupported": 3,
-        "error": 3,
-        "skipped": 3,
-        "unavailable": 3,
-        "legacy-passed": 3,
-        "legacy-passed-or-skipped": 3,
-        "legacy-unreported": 3,
-        "legacy-skipped": 3,
-        "positive-pass": 4,
-        "negative-only": 4,
-        "project-warning": 5,
-    }
-    return groups[doc.status]
+    return _QUEUE_GROUPS[doc.status]
+
+
+_QUEUE_GROUPS = {
+    "positive-fail": 0,
+    "unknown-fail": 1,
+    "render-failed": 1,
+    "q2-failed": 1,
+    "q2-expected-failure": 1,
+    "negative-fail": 2,
+    "unsupported": 3,
+    "error": 3,
+    "skipped": 3,
+    "unavailable": 3,
+    "legacy-passed": 3,
+    "legacy-passed-or-skipped": 3,
+    "legacy-unreported": 3,
+    "legacy-skipped": 3,
+    "positive-pass": 4,
+    "negative-only": 4,
+    "project-warning": 5,
+}
 
 
 # Mirrors q2's FormatIdentifier::is_native(); every other format is hybrid.
@@ -156,7 +156,7 @@ def _covers(area_formats: str, format: str) -> bool:
 
 
 def _row_doc_group(row: Row, doc: DocResult) -> int | None:
-    """Queue group of a doc counting only formats the row's open areas cover."""
+    """Earliest queue group among the doc formats the row's open areas cover."""
     if not doc.formats:
         return _doc_queue_group(doc)
     open_areas = [a.formats for a in row.areas if a.status == "needs-check"]
@@ -165,9 +165,7 @@ def _row_doc_group(row: Row, doc: DocResult) -> int | None:
         for format, cls in doc.formats.items()
         if any(_covers(formats, format) for formats in open_areas)
     ]
-    if not classes:
-        return None
-    return _doc_queue_group(replace(doc, status=rollup(classes)))
+    return min((_QUEUE_GROUPS[cls] for cls in classes), default=None)
 
 
 def agent_queue(report: Report) -> list[int]:

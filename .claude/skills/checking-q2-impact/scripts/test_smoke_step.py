@@ -286,9 +286,9 @@ class TestStepTests(unittest.TestCase):
                 "confirm with a repro"
             ),
             "skipped": "doc.qmd: q2 skipped it",
-            "q2-failed": "doc.qmd: q2 reported failed under its own expect-fail tag",
+            "q2-failed": "doc.qmd: failed under q2's own expect-fail tag",
             "q2-expected-failure": (
-                "doc.qmd: q2 reported expected-failure under its own expect-fail tag"
+                "doc.qmd: expected-failure under q2's own expect-fail tag"
             ),
             "error": "doc.qmd: q2 could not set it up",
             "unavailable": "doc.qmd: fixtures unavailable",
@@ -441,10 +441,28 @@ class TestStepTests(unittest.TestCase):
         hybrid = replace(row_with(doc, [area("hybrid")]), number=2)
         everything = replace(row_with(doc, [area("all")]), number=3)
         no_docs = replace(row_with(doc, [area("none")]), number=4)
-        report = report_with([native, hybrid, everything, no_docs])
+        closed_all = replace(
+            row_with(doc, [area("native"), area("all", status="pending-revendor")]),
+            number=5,
+        )
+        report = report_with([native, hybrid, everything, no_docs, closed_all])
         # native covers only html (group 4); hybrid and all see the typst failure (group 0);
-        # "none" covers no format, so the doc contributes nothing (default group 3).
-        self.assertEqual(agent_queue(report), [2, 3, 4, 1])
+        # "none" covers no format, so the doc contributes nothing (default group 3);
+        # an area that is no longer open covers nothing.
+        self.assertEqual(agent_queue(report), [2, 3, 4, 1, 5])
+
+    def test_agent_queue_takes_earliest_group_of_covered_formats(self) -> None:
+        doc = DocResult(
+            "mixed.qmd",
+            "negative-fail",
+            [],
+            {"html": "negative-fail", "typst": "q2-expected-failure"},
+        )
+        mixed = replace(row_with(doc, [area("all")]), number=1, merged_at="2026-12-10T00:00:00Z")
+        negative = DocResult("neg.qmd", "negative-fail", [], {"html": "negative-fail"})
+        older = replace(row_with(negative, [area("all")]), number=2)
+        # q2-expected-failure is queue group 1, ahead of negative-fail in group 2.
+        self.assertEqual(agent_queue(report_with([older, mixed])), [1, 2])
 
     def test_agent_queue_orders_no_docs_negative_only_then_project_warning(self) -> None:
         warning = json_result(
