@@ -3,31 +3,28 @@
 from __future__ import annotations
 
 import posixpath
+import sys
 import tempfile
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Literal
 
-from parse_call_test import parse_call_test
+from call_test_report import (
+    _NEGATIVE_MARKERS,
+    _POSITIVE_MARKERS,
+    detail_line,
+    doc_results,
+)
 from q2 import (
     DocUnavailable,
+    Q2WithoutJson,
     archive_doc_dirs,
     ensure_nightly,
     fetch_doc_dir,
-    run_call_test,
+    require_json_support,
+    run_call_test_json,
 )
 from report import DocResult, Report, Row, TestFailure, read_report, write_report
-
-_POSITIVE_MARKERS = (
-    "Required pattern not found:",
-    "Expected selector to match:",
-    "Position assertion failed",
-)
-_NEGATIVE_MARKERS = (
-    "Illegal pattern found:",
-    "Expected selector NOT to match:",
-    "Negative assertion failed",
-)
 
 
 def failure_polarity(f: TestFailure) -> Literal["positive", "negative", "unknown"]:
@@ -37,11 +34,6 @@ def failure_polarity(f: TestFailure) -> Literal["positive", "negative", "unknown
     if any(marker in line for line in lines for marker in _NEGATIVE_MARKERS):
         return "negative"
     return "unknown"
-
-
-def _first_detail(f: TestFailure) -> str:
-    lines = f.message.splitlines()
-    return lines[0].strip() if lines else ""
 
 
 def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
@@ -54,30 +46,70 @@ def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
             reasons.append(reason)
 
     for doc in row.tests:
-        if doc.status == "passed":
-            add_reason(f"{doc.file}: passed; per-assertion output unavailable")
+        summary = f"{doc.file}: {doc.status}"
+        if doc.formats:
+            formats = ", ".join(
+                f"{format} {cls}" for format, cls in doc.formats.items()
+            )
+            summary += f" ({formats})"
+        evidence.append(summary)
+
+        if doc.status == "positive-pass":
+            add_reason(
+                f"{doc.file}: passed with positive assertions; evidence only, "
+                "confirm with a repro"
+            )
+        elif doc.status == "negative-only":
+            add_reason(
+                f"{doc.file}: passed; no positive behavioral evidence "
+                "(negative, no-content or shouldError assertions only)"
+            )
+        elif doc.status == "project-warning":
+            add_reason(
+                f"{doc.file}: failed only on q2's Q-5-53 warning "
+                "(_quarto.yml without quarto-required); project setup, not behavior"
+            )
+        elif doc.status == "skipped":
+            reason = next(
+                (
+                    failure.message
+                    for failure in doc.failures
+                    if failure.stage == "skipped" and failure.message
+                ),
+                "",
+            )
+            add_reason(
+                f"{doc.file}: q2 skipped it" + (f": {reason}" if reason else "")
+            )
+        elif doc.status.startswith("q2-"):
+            add_reason(
+                f"{doc.file}: q2 reported {doc.status.removeprefix('q2-')} "
+                "under its own expect-fail tag"
+            )
+        elif doc.status == "error":
+            add_reason(f"{doc.file}: q2 could not set it up")
+        elif doc.status == "unsupported":
+            add_reason(
+                f"{doc.file}: q2 does not support a format or assertion kind it uses"
+            )
         elif doc.status == "unavailable":
             add_reason(f"{doc.file}: fixtures unavailable")
-        elif doc.status == "skipped":
-            add_reason(f"{doc.file}: q2 skipped it")
-        elif doc.status == "passed-or-skipped":
-            add_reason(f"{doc.file}: q2 passed or skipped it; text output does not say which")
-        elif doc.status == "unreported":
-            add_reason(f"{doc.file}: q2 reported no result for it")
+        elif doc.status.startswith("legacy-"):
+            add_reason(
+                f"{doc.file}: saved from q2 text output "
+                f"({doc.status.removeprefix('legacy-')}); select into a new report "
+                "for per-assertion results"
+            )
 
         for failure in doc.failures:
-            if (
-                failure.stage in {"render", "setup"}
-                or "Unknown format" in failure.message
-            ):
-                category = "unsupported" if (
-                    failure.stage == "setup" or "Unknown format" in failure.message
-                ) else "render error"
-            else:
-                category = failure_polarity(failure)
+            stage = (
+                failure_polarity(failure)
+                if doc.status == "legacy-failed" and failure.stage == "assertion"
+                else failure.stage
+            )
             item = (
-                f"{doc.file} {failure.format} [{failure.kind}] {category}: "
-                f"{_first_detail(failure)}"
+                f"{doc.file} {failure.format} [{failure.kind}] {stage}: "
+                f"{detail_line(failure.message, failure.kind)}"
             )
             if item not in evidence:
                 evidence.append(item)
@@ -85,19 +117,39 @@ def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
     return reasons, evidence
 
 
+def _doc_queue_group(doc: DocResult) -> int:
+    if doc.status == "legacy-failed":
+        polarities = {failure_polarity(failure) for failure in doc.failures}
+        if "positive" in polarities:
+            return 0
+        if "unknown" in polarities:
+            return 1
+        return 2
+    groups = {
+        "positive-fail": 0,
+        "unknown-fail": 1,
+        "render-failed": 1,
+        "q2-failed": 1,
+        "q2-expected-failure": 1,
+        "negative-fail": 2,
+        "unsupported": 3,
+        "error": 3,
+        "skipped": 3,
+        "unavailable": 3,
+        "legacy-passed": 3,
+        "legacy-passed-or-skipped": 3,
+        "legacy-unreported": 3,
+        "legacy-skipped": 3,
+        "positive-pass": 4,
+        "negative-only": 4,
+        "project-warning": 5,
+    }
+    return groups[doc.status]
+
+
 def agent_queue(report: Report) -> list[int]:
     def priority(row: Row) -> tuple[int, bool, str, int]:
-        polarities = {
-            failure_polarity(failure)
-            for doc in row.tests
-            for failure in doc.failures
-        }
-        if "positive" in polarities:
-            group = 0
-        elif "unknown" in polarities:
-            group = 1
-        else:
-            group = 2
+        group = min((_doc_queue_group(doc) for doc in row.tests), default=3)
         return group, row.merged_at is None, row.merged_at or "", row.number
 
     rows = [
@@ -122,14 +174,21 @@ def finish_tested_row(row: Row) -> None:
 
 def cli(args: Any) -> int:
     report = read_report(args.report)
+    build = report.q2_version or f"build {report.q2_ref}"
     q2_bin = report.q2_bin or ensure_nightly(report.q2_version, args.cache_dir or "")
+    rows = [
+        row
+        for row in report.rows.values()
+        if row.smoke_docs and any(area.status == "needs-check" for area in row.areas)
+    ]
+    if rows:
+        try:
+            require_json_support(q2_bin, build)
+        except Q2WithoutJson as error:
+            print(error, file=sys.stderr)
+            return 1
 
-    for row in report.rows.values():
-        if not row.smoke_docs or not any(
-            area.status == "needs-check" for area in row.areas
-        ):
-            continue
-
+    for row in rows:
         row.tests = []
         groups: dict[str, list[str]] = defaultdict(list)
         for doc in row.smoke_docs:
@@ -156,12 +215,15 @@ def cli(args: Any) -> int:
                 if not available:
                     continue
                 local_dir = Path(temp) / Path(*directory.split("/"))
-                output = run_call_test(
+                basenames = [posixpath.basename(doc) for doc in available]
+                data = run_call_test_json(
                     q2_bin,
                     str(local_dir),
-                    [posixpath.basename(doc) for doc in available],
+                    basenames,
+                    str(Path(temp) / "call-test.json"),
+                    build,
                 )
-                row.tests.extend(parse_call_test(output, available))
+                row.tests.extend(doc_results(data, dict(zip(basenames, available, strict=True))))
         finish_tested_row(row)
 
     write_report(args.report, report)

@@ -37,8 +37,9 @@ def make_report() -> Report:
         tests=[
             DocResult(
                 file="tests/docs/smoke-all/example.qmd",
-                status="passed-or-skipped",
+                status="negative-only",
                 failures=[],
+                formats={"html": "negative-only"},
             )
         ],
         prerequisite="per-assertion test output",
@@ -69,7 +70,8 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(row.areas[0].id, "callouts-2")
         self.assertEqual(row.areas[0].notes, "callout.lua is carried without patches")
         self.assertEqual(row.areas[0].last_reviewed, "2026-12-08")
-        self.assertEqual(row.tests[0].status, "passed-or-skipped")
+        self.assertEqual(row.tests[0].status, "negative-only")
+        self.assertEqual(row.tests[0].formats, {"html": "negative-only"})
         self.assertEqual(row.q2_issue_kind, "prerequisite")
         self.assertEqual(row.plan_digest, "0123abcd")
 
@@ -82,6 +84,7 @@ class ReportTests(unittest.TestCase):
         del row_data["prerequisite"]
         doc_data = row_data["tests"][0]
         del doc_data["status"]
+        del doc_data["formats"]
         doc_data["passed"] = True
 
         loaded = Report.from_dict(data)
@@ -91,16 +94,48 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(row.areas[0].id, "callouts")
         self.assertIsNone(row.areas[0].notes)
         self.assertIsNone(row.areas[0].last_reviewed)
-        self.assertEqual(row.tests[0].status, "passed")
+        self.assertEqual(row.tests[0].status, "legacy-passed")
         self.assertEqual(row.test_evidence, [])
 
     def test_old_failed_doc_loads_as_failed(self) -> None:
         data = make_report().to_dict()
         doc_data = data["rows"]["15481"]["tests"][0]
         del doc_data["status"]
+        del doc_data["formats"]
         doc_data["passed"] = False
         loaded = Report.from_dict(data)
-        self.assertEqual(loaded.rows["15481"].tests[0].status, "failed")
+        self.assertEqual(loaded.rows["15481"].tests[0].status, "legacy-failed")
+
+    def test_text_era_statuses_load_as_legacy(self) -> None:
+        cases = [
+            ("passed", "legacy-passed"),
+            ("failed", "legacy-failed"),
+            ("skipped", "legacy-skipped"),
+            ("passed-or-skipped", "legacy-passed-or-skipped"),
+            ("unreported", "legacy-unreported"),
+            ("unavailable", "unavailable"),
+        ]
+        for status, expected in cases:
+            with self.subTest(status=status):
+                data = make_report().to_dict()
+                doc_data = data["rows"]["15481"]["tests"][0]
+                del doc_data["formats"]
+                doc_data["status"] = status
+
+                loaded = Report.from_dict(data)
+
+                self.assertEqual(loaded.rows["15481"].tests[0].status, expected)
+                self.assertEqual(loaded.rows["15481"].tests[0].formats, {})
+
+    def test_formats_round_trip_unchanged(self) -> None:
+        doc = DocResult(
+            file="tests/docs/smoke-all/example.qmd",
+            status="unsupported",
+            failures=[],
+            formats={"html": "positive-pass", "docx": "unsupported"},
+        )
+
+        self.assertEqual(DocResult.from_dict(doc.to_dict()), doc)
 
 
 if __name__ == "__main__":

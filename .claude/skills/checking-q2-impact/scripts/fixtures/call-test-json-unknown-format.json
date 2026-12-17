@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "12649.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "html",
+          "status": "passed",
+          "reason": null,
+          "render": {
+            "ok": true,
+            "error": null
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "ensureFileRegexMatches",
+              "status": "passed",
+              "positive": 6,
+              "negative": 3,
+              "implicit": false,
+              "message": null
+            },
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "passed",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": null
+            }
+          ]
+        },
+        {
+          "format": "jats",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": false,
+            "error": "Unknown format: jats"
+          },
+          "failures": [
+            {
+              "kind": "render",
+              "message": "Unknown format: jats"
+            }
+          ],
+          "assertions": [
+            {
+              "kind": "ensureFileRegexMatches",
+              "status": "not-run",
+              "positive": 12,
+              "negative": 9,
+              "implicit": false,
+              "message": null
+            },
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "not-run",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0,
+    "expected_failures": 0
+  }
+}

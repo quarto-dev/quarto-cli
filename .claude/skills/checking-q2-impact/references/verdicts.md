@@ -13,7 +13,7 @@ A PR receives the most severe applicable verdict:
 | `gap` | q2 demonstrably lacks behavior introduced or fixed by the PR. This remains the verdict when q2 already tracks the gap. | Draft a q2 issue after dedupe, or link the existing q2 item. |
 | `unclear` | Scripts and the budgeted agent step could not resolve at least one relevant area, including when a missing q2 prerequisite blocks the comparison. | Keep the PR in the recheck queue; inspect the recorded reasons. Draft and dedupe a prerequisite issue when one is named. |
 | `pending-revendor` | The unresolved change is confined to vendored Quarto 1 content whose q2 asset pin predates the merge, with no more severe native or Rust finding. | Wait for q2's vendored update process; do not file a gap issue for this alone. |
-| `handled` | The agent confirmed equivalent behavior for the unresolved area, or the controller settled a contained vendored pin under the registry-note rule below. Passing text-only test output is not sufficient in the current fallback. | No q2 issue. |
+| `handled` | The agent confirmed equivalent behavior for the unresolved area, or the controller settled a contained vendored pin under the registry-note rule below. Passing test results, including positive assertions, never establish it. | No q2 issue. |
 | `not-applicable` | The change has no user-facing q2 impact or affects only an area with no q2 counterpart, such as quarto-cli's CI configuration. | No q2 issue. |
 
 `needs-check` is an internal area state, not a PR label. If it remains after testing and the agent step, the combined PR verdict is `unclear`. Resolving one area does not hide a more severe area elsewhere in the row.
@@ -34,21 +34,25 @@ Format routing still determines which counterpart to inspect:
 
 ### Distinguish render failures from assertions
 
-A render failure, setup failure, or `Unknown format` does not settle behavior for that format. Preserve its render or unsupported-format evidence and leave the area for comparison.
+A render failure or setup failure does not settle behavior for that format. An `Unknown format:` render failure means q2 lacks the format (`unsupported`). Preserve the render or unsupported-format evidence and leave the area for comparison.
 
 For assertion failures, inspect the detail lines:
 
-| Polarity | Observed markers | Consequence |
+| Polarity | Count rule and markers for mixed assertions | Consequence |
 |---|---|---|
-| Positive | `Required pattern not found:`, `Expected selector to match:`, `Position assertion failed` | Give the failure priority in the agent queue; tie it to the changed behavior before using it for a verdict. |
-| Negative | `Illegal pattern found:`, `Expected selector NOT to match:`, `Negative assertion failed` | Preserve the failure for agent comparison; it establishes no verdict by itself. |
-| Unknown | No recognized polarity marker | Give the failure agent-queue priority after positive failures and compare the behavior directly. |
+| Positive | `positive > 0` and `negative == 0`. For mixed assertions (`positive > 0` and `negative > 0`): `Required pattern not found:`, `Expected selector to match:`, `Position assertion failed` | Give the failure priority in the agent queue; tie it to the changed behavior before using it for a verdict. |
+| Negative | `positive == 0` and `negative > 0`. For mixed assertions: `Illegal pattern found:`, `Expected selector NOT to match:`, `Negative assertion failed` | Preserve the failure for agent comparison; it establishes no verdict by itself. |
+| Unknown | `positive == 0` and `negative == 0`, or a mixed assertion with no recognized polarity marker | Give the failure agent-queue priority after positive failures and compare the behavior directly. |
+
+A mixed assertion whose detail lines carry both a positive and a negative marker counts as positive.
+
+A failed `noErrorsOrWarnings` is unknown-polarity evidence whose warning codes the agent reads: q2 reports some of its own missing behavior there, for example Q-2-58 "Quarto 1 diagram cell is not run". The exception is `project-warning`, where every warning or error line names only Q-5-53 (`_quarto.yml` without `quarto-required`); this is project setup, not behavior, and is lowest in the agent queue.
 
 The agent uses the PR diff and linked issue to distinguish the changed behavior from pre-existing or unrelated failures, regardless of whether the smoke document was added or modified.
 
 ### Treat passing output cautiously
 
-Until `q2 call test --json` provides per-assertion results, a passing document remains unresolved with `passed; per-assertion output unavailable`. Text output cannot show whether a positive assertion actually exercised the PR's behavior. A skipped, mixed passed-or-skipped, or unreported document likewise supplies no passing behavioral evidence.
+q2's per-assertion results are evidence for the agent and queue order only; they never determine an area verdict. Read the per-format classes before the document summary: a document summarized as `unsupported` can still carry `positive-pass` for another format. `positive-pass` marks a format where at least one explicit positive assertion passed, which still needs the relevant minimal repro below. `negative-only`, `project-warning`, `skipped`, `unsupported`, `q2-*` and `legacy-*` supply no passing behavioral evidence. A passing `shouldError` assertion alone is not positive evidence.
 
 If the evidence does not resolve an area, it remains `needs-check` for the agent queue. An agent may set `handled` only after comparing a relevant minimal repro and confirming equivalent behavior.
 

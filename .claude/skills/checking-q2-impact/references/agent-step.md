@@ -6,11 +6,20 @@ When several PRs are queued, use one focused subagent per investigated PR; the c
 
 ## Choose the work
 
-Read the report after `test` and follow its printed `Agent queue:` order. The queue puts rows with a positive assertion failure first, then rows with an unknown-polarity failure, then the rest, with the oldest merge first within each group. Investigate as many queued rows as the budget allows, selecting only rows with `needs-check` areas or inconclusive test reasons. Typical cases are:
+Read the report after `test` and follow its printed `Agent queue:` order. A PR takes the earliest group among its documents' summary classes. The queue has six groups, in order:
+
+0. `positive-fail`, and legacy failures with a positive marker;
+1. `unknown-fail`, `render-failed`, `q2-failed`, `q2-expected-failure`, and legacy failures with unknown polarity;
+2. `negative-fail` and other legacy failures;
+3. `unsupported`, `error`, `skipped`, `unavailable`, legacy non-failure results, and rows without documents;
+4. documents that passed with positive assertions (`positive-pass`) or without positive behavioral evidence (`negative-only`);
+5. project-only Q-5-53 warnings (`project-warning`).
+
+The oldest merge comes first within each group. Investigate as many queued rows as the budget allows, selecting only rows with `needs-check` areas or inconclusive test reasons. Typical cases are:
 
 - no changed smoke-all document covers a user-facing change;
 - a changed smoke-all `.md` or `.ipynb` document needs an agent check because `test` runs only `.qmd` documents;
-- a document passed but per-assertion output is unavailable;
+- a document passed with positive assertions (`positive-pass`), which the queue places after failures and missing evidence;
 - an assertion is negative-only, unrecognized, or in a modified document;
 - rendering or setup failed, or the format is unsupported;
 - native and vendored areas need different reachability checks.
