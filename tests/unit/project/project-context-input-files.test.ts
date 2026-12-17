@@ -125,8 +125,6 @@ unitTest(
   },
 );
 
-// Tracked fixture rather than a temp dir: this path leaves the project's
-// disk cache open, so the directory cannot be removed on Windows.
 unitTest(
   "projectContext for a file outside the inputs returns undefined",
   async () => {
@@ -136,10 +134,6 @@ unitTest(
         assertEquals(context, undefined);
       },
     );
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );
 

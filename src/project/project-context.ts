@@ -348,6 +348,7 @@ export async function projectContext(
         // file isn't in list of input files then return a single-file project
         const fullPath = normalizePath(path);
         if (statSync(fullPath).isFile && !files.includes(fullPath)) {
+          result.cleanup();
           return undefined;
         }
 
