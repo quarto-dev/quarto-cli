@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import platform
 import shutil
@@ -19,6 +20,10 @@ from gh import GhError, gh_bytes, gh_json, gh_text
 
 class DocUnavailable(RuntimeError):
     """A document or one of its sibling fixtures is absent at the merge commit."""
+
+
+class Q2WithoutJson(RuntimeError):
+    """The pinned q2 binary does not support JSON call-test reports."""
 
 
 def default_cache_dir() -> Path:
@@ -62,7 +67,8 @@ def _verify_version(binary: Path, version: str) -> None:
     if result.returncode != 0 or version not in actual:
         raise RuntimeError(
             f"q2 binary reports {actual!r}, not requested version {version}; "
-            "rerun select to use the current nightly"
+            "run select with a new --report path to pin the current nightly, "
+            "then re-enter agent verdicts with set-verdict"
         )
 
 
@@ -98,7 +104,9 @@ def ensure_nightly(version: str, cache_dir: str) -> str:
             )
         except GhError as error:
             raise RuntimeError(
-                f"unable to download q2 {version}; rerun select to use the current nightly"
+                f"unable to download q2 {version}; run select with a new --report "
+                "path to pin the current nightly, then re-enter agent verdicts "
+                "with set-verdict"
             ) from error
 
         archive_path = temp / asset
@@ -147,6 +155,69 @@ def run_call_test(q2_bin: str, cwd: str, files: list[str]) -> str:
     if result.returncode not in {0, 1}:
         raise RuntimeError(f"q2 call test exited with status {result.returncode}:\n{result.stdout}")
     return result.stdout.replace("\r\n", "\n")
+
+
+def require_json_support(q2_bin: str, build: str) -> None:
+    result = subprocess.run(
+        [q2_bin, "call", "test"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        check=False,
+    )
+    if "[--json <report.json>]" not in result.stdout:
+        raise Q2WithoutJson(
+            f"q2 {build} has no 'call test --json'. Run select with a new --report "
+            "path to pin the current nightly, then re-enter agent verdicts from "
+            "the old report with set-verdict."
+        )
+
+
+def run_call_test_json(
+    q2_bin: str,
+    cwd: str,
+    files: list[str],
+    report_path: str,
+    build: str,
+) -> dict:
+    path = Path(report_path)
+    path.unlink(missing_ok=True)
+    result = subprocess.run(
+        [
+            q2_bin,
+            "call",
+            "test",
+            "--color",
+            "never",
+            "--json",
+            report_path,
+            *files,
+        ],
+        cwd=cwd,
+        # Quarto 1 CI is the baseline: CI=true makes q2 skip the docs that CI
+        # skips with `_quarto.tests.run.ci: false`, as it already does for
+        # `skip`, `os` and `not_os`.
+        env={**os.environ, "CI": "true"},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        check=False,
+    )
+    if result.returncode not in {0, 1}:
+        raise RuntimeError(
+            f"q2 call test exited with status {result.returncode}:\n{result.stdout}"
+        )
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    if result.returncode == 1 and "File not found: --json" in result.stdout:
+        raise Q2WithoutJson(
+            f"q2 {build} has no 'call test --json'. Run select with a new --report "
+            "path to pin the current nightly, then re-enter agent verdicts from "
+            "the old report with set-verdict."
+        )
+    raise RuntimeError(
+        f"q2 call test did not write report {report_path}:\n{result.stdout}"
+    )
 
 
 def _is_missing(error: GhError) -> bool:
