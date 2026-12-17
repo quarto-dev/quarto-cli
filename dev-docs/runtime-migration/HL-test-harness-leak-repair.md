@@ -119,7 +119,7 @@ Do not write `Deno.` in any new file, comments included: the ratchet counts it.
 
 **Files:** the three new files.
 
-- [ ] **Step 1: Write the fixtures and the test**
+- [x] **Step 1: Write the fixtures and the test**
 
 `tests/unit/harness-leaks-clean-fixture.ts`:
 
@@ -226,7 +226,7 @@ unitTest(
 
 (`runFixture` in `tests/unit/harness-failure-reporting.test.ts` is not reused: it is private to that file, forces the GitHub Actions environment and reads a step summary.)
 
-- [ ] **Step 2: Run it and read the leak report**
+- [x] **Step 2: Run it and read the leak report**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh unit/harness-leaks.test.ts` (no `--agent`: the report is the evidence).
 Expected: both harness tests fail. In the first, the child output shows two leaks from `fixture clean, sanitizers requested`. In the second, the leaky child fixture exits `0`, but the harness test expects `1` because it checks that sanitizers are on by default. Copy the leak report verbatim into the Execution log, then check it against this table:
@@ -242,7 +242,7 @@ Fallbacks, in this order:
 3. The file leak is still reported after Task 2 step 2 (Task 2 step 3), or a file trace names a place other than the `LogFileHandler` constructor: fix the place the trace names if it is in `tests/test.ts`, `tests/quarto-cmd.ts` or `src/core/log.ts` and the fix is a close in an existing cleanup path; otherwise stop with an `OPEN-DECISIONS.md` row quoting the leak report and any trace. Skip Task 2 step 2 if the inner handler is not the source.
 4. More than two leaks are reported: treat each extra one by rule 3.
 
-- [ ] **Step 3: Commit (red)**
+- [x] **Step 3: Commit (red)**
 
 ```bash
 git add tests/unit/harness-leaks.test.ts tests/unit/harness-leaks-clean-fixture.ts tests/unit/harness-leaks-leaky-fixture.ts dev-docs/runtime-migration/HL-test-harness-leak-repair.md
@@ -361,3 +361,55 @@ git commit -m "tests: clear the unitTest timeout timer; close LogFileHandler's i
 1. If a single leak cluster (in `src/`, or of unknown origin) affects more than 10 test files, the maintainer chooses whether to apply rule D or fix the leak in this PR. Recommendation: apply rule D and record the leak for a follow-up. Fixing it here is outside this plan's scope, and four plans are waiting on this PR.
 
 ## Execution log
+
+### Task 1: Prove the two leaks (red test)
+
+- Step 1 created the two fixtures and the harness test exactly as planned.
+- Step 2, Windows PowerShell equivalent of `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh unit/harness-leaks.test.ts` (without `--agent`):
+
+  ```text
+  running 2 tests from ./unit/harness-leaks.test.ts
+  [unit] > harness-leaks - clean tests pass with sanitizers on; an opted-out leak passes ... FAILED (4s)
+  [unit] > harness-leaks - a leaked timer fails a test that sets no sanitize option ... FAILED (4s)
+  ```
+
+  Clean-fixture child output and leak report (the worktree prefix in file URLs is elided):
+
+  ```text
+  running 3 tests from ./unit/harness-leaks-clean-fixture.ts
+  [unit] > fixture clean, sanitizers requested ... FAILED (151ms)
+  [unit] > fixture clean, no sanitize option ... ok (3ms)
+  [unit] > fixture leaks a timer, opted out ... ok (5ms)
+
+  error: Leaks detected:
+    - A file was opened during the test, but not closed during the test. Close the file handle by calling `file.close()`.
+    - A timer was started in this test, but never completed. This is often caused by not calling `clearTimeout`. The operation was started here:
+      at Timeout.<computed> (ext:deno_node/internal/timers.mjs:4:1214)
+      at new Timeout (ext:deno_node/internal/timers.mjs:4:430)
+      at setTimeout (ext:deno_node/timers.ts:1:979)
+      at file:///<worktree>/tests/test.ts:299:13
+      at new Promise (<anonymous>)
+      at Object.verify (file:///<worktree>/tests/test.ts:298:27)
+      at fn (file:///<worktree>/tests/test.ts:651:27)
+      at async innerWrapped (ext:cli/40_test.js:300:5)
+      at async exitSanitizer (ext:cli/40_test.js:201:27)
+      at async outerWrapped (ext:cli/40_test.js:239:22)
+
+  FAILED | 2 passed | 1 failed (201ms)
+  error: Test failed
+  ```
+
+  Leaky-fixture child output and outer tally:
+
+  ```text
+  running 1 test from ./unit/harness-leaks-leaky-fixture.ts
+  [unit] > fixture leaks a timer ... ok (132ms)
+  ok | 1 passed | 0 failed (153ms)
+
+  FAILED | 0 passed | 2 failed (8s)
+  error: Test failed
+  ```
+
+  Both harness tests failed as expected. The clean child reported exactly the planned file leak with no file trace and timer leak with a trace through `verify` in `tests/test.ts`; the leaky child exited 0 because the default sanitizers are off.
+- Outstanding: Tasks 2 to 4, including the maintainer-only push, draft-PR, macOS and ready steps.
+- Deviations: none.
