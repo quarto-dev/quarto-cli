@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 
 from record import (
+    _execute,
+    _write_draft,
     closed_issue_warning,
     consume_approval,
     hide_local_paths,
@@ -245,9 +247,45 @@ class PlanWritesTests(unittest.TestCase):
             existing=["quarto-dev/q2#1485"],
         )
         writes = plan(row)
-        self.assertEqual([write.kind for write in writes], ["label-add"])
-        self.assertEqual(writes[0].labels, ["q2-impact:unclear"])
+        self.assertEqual(
+            [write.kind for write in writes], ["issue-draft", "label-add"]
+        )
+        self.assertEqual(writes[1].labels, ["q2-impact:unclear"])
         self.assertEqual(row.action, "link-existing")
+
+    def test_linked_gap_gets_a_conditional_draft(self) -> None:
+        row = make_row("gap", existing=["quarto-dev/q2#1485", "strand:bd-hj1ehfn8"])
+        writes = plan(row)
+        draft = writes[0]
+        self.assertEqual(draft.kind, "issue-draft")
+        self.assertEqual(draft.repo, "quarto-dev/q2")
+        self.assertEqual(
+            draft.title, "Port from Quarto 1: Fix typeless Lua callouts and Typst callout titles"
+        )
+        self.assertTrue(draft.body.startswith("Conditional draft"))
+        self.assertIn("quarto-dev/q2#1485", draft.body.splitlines()[0])
+        self.assertIn("strand:bd-hj1ehfn8", draft.body.splitlines()[0])
+        self.assertTrue(draft.body.rstrip().endswith(MARKER))
+
+    def test_conditional_draft_is_written_but_never_executed(self) -> None:
+        row = make_row("unclear", prerequisite="citation elements", existing=["quarto-dev/q2#1485"])
+        writes = plan(row)
+        with tempfile.TemporaryDirectory() as folder:
+            path = _write_draft(str(Path(folder) / "report.json"), row, writes)
+            self.assertIsNotNone(path)
+            self.assertIn("Conditional draft", path.read_text(encoding="utf-8"))
+        self.assertIsNone(_execute(writes[0]))
+
+    def test_own_issue_gets_no_conditional_draft(self) -> None:
+        row = make_row("gap", existing=["quarto-dev/q2#1485"])
+        writes = plan(row, own_issue="quarto-dev/q2#1485")
+        self.assertEqual([write.kind for write in writes], ["label-add"])
+
+    def test_file_anyway_replaces_the_conditional_draft(self) -> None:
+        row = make_row("gap", existing=["quarto-dev/q2#1485"])
+        writes = plan(row, file_anyway=True)
+        self.assertEqual(writes[0].kind, "issue-create")
+        self.assertFalse(writes[0].body.startswith("Conditional draft"))
 
     def test_issue_body_hides_local_home_and_temp_paths(self) -> None:
         home = str(Path.home())
@@ -304,7 +342,9 @@ class PlanWritesTests(unittest.TestCase):
         row = make_row("gap", existing=["quarto-dev/q2#1485"])
         writes = plan(row)
         self.assertNotIn("issue-create", [write.kind for write in writes])
-        self.assertEqual([write.kind for write in writes], ["label-add"])
+        self.assertEqual(
+            [write.kind for write in writes], ["issue-draft", "label-add"]
+        )
         self.assertEqual(row.action, "link-existing")
 
     def test_missing_verdict_label_is_created_first(self) -> None:
@@ -329,7 +369,7 @@ class PlanWritesTests(unittest.TestCase):
             existing=["quarto-dev/q2#2000"],
         )
         self.assertIsNone(saved_issue(row))
-        self.assertEqual(plan(row)[0].kind, "label-add")
+        self.assertEqual(plan(row)[0].kind, "issue-draft")
         self.assertEqual(row.action, "link-existing")
         writes = plan(row, file_anyway=True)
         self.assertEqual([write.kind for write in writes], ["issue-create", "label-add"])

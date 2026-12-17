@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 import unittest
 
-from dedupe import search_snapshot
+from dedupe import dedupe_queries, search_snapshot
+from test_record import make_row
 
 
 def strand(strand_id: str, description: str) -> str:
@@ -46,3 +47,41 @@ class SearchSnapshotTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DedupeQueriesTests(unittest.TestCase):
+    def test_tracker_id_in_evidence_is_a_query(self) -> None:
+        row = make_row(
+            "unclear",
+            evidence=[
+                "q2 already tracks the missing source internally as bd-hj1ehfn8, "
+                "the id its Q-12-23 warning names."
+            ],
+        )
+
+        self.assertIn("bd-hj1ehfn8", dedupe_queries(row))
+
+    def test_evidence_without_tracker_id_adds_no_query(self) -> None:
+        row = make_row("gap", evidence=["html: abcdefgh and bd-short are not ids"])
+
+        self.assertEqual(
+            dedupe_queries(row),
+            [
+                "<!-- quarto-cli-pr: 15481 -->",
+                "quarto-cli#15481",
+                "quarto-cli/pull/15481",
+            ],
+        )
+
+    def test_tracker_id_query_finds_the_strand_in_a_snapshot(self) -> None:
+        jsonl = "\n".join(
+            [
+                strand("bd-hj1ehfn8", "YAML-file item source for listings."),
+                strand("bd-other000", "Unrelated."),
+            ]
+        )
+        row = make_row("unclear", evidence=["tracked as bd-hj1ehfn8"])
+
+        self.assertEqual(
+            search_snapshot(jsonl, dedupe_queries(row)), ["bd-hj1ehfn8"]
+        )
