@@ -294,6 +294,40 @@ class CallTestReportTests(unittest.TestCase):
             )
         )
 
+    def test_expect_fail_with_unsupported_keeps_reason(self) -> None:
+        # q2 reports an expected failure as `failed` when the spec also has an
+        # unsupported assertion kind, and keeps the expect-fail reason.
+        spec = {
+            "format": "html",
+            "status": "failed",
+            "reason": "plan x.1: not yet",
+            "render": {"ok": True},
+            "failures": [],
+            "assertions": [
+                assertion(
+                    kind="ensureFileRegexMatches",
+                    positive=1,
+                    message="Required pattern not found: x",
+                ),
+                assertion(
+                    kind="ensureDocxXpath",
+                    status="unsupported",
+                    message="assertion kind 'ensureDocxXpath' is not implemented in q2",
+                ),
+            ],
+        }
+
+        result = composed_result([spec])
+
+        self.assertEqual(result.formats, {"html": "q2-expected-failure"})
+        self.assertTrue(
+            any(
+                failure.stage == "q2-status" and failure.message == "plan x.1: not yet"
+                for failure in result.failures
+            )
+        )
+        self.assertTrue(any(failure.stage == "unsupported" for failure in result.failures))
+
     def test_unsupported_outranks_project_warning(self) -> None:
         spec = fixture_spec(
             "call-test-json-project-implicit.json", "post-preview.qmd", "html"

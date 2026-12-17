@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from typing import Literal
 
 from report import DocResult, TestFailure
@@ -34,6 +35,12 @@ ROLLUP_ORDER = [
 ]
 
 
+def rollup(classes: Iterable[str]) -> str:
+    """The highest-priority class in ROLLUP_ORDER; negative-only when none match."""
+    present = set(classes)
+    return next((item for item in ROLLUP_ORDER if item in present), "negative-only")
+
+
 def _clean_line(line: str) -> str:
     line = line.strip()
     return line[2:].lstrip() if line.startswith("- ") else line
@@ -46,6 +53,20 @@ def _is_warning_line(line: str) -> bool:
 def _warning_code(line: str) -> str | None:
     match = re.search(r"\[(Q-\d+-\d+)\]", line)
     return match.group(1) if match else None
+
+
+def marker_polarity(message: str) -> Literal["positive", "negative", "unknown"]:
+    if any(marker in message for marker in _POSITIVE_MARKERS):
+        return "positive"
+    if any(marker in message for marker in _NEGATIVE_MARKERS):
+        return "negative"
+    return "unknown"
+
+
+def _is_unknown_format(failure: dict) -> bool:
+    return failure.get("kind") == "render" and (
+        failure.get("message") or ""
+    ).startswith("Unknown format:")
 
 
 def assertion_polarity(
@@ -69,11 +90,7 @@ def assertion_polarity(
     if positive == 0 and negative > 0:
         return "negative"
     if positive > 0 and negative > 0:
-        message = a.get("message") or ""
-        if any(marker in message for marker in _POSITIVE_MARKERS):
-            return "positive"
-        if any(marker in message for marker in _NEGATIVE_MARKERS):
-            return "negative"
+        return marker_polarity(a.get("message") or "")
     return "unknown"
 
 
@@ -90,12 +107,16 @@ def classify_spec(spec: dict) -> str:
         failure.get("kind") == "expect-fail" for failure in failures
     ):
         return f"q2-{spec['status']}"
+    # q2 turns an expected failure into `failed` when the spec also has an
+    # unsupported assertion kind; the expect-fail reason survives.
+    if (
+        spec.get("status") == "failed"
+        and spec.get("reason") is not None
+        and spec.get("render") is not None
+    ):
+        return "q2-expected-failure"
     if any(
-        failure.get("kind") in _RENDER_FAILURES
-        and not (
-            failure.get("kind") == "render"
-            and (failure.get("message") or "").startswith("Unknown format:")
-        )
+        failure.get("kind") in _RENDER_FAILURES and not _is_unknown_format(failure)
         for failure in failures
     ):
         return "render-failed"
@@ -108,11 +129,9 @@ def classify_spec(spec: dict) -> str:
         return "unknown-fail"
     if "negative" in polarities:
         return "negative-fail"
-    if any(
-        failure.get("kind") == "render"
-        and (failure.get("message") or "").startswith("Unknown format:")
-        for failure in failures
-    ) or any(item.get("status") == "unsupported" for item in assertions):
+    if any(_is_unknown_format(failure) for failure in failures) or any(
+        item.get("status") == "unsupported" for item in assertions
+    ):
         return "unsupported"
     if failed and all(polarity == "project-warning" for polarity in polarities):
         return "project-warning"
@@ -149,18 +168,15 @@ def detail_line(message: str, kind: str = "") -> str:
     return lines[0] if lines else ""
 
 
-def _spec_details(spec: dict) -> list[TestFailure]:
+def _spec_result(spec: dict) -> tuple[str, list[TestFailure]]:
+    spec_class = classify_spec(spec)
     format = spec["format"]
     details: list[TestFailure] = []
     for failure in spec.get("failures", []):
         kind = failure["kind"]
         message = failure.get("message") or ""
         if kind in _RENDER_FAILURES:
-            stage = (
-                "unsupported"
-                if kind == "render" and message.startswith("Unknown format:")
-                else "render"
-            )
+            stage = "unsupported" if _is_unknown_format(failure) else "render"
         else:
             stage = kind
         details.append(TestFailure(format, kind, stage, message))
@@ -183,12 +199,11 @@ def _spec_details(spec: dict) -> list[TestFailure]:
         )
 
     reason = spec.get("reason")
-    spec_class = classify_spec(spec)
     if reason is not None and spec_class == "skipped":
         details.append(TestFailure(format, "skipped", "skipped", reason))
     elif reason is not None and spec_class.startswith("q2-"):
         details.append(TestFailure(format, "q2-status", "q2-status", reason))
-    return details
+    return spec_class, details
 
 
 def doc_results(report: dict, files: dict[str, str]) -> list[DocResult]:
@@ -212,18 +227,15 @@ def doc_results(report: dict, files: dict[str, str]) -> list[DocResult]:
 
         formats: dict[str, str] = {}
         for spec in file.get("specs", []):
-            spec_class = classify_spec(spec)
+            spec_class, details = _spec_result(spec)
             formats[spec["format"]] = spec_class
-            failures.extend(_spec_details(spec))
+            failures.extend(details)
 
         if file_status == "error":
             status = "error"
         elif file_status == "skipped" and not formats:
             status = "skipped"
         else:
-            status = next(
-                (item for item in ROLLUP_ORDER if item in formats.values()),
-                "negative-only",
-            )
+            status = rollup(formats.values())
         results.append(DocResult(doc, status, failures, formats))
     return results

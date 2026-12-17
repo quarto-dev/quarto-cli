@@ -10,10 +10,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 from call_test_report import (
-    _NEGATIVE_MARKERS,
-    _POSITIVE_MARKERS,
     detail_line,
     doc_results,
+    marker_polarity,
 )
 from q2 import (
     DocUnavailable,
@@ -28,12 +27,7 @@ from report import DocResult, Report, Row, TestFailure, read_report, write_repor
 
 
 def failure_polarity(f: TestFailure) -> Literal["positive", "negative", "unknown"]:
-    lines = f.message.splitlines()
-    if any(marker in line for line in lines for marker in _POSITIVE_MARKERS):
-        return "positive"
-    if any(marker in line for line in lines for marker in _NEGATIVE_MARKERS):
-        return "negative"
-    return "unknown"
+    return marker_polarity(f.message)
 
 
 def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
@@ -83,8 +77,8 @@ def smoke_evidence(row: Row) -> tuple[list[str], list[str]]:
             )
         elif doc.status.startswith("q2-"):
             add_reason(
-                f"{doc.file}: q2 reported {doc.status.removeprefix('q2-')} "
-                "under its own expect-fail tag"
+                f"{doc.file}: {doc.status.removeprefix('q2-')} "
+                "under q2's own expect-fail tag"
             )
         elif doc.status == "error":
             add_reason(f"{doc.file}: q2 could not set it up")
@@ -125,31 +119,59 @@ def _doc_queue_group(doc: DocResult) -> int:
         if "unknown" in polarities:
             return 1
         return 2
-    groups = {
-        "positive-fail": 0,
-        "unknown-fail": 1,
-        "render-failed": 1,
-        "q2-failed": 1,
-        "q2-expected-failure": 1,
-        "negative-fail": 2,
-        "unsupported": 3,
-        "error": 3,
-        "skipped": 3,
-        "unavailable": 3,
-        "legacy-passed": 3,
-        "legacy-passed-or-skipped": 3,
-        "legacy-unreported": 3,
-        "legacy-skipped": 3,
-        "positive-pass": 4,
-        "negative-only": 4,
-        "project-warning": 5,
-    }
-    return groups[doc.status]
+    return _QUEUE_GROUPS[doc.status]
+
+
+_QUEUE_GROUPS = {
+    "positive-fail": 0,
+    "unknown-fail": 1,
+    "render-failed": 1,
+    "q2-failed": 1,
+    "q2-expected-failure": 1,
+    "negative-fail": 2,
+    "unsupported": 3,
+    "error": 3,
+    "skipped": 3,
+    "unavailable": 3,
+    "legacy-passed": 3,
+    "legacy-passed-or-skipped": 3,
+    "legacy-unreported": 3,
+    "legacy-skipped": 3,
+    "positive-pass": 4,
+    "negative-only": 4,
+    "project-warning": 5,
+}
+
+
+# Mirrors q2's FormatIdentifier::is_native(); every other format is hybrid.
+NATIVE_FORMATS = {"html", "revealjs", "dashboard"}
+
+
+def _covers(area_formats: str, format: str) -> bool:
+    if area_formats == "all":
+        return True
+    if area_formats == "none":
+        return False
+    return (format in NATIVE_FORMATS) == (area_formats == "native")
+
+
+def _row_doc_group(row: Row, doc: DocResult) -> int | None:
+    """Earliest queue group among the doc formats the row's open areas cover."""
+    if not doc.formats:
+        return _doc_queue_group(doc)
+    open_areas = [a.formats for a in row.areas if a.status == "needs-check"]
+    classes = [
+        cls
+        for format, cls in doc.formats.items()
+        if any(_covers(formats, format) for formats in open_areas)
+    ]
+    return min((_QUEUE_GROUPS[cls] for cls in classes), default=None)
 
 
 def agent_queue(report: Report) -> list[int]:
     def priority(row: Row) -> tuple[int, bool, str, int]:
-        group = min((_doc_queue_group(doc) for doc in row.tests), default=3)
+        groups = [_row_doc_group(row, doc) for doc in row.tests]
+        group = min((g for g in groups if g is not None), default=3)
         return group, row.merged_at is None, row.merged_at or "", row.number
 
     rows = [
