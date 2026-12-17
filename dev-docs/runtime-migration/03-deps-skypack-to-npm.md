@@ -361,7 +361,7 @@ Run: `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh && git diff --stat deno.lock` (Wi
 
 Run: `package/dist/bin/tools/x86_64/deno check --allow-import --import-map src/import_map.json src/core/yaml.ts src/core/bibliography.ts src/core/date.ts src/core/ansi-colors.ts src/core/hash.ts` Expected: five `Check` lines, exit 0 (`--allow-import` because the graph still reaches the skypack entries of Tasks 3 to 5).
 
-Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts unit/yaml.test.ts unit/sass-cache.test.ts unit/bibliography-csl-json.test.ts unit/scholar-references.test.ts` Expected: all passed (`yaml.test.ts` exercises `load`/`dump` through `src/core/yaml.ts`; `sass-cache.test.ts` hashes with `md5HashSync`; the two bibliography tests call `renderToCSLJSON`, which reads a YAML bibliography with `loadAll`).
+Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts unit/yaml.test.ts unit/sass-cache.test.ts unit/bibliography-csl-json.test.ts unit/scholar-references.test.ts` Expected: all passed (`yaml.test.ts` exercises `load`/`dump` through `src/core/yaml.ts`; the two bibliography tests call `renderToCSLJSON`, which reads a YAML bibliography with `loadAll`).
 
 - [x] **Step 3: Render the date, bibliography and ANSI fixtures**
 
@@ -556,7 +556,7 @@ mv src/quarto.ts src/quarto1.ts
 ); status=$?
 mv src/quarto1.ts src/quarto.ts; echo "renders exit: $status"
 ```
-Expected: `OK: no external module specifiers in package/pkg-working/bin/quarto.js`; `renders exit: 0`; `git status --short src` shows `src/quarto.ts` back in place; the date render succeeds and `grep -cF` prints a number of at least `1` (`moment-guess` guessed the format of `20221001`, Day.js parsed it and formatted it in French); the callouts render compiles the Bootstrap theme on an empty Sass cache (`md5HashBytes` through `blueimp-md5`, the CSS-variables block through `scss-parser`); the OJS render parses cells with `@observablehq/parser` and `acorn`.
+Expected: `OK: no external module specifiers in package/pkg-working/bin/quarto.js`; `renders exit: 0`; `git status --short src` shows `src/quarto.ts` back in place; the date render succeeds and `grep -cF` prints a number of at least `1` (`moment-guess` guessed the format of `20221001`, Day.js parsed it and formatted it in French); the callouts render compiles the Bootstrap theme on an empty Sass cache (the CSS-variables block through `scss-parser`; the Sass cache hashes with `md5HashBytes`, which uses `crypto.subtle`, not `blueimp-md5`); the OJS render parses cells with `@observablehq/parser` and `acorn`.
 A `Dynamic require of "..." is not supported` or `... is not a function` error here is a CommonJS conversion failure: revert that package's map line (its task is one commit) and record the package in the PR.
 Remove the outputs: `git clean -fdx tests/docs/date tests/docs/callouts.html tests/docs/callouts_files tests/docs/ojs` after checking `git clean -ndx` lists only render outputs.
 
@@ -582,7 +582,7 @@ add
 - [x] **Step 3: Commit**
 
 ```bash
-git add .github/workflows/test-bundle.yml
+git add .github/workflows/test-bundle.yml tests/docs/date/fr-compact.qmd
 git commit -m "Bundle gate: render a French date (moment-guess and dayjs from npm)"
 ```
 
@@ -629,7 +629,7 @@ On the PR (Task 7 Step 2): `Bundle Test` (three OSes, including the date render)
 - [ ] Versions are identical to the skypack entries (`js-yaml@4.1.1`, `dayjs@1.8.21`, `moment-guess@1.2.4`, `ansi_up@6.0.2`, `acorn@8.4.0`, `acorn-walk@8.2.0`, `binary-search-bounds@2.0.5`, `blueimp-md5@2.19.0`, `@observablehq/parser@4.5.0`, `slimdom@4.2.0`, `fontoxpath@3.29.1`, `scss-parser@1.0.6`).
 - [ ] `observablehq/parser` points at `/src/index.js` and the commit message says why.
 - [ ] `dayjs/` keeps the trailing-slash prefix form so `dayjs/dayjs.min.js` still resolves.
-- [ ] No consumer file changed (`git diff --stat` touches `src/import_map.json`, `deno.lock`, the new test, `.github/workflows/test-bundle.yml` and this plan's execution log only). Tasks 3 and 5 have the maintainer-approved exceptions described in their execution-log Deviations lines.
+- [ ] No consumer file changed (`git diff --stat` touches `src/import_map.json`, `deno.lock`, the new test, `.github/workflows/test-bundle.yml`, the new fixture `tests/docs/date/fr-compact.qmd` and this plan's execution log only). Tasks 3 and 5 have the maintainer-approved exceptions described in their execution-log Deviations lines.
 - [ ] Every commit that changes `src/import_map.json` also changes `deno.lock`.
 - [ ] Task 6 ran the bundle on an empty `DENO_DIR` and Sass cache; the PR description pastes its output.
 - [ ] `diff` and `js-yaml` removals are backed by the empty grep in Task 5 step 1.
@@ -641,7 +641,7 @@ On the PR (Task 7 Step 2): `Bundle Test` (three OSes, including the date render)
 - A consumer relies on a skypack-specific ESM shim that npm's CJS build lacks.
   The contract test and the named smoke tests cover every importer; if a render still breaks, revert the single map line for that package (each task is one commit) and open an issue with the stack trace.
 - The release bundle resolves `npm:` through `@luca/esbuild-deno-loader`, and three of the packages are CommonJS on npm (Task 6).
-  The gate is the `Bundle Test` workflow (empty caches, three OSes, renders that call each CommonJS package) plus Task 6's local run.
+  The gate is the `Bundle Test` workflow (empty caches, three OSes, renders that call `moment-guess` and `scss-parser`; no gate render reaches `blueimp-md5`, which only `md5HashSync` calls: its bundled conversion was checked during preparation, and its export by the contract test) plus Task 6's local run.
   The `/src/index.js` subpath of `@observablehq/parser` is resolved by the same node-resolution code path as `lodash/cloneDeep.js`.
 - Offline builds: `src/import_map.json` no longer needs skypack, but `configure` still does: `package/scripts/deno_std/deno_std.ts` (vendored by `vendor.sh` and cached by `download.sh`) imports `juice` from skypack and `@std` 0.224 modules from `deno.land` until PR 35.
   After Phase 0 the hosts `configure` needs are jsr.io, registry.npmjs.org, deno.land and cdn.skypack.dev (the last two for the `quarto run` stdlib only).
