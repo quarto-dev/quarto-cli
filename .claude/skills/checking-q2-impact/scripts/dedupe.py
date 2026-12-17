@@ -8,7 +8,7 @@ import re
 from report import Row
 
 
-_TRACKER_ID = re.compile(r"\bbd-(?:[a-z0-9]+-)*[a-z0-9]{8}(?!-?[a-z0-9])")
+_TRACKER_ID = re.compile(r"(?<![\w-])bd-(?:[a-z0-9]+-)*[a-z0-9]{8}(?![\w-])")
 
 
 def dedupe_queries(row: Row) -> list[str]:

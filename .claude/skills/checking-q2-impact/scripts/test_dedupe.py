@@ -105,6 +105,31 @@ class DedupeQueriesTests(unittest.TestCase):
             [query for query in dedupe_queries(row) if query.startswith("bd-")], []
         )
 
+    def test_id_inside_a_longer_name_is_not_a_query(self) -> None:
+        for text in (
+            "see bd-ngviwvun_notes.md",
+            "see notes_bd-ngviwvun.md",
+            "see xbd-ngviwvun",
+            "see bd-ngviwvun-abcd",
+        ):
+            with self.subTest(text=text):
+                row = make_row("gap", evidence=[text])
+                self.assertEqual(
+                    [q for q in dedupe_queries(row) if "bd-" in q], []
+                )
+
+    def test_id_next_to_punctuation_is_a_query(self) -> None:
+        for text in (
+            "(bd-hj1ehfn8)",
+            "`bd-hj1ehfn8`",
+            "bd-hj1ehfn8,",
+            "strand:bd-hj1ehfn8",
+            "bd-hj1ehfn8/",
+        ):
+            with self.subTest(text=text):
+                row = make_row("gap", evidence=[text])
+                self.assertIn("bd-hj1ehfn8", dedupe_queries(row))
+
 
 if __name__ == "__main__":
     unittest.main()
