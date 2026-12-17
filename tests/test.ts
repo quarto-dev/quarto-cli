@@ -544,9 +544,9 @@ export function test(test: TestDescriptor) {
     ? `[${test.type}] > ${test.name} (${test.context.name})`
     : `[${test.type}] > ${test.name}`;
 
-  const sanitizeResources = test.context.sanitize?.resources;
-  const sanitizeOps = test.context.sanitize?.ops;
-  const sanitizeExit = test.context.sanitize?.exit;
+  const sanitizeResources = test.context.sanitize?.resources ?? true;
+  const sanitizeOps = test.context.sanitize?.ops ?? true;
+  const sanitizeExit = test.context.sanitize?.exit ?? true;
   const ignore = test.context.ignore ||
     (isBinaryMode() && test.context.requiresDevQuarto);
   const userSession = !runningInCI();

@@ -117,6 +117,9 @@ if (Deno.env.get("QUARTO_PLAYWRIGHT_TESTS_SKIP_RENDER") === "true") {
 
 Deno.test({
   name: "Playwright tests are passing",
+  sanitizeResources: true,
+  sanitizeOps: true,
+  sanitizeExit: true,
   // Windows CI renders the inputs but does not run browser assertions.
   ignore: gha.isGitHubActions() && isWindows,
   fn: async () => {

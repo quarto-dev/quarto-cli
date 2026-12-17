@@ -300,11 +300,11 @@ git commit -m "tests: clear the unitTest timeout timer; close LogFileHandler's i
 
 **Files:** `tests/test.ts`, the three direct callers.
 
-- [ ] **Step 1: `test()`** Change the three reads to `test.context.sanitize?.resources ?? true`, `?.ops ?? true`, `?.exit ?? true`.
-- [ ] **Step 2: Direct callers** In `log-level-and-formats.test.ts` and `playwright-tests.test.ts`, add `sanitizeResources: true, sanitizeOps: true, sanitizeExit: true` to the definition object. In `create.test.ts`, change `Deno.test(name, async (t) => {...})` to the object form `{ name, sanitizeResources: true, sanitizeOps: true, sanitizeExit: true, fn: async (t) => {...} }`. The number of `Deno.` occurrences stays the same in each file.
-- [ ] **Step 3: Run** `./run-tests.sh unit/harness-leaks.test.ts` → `ok | 2 passed | 0 failed`. Then every unit test file (POSIX: `./run-tests.sh --agent $(find unit -name '*.test.ts')`; PowerShell: `.\run-tests.ps1 --agent (Get-ChildItem unit -Recurse -Filter *.test.ts | Resolve-Path -Relative)`) and `smoke/create/create.test.ts smoke/logging/log-level-and-formats.test.ts smoke/extensions/install.test.ts smoke/preview/preview-reload.test.ts smoke/preview/preview-project-reload.test.ts smoke/jupyter/daemon.test.ts`. Record the tally and every failing test with its leak report. Do not fix anything in this step.
-- [ ] **Step 4: Ratchet** `package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts` → passes with the committed baseline (`tests` 776 / 173, `src` 86 / 7, or the values on the `main` the branch was cut from). A rise means a new file or edit wrote `Deno.`: remove it, do not accept the increase.
-- [ ] **Step 5: Commit** `git add tests/test.ts tests/smoke/create/create.test.ts tests/smoke/logging/log-level-and-formats.test.ts tests/integration/playwright-tests.test.ts dev-docs/runtime-migration/HL-test-harness-leak-repair.md` and `git commit -m "tests: enable the Deno test sanitizers by default"`.
+- [x] **Step 1: `test()`** Change the three reads to `test.context.sanitize?.resources ?? true`, `?.ops ?? true`, `?.exit ?? true`.
+- [x] **Step 2: Direct callers** In `log-level-and-formats.test.ts` and `playwright-tests.test.ts`, add `sanitizeResources: true, sanitizeOps: true, sanitizeExit: true` to the definition object. In `create.test.ts`, change `Deno.test(name, async (t) => {...})` to the object form `{ name, sanitizeResources: true, sanitizeOps: true, sanitizeExit: true, fn: async (t) => {...} }`. The number of `Deno.` occurrences stays the same in each file.
+- [x] **Step 3: Run** `./run-tests.sh unit/harness-leaks.test.ts` → `ok | 2 passed | 0 failed`. Then every unit test file (POSIX: `./run-tests.sh --agent $(find unit -name '*.test.ts')`; PowerShell: `.\run-tests.ps1 --agent (Get-ChildItem unit -Recurse -Filter *.test.ts | Resolve-Path -Relative)`) and `smoke/create/create.test.ts smoke/logging/log-level-and-formats.test.ts smoke/extensions/install.test.ts smoke/preview/preview-reload.test.ts smoke/preview/preview-project-reload.test.ts smoke/jupyter/daemon.test.ts`. Record the tally and every failing test with its leak report. Do not fix anything in this step.
+- [x] **Step 4: Ratchet** `package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts` → passes with the committed baseline (`tests` 776 / 173, `src` 86 / 7, or the values on the `main` the branch was cut from). A rise means a new file or edit wrote `Deno.`: remove it, do not accept the increase.
+- [x] **Step 5: Commit** `git add tests/test.ts tests/smoke/create/create.test.ts tests/smoke/logging/log-level-and-formats.test.ts tests/integration/playwright-tests.test.ts dev-docs/runtime-migration/HL-test-harness-leak-repair.md` and `git commit -m "tests: enable the Deno test sanitizers by default"`.
 - [ ] **Step 6 (maintainer): Push** `git push upstream rt/HL-test-harness-leak-repair`.
 - [ ] **Step 7 (maintainer): Open the draft PR** `gh pr create --draft --base main --title "tests: harness leak repair, sanitizers on by default"`. The pull request starts `test-smokes-parallel.yml` on Linux and Windows; no `gh workflow run` is needed.
 
@@ -452,3 +452,76 @@ git commit -m "tests: clear the unitTest timeout timer; close LogFileHandler's i
   ```
 - Outstanding: Tasks 3 and 4, including the maintainer-only push, draft-PR, macOS and ready steps.
 - Deviations: none.
+
+### Task 3: Sanitizers on by default
+
+- Steps 1 and 2 enabled all three sanitizers by default in `test()` and set the three flags explicitly on the direct callers. The object-form conversion in `create.test.ts` did not change its number of `Deno.` occurrences.
+- Step 3, the Windows equivalent of `./run-tests.sh unit/harness-leaks.test.ts`:
+
+  ```text
+  [unit] > harness-leaks - clean tests pass with sanitizers on; an opted-out leak passes ... ok (3s)
+  [unit] > harness-leaks - a leaked timer fails a test that sets no sanitize option ... ok (1s)
+  ok | 2 passed | 0 failed (5s)
+  ```
+
+  Every unit test file was then run with:
+
+  ```powershell
+  $files = @(Get-ChildItem unit -Recurse -Filter *.test.ts | Resolve-Path -Relative)
+  & .\run-tests.ps1 --agent $files
+  ```
+
+  ```text
+  FAILED | 1171 passed | 19 failed | 17 ignored (8m58s)
+  error: Test failed
+  ```
+
+  The 19 failures, left untouched for Task 4, were:
+
+  - `unit/axe-scan-cell.test.ts`:
+    - `scanCell - a rejected CDP send fails the cell closed, not the scan`: `A timer was started in this test, but never completed.`
+    - `scanCell - an abandoned cell stops sending instead of running on`: `3 timers were started in this test, but never completed.`
+    - `scanCell - a page that redirects during settle fails closed, unscanned`: `A timer was started in this test, but never completed.`
+  - `unit/chrome-launch-flags.test.ts`, `chrome-launch-flags - headless mode and required flags`: `A fetch response body was created during the test, but not consumed during the test.`
+  - Each of the following 14 tests reported `"database" was created during the test, but not cleaned up during the test.`:
+    - `unit/preview-brand-cache.test.ts`: `projectResolveBrand - single-file: _brand.yml added mid-session is detected (t7b1)`.
+    - `unit/preview-brand-cache.test.ts`: `projectResolveBrand - single-file: _brand.yml removed mid-session is detected (t7b1)`.
+    - `unit/preview-compatibility.test.ts`: `previewRenderRequestIsCompatible - detects format change in frontmatter on first request (#14533)`.
+    - `unit/preview-compatibility.test.ts`: `previewRenderRequestIsCompatible - unchanged frontmatter stays compatible`.
+    - `unit/preview-compatibility.test.ts`: `previewRenderRequestIsCompatible - detects format change in reverse direction (typst → html)`.
+    - `unit/preview-compatibility.test.ts`: `previewRenderRequestIsCompatible - defers cache invalidation while a render is in flight`.
+    - `unit/preview-compatibility.test.ts`: `previewRenderRequestIsCompatible - version 1 short-circuits without consulting project`.
+    - `unit/preview-compatibility.test.ts`: `previewRenderRequestIsCompatible - pinned request.format matches flags.to without invalidating cache`.
+    - `unit/preview-compatibility.test.ts`: `previewRenderRequestIsCompatible - pinned request.format differing from flags.to returns false without invalidating cache`.
+    - `unit/preview-compatibility.test.ts`: `previewRenderRequestIsCompatible - file path with spaces`.
+    - `unit/preview-subdir-knitr-cwd.test.ts`: `preview of a knitr subdir doc from that subdir's cwd renders (#14683)`.
+    - `unit/project/project-context-input-files.test.ts`: `projectContext for a file outside the inputs returns undefined`.
+    - `unit/project/single-file-engine-resolution.test.ts`: `singleFileProjectContext resolves engine extensions without renderOptions`.
+    - `unit/render-shared-output-dir.test.ts`: `render() with --output-dir succeeds when caller pre-passes a single-file context (#14489)`.
+  - `unit/smoke-all-prerender-isolation.test.ts`, `smoke-all isolates a failing project pre-render instead of aborting the whole file`: assertion failure at line 200, actual `true`, expected `false`; no sanitizer leak was reported.
+
+  The six smoke files were run together with `.\run-tests.ps1 --agent`:
+
+  ```text
+  ok | 49 passed (26 steps) | 0 failed | 0 ignored (13 steps) (4m4s)
+  ```
+
+- Step 4, `quarto run --dev tools/check-runtime-boundary.ts`:
+
+  ```text
+  scope         Deno.* calls            std-import files
+  src           86 (baseline 86)        7 (baseline 7)
+  tests         776 (baseline 776)      173 (baseline 173)
+  OK: no count exceeds the baseline.
+  ```
+
+- Step 5 formatting ran only on the four changed code files (`Checked 4 files`). `git diff --shortstat` before and after formatting was:
+
+  ```text
+  4 files changed, 99 insertions(+), 87 deletions(-)
+  4 files changed, 204 insertions(+), 180 deletions(-)
+  ```
+
+  Formatting outside the task's own lines was reverted. The retained diff was `4 files changed, 101 insertions(+), 87 deletions(-)`; the two additional inserted lines are the formatter's wrapping inside the converted `create.test.ts` object.
+- Outstanding: Task 3 Steps 6 and 7 (maintainer-only push and draft PR), then Task 4, including its maintainer-only push, macOS and ready steps.
+- Deviations: maintainer decision: continue. The first unit-test invocation stopped after PowerShell failed to parse its generated `Invoke-Expression` argument (missing closing parenthesis), fell back to running the whole suite, and produced no final tally. On the maintainer's decision, execution resumed at Step 3; the call-operator form recorded above passed the file array directly and completed the intended unit run. The formatter also touched pre-existing style outside the task's lines; those hunks were reverted as described in Step 5.

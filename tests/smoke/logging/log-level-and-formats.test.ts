@@ -54,6 +54,9 @@ function testLogDirectly(options: {
 }) {
   Deno.test({
     name: options.testName,
+    sanitizeResources: true,
+    sanitizeOps: true,
+    sanitizeExit: true,
     fn: async () => {
       // Generate a unique log file path if one was provided
       // This is to avoid conflicts when running multiple tests in parallel
