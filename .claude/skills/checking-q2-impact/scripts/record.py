@@ -143,6 +143,43 @@ def _issue_prefix(row: Row) -> str:
     return "Port from Quarto 1: "
 
 
+def _issue_title(row: Row) -> str:
+    return _hide_local_paths(
+        _issue_prefix(row)
+        + (row.prerequisite if row.verdict == "unclear" else row.title)
+    )
+
+
+def _conditional_draft(
+    row: Row, issue_body: str | None, q2_ref: str
+) -> Write | None:
+    """The issue the row would file if the user rejects its dedupe candidates.
+    A missing or invalid body only warns: the row files nothing today."""
+    if issue_body is None:
+        print(
+            f"warning: PR {row.number} has no issue-body/{row.number}.md, so the "
+            "dry run shows no draft to review before rejecting its candidates",
+            file=sys.stderr,
+        )
+        return None
+    try:
+        body = _issue_body(row, issue_body, q2_ref)
+    except ValueError as error:
+        print(f"warning: no draft to review for PR {row.number}: {error}", file=sys.stderr)
+        return None
+    return Write(
+        kind="issue-draft",
+        repo=Q2_REPO,
+        title=_issue_title(row),
+        body=(
+            "Conditional draft: file only if you reject "
+            + ", ".join(row.existing)
+            + ".\n\n"
+            + body
+        ),
+    )
+
+
 def saved_issue(row: Row) -> str | None:
     """The issue already filed for this row, if it is of the kind now planned."""
     if row.q2_issue and row.q2_issue_kind == issue_kind(row):
@@ -205,14 +242,16 @@ def plan_writes(
             Write(
                 kind="issue-create",
                 repo=Q2_REPO,
-                title=_hide_local_paths(
-                    _issue_prefix(row)
-                    + (row.prerequisite if row.verdict == "unclear" else row.title)
-                ),
+                title=_issue_title(row),
                 body=_issue_body(row, issue_body, q2_ref),
                 labels=[q2_gap_label] if q2_label_exists else [],
             )
         )
+
+    elif _needs_q2_issue(row) and own_issue is None:
+        draft = _conditional_draft(row, issue_body, q2_ref)
+        if draft is not None:
+            writes.append(draft)
 
     final_label = f"q2-impact:{row.verdict}"
     writes.append(
@@ -423,7 +462,14 @@ def _draft_path(report_path: str, number: int) -> Path:
 
 
 def _write_draft(report_path: str, row: Row, writes: list[Write]) -> Path | None:
-    issue = next((write for write in writes if write.kind == "issue-create"), None)
+    issue = next(
+        (
+            write
+            for write in writes
+            if write.kind in {"issue-create", "issue-draft"}
+        ),
+        None,
+    )
     if issue is None:
         return None
     path = _draft_path(report_path, row.number)
@@ -442,6 +488,8 @@ def _print_write(write: Write) -> None:
 def _execute(write: Write) -> None:
     if write.kind == "label-create":
         gh_text(["label", "create", write.labels[0], "--repo", write.repo])
+        return None
+    if write.kind == "issue-draft":
         return None
     if write.kind == "issue-create":
         raise RuntimeError("issue writes require a row-specific body file")

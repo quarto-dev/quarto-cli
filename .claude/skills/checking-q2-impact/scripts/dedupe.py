@@ -8,6 +8,9 @@ import re
 from report import Row
 
 
+_TRACKER_ID = re.compile(r"(?<![\w-])bd-(?:[a-z0-9]+-)*[a-z0-9]{8}(?![\w-])")
+
+
 def dedupe_queries(row: Row) -> list[str]:
     queries = [
         f"<!-- quarto-cli-pr: {row.number} -->",
@@ -15,6 +18,8 @@ def dedupe_queries(row: Row) -> list[str]:
         f"quarto-cli/pull/{row.number}",
     ]
     queries.extend(f"quarto-cli#{number}" for number in row.linked_issues)
+    for line in row.evidence:
+        queries.extend(_TRACKER_ID.findall(line))
     return list(dict.fromkeys(queries))
 
 
