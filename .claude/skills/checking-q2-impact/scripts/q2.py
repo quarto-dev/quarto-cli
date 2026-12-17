@@ -55,6 +55,13 @@ def _asset(version: str) -> tuple[str, str]:
     return f"q2-{version}-{system}_{architecture}.{extension}", system
 
 
+RESELECT = (
+    "run select with a new --report path to pin the current nightly, then "
+    "recheck each agent verdict from the old report on that build before "
+    "entering it with set-verdict"
+)
+
+
 def _verify_version(binary: Path, version: str) -> None:
     result = subprocess.run(
         [str(binary), "--version"],
@@ -67,8 +74,7 @@ def _verify_version(binary: Path, version: str) -> None:
     if result.returncode != 0 or version not in actual:
         raise RuntimeError(
             f"q2 binary reports {actual!r}, not requested version {version}; "
-            "run select with a new --report path to pin the current nightly, "
-            "then re-enter agent verdicts with set-verdict"
+            + RESELECT
         )
 
 
@@ -104,9 +110,7 @@ def ensure_nightly(version: str, cache_dir: str) -> str:
             )
         except GhError as error:
             raise RuntimeError(
-                f"unable to download q2 {version}; run select with a new --report "
-                "path to pin the current nightly, then re-enter agent verdicts "
-                "with set-verdict"
+                f"unable to download q2 {version}; " + RESELECT
             ) from error
 
         archive_path = temp / asset
@@ -149,9 +153,7 @@ def require_json_support(q2_bin: str, build: str) -> None:
     )
     if "[--json <report.json>]" not in result.stdout:
         raise Q2WithoutJson(
-            f"q2 {build} has no 'call test --json'. Run select with a new --report "
-            "path to pin the current nightly, then re-enter agent verdicts from "
-            "the old report with set-verdict."
+            f"q2 {build} has no 'call test --json'; " + RESELECT + "."
         )
 
 
@@ -193,9 +195,7 @@ def run_call_test_json(
         return json.loads(path.read_text(encoding="utf-8"))
     if result.returncode == 1 and "File not found: --json" in result.stdout:
         raise Q2WithoutJson(
-            f"q2 {build} has no 'call test --json'. Run select with a new --report "
-            "path to pin the current nightly, then re-enter agent verdicts from "
-            "the old report with set-verdict."
+            f"q2 {build} has no 'call test --json'; " + RESELECT + "."
         )
     raise RuntimeError(
         f"q2 call test did not write report {report_path}:\n{result.stdout}"

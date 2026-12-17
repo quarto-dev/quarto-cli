@@ -6,7 +6,7 @@ When several PRs are queued, use one focused subagent per investigated PR; the c
 
 ## Choose the work
 
-Read the report after `test` and follow its printed `Agent queue:` order. The queue has six groups, in order:
+Read the report after `test` and follow its printed `Agent queue:` order. A PR takes the earliest group among its documents' summary classes. The queue has six groups, in order:
 
 0. `positive-fail`, and legacy failures with a positive marker;
 1. `unknown-fail`, `render-failed`, `q2-failed`, `q2-expected-failure`, and legacy failures with unknown polarity;

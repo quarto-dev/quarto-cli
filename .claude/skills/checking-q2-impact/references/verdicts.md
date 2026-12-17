@@ -44,13 +44,15 @@ For assertion failures, inspect the detail lines:
 | Negative | `positive == 0` and `negative > 0`. For mixed assertions: `Illegal pattern found:`, `Expected selector NOT to match:`, `Negative assertion failed` | Preserve the failure for agent comparison; it establishes no verdict by itself. |
 | Unknown | `positive == 0` and `negative == 0`, or a mixed assertion with no recognized polarity marker | Give the failure agent-queue priority after positive failures and compare the behavior directly. |
 
+A mixed assertion whose detail lines carry both a positive and a negative marker counts as positive.
+
 A failed `noErrorsOrWarnings` is unknown-polarity evidence whose warning codes the agent reads: q2 reports some of its own missing behavior there, for example Q-2-58 "Quarto 1 diagram cell is not run". The exception is `project-warning`, where every warning or error line names only Q-5-53 (`_quarto.yml` without `quarto-required`); this is project setup, not behavior, and is lowest in the agent queue.
 
 The agent uses the PR diff and linked issue to distinguish the changed behavior from pre-existing or unrelated failures, regardless of whether the smoke document was added or modified.
 
 ### Treat passing output cautiously
 
-q2's per-assertion results are evidence for the agent and queue order only; they never determine an area verdict. `positive-pass` marks a document whose positive assertions passed, which still needs the relevant minimal repro below. `negative-only`, `project-warning`, `skipped`, `unsupported`, `q2-*` and `legacy-*` supply no passing behavioral evidence. A passing `shouldError` assertion alone is not positive evidence.
+q2's per-assertion results are evidence for the agent and queue order only; they never determine an area verdict. Read the per-format classes before the document summary: a document summarized as `unsupported` can still carry `positive-pass` for another format. `positive-pass` marks a format where at least one explicit positive assertion passed, which still needs the relevant minimal repro below. `negative-only`, `project-warning`, `skipped`, `unsupported`, `q2-*` and `legacy-*` supply no passing behavioral evidence. A passing `shouldError` assertion alone is not positive evidence.
 
 If the evidence does not resolve an area, it remains `needs-check` for the agent queue. An agent may set `handled` only after comparing a relevant minimal repro and confirming equivalent behavior.
 

@@ -205,6 +205,18 @@ class CallTestReportTests(unittest.TestCase):
         self.assertEqual(result.failures[0].kind, "printsMessage")
         self.assertNotEqual(result.status, "render-failed")
 
+    def test_prints_message_detail_names_the_missing_message(self) -> None:
+        result = read_result(
+            "call-test-json-should-error.json", "duplicate-key-yaml.qmd"
+        )
+        failure = result.failures[0]
+
+        self.assertTrue(
+            detail_line(failure.message, failure.kind).startswith(
+                "Missing ERROR message matching"
+            )
+        )
+
     def test_skipped_unsupported_keeps_both_details(self) -> None:
         result = synthetic_results()["skipped-unsupported.qmd"]
 

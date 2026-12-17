@@ -130,6 +130,9 @@ def classify_spec(spec: dict) -> str:
 def detail_line(message: str, kind: str = "") -> str:
     lines = [_clean_line(line) for line in message.splitlines()]
     warning_lines = [line for line in lines if _is_warning_line(line)]
+    if kind == "printsMessage" and lines:
+        # The first line names the expected message; captured messages follow.
+        return lines[0]
     if kind == "noErrorsOrWarnings":
         for line in warning_lines:
             if _warning_code(line) not in _PROJECT_WARNING_CODES:

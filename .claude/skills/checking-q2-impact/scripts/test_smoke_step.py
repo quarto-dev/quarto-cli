@@ -507,9 +507,10 @@ class TestStepTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), before)
             self.assertEqual(
                 stderr.getvalue().strip(),
-                "q2 2.0.51-nightly.20261209 has no 'call test --json'. "
-                "Run select with a new --report path to pin the current nightly, "
-                "then re-enter agent verdicts from the old report with set-verdict.",
+                "q2 2.0.51-nightly.20261209 has no 'call test --json'; "
+                "run select with a new --report path to pin the current nightly, "
+                "then recheck each agent verdict from the old report on that build "
+                "before entering it with set-verdict.",
             )
 
 
