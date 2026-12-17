@@ -124,6 +124,7 @@ Final state of the affected entries (the surrounding entries keep their current 
 - Modify: `src/import_map.json:33` (`yaml`), `:43-45` (`dayjs/`, `moment-guess`, `ansi_up`), `:48-54` (`acorn/acorn`, `acorn/walk`, `binary-search-bounds`, `blueimpMd5`, `diff` removed, `observablehq/parser`, `js-yaml` removed), `:56-58` (`slimdom`, `fontoxpath`, `scss-parser`)
 - Modify: `deno.lock` (via `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` after each map edit)
 - Modify: `.github/workflows/test-bundle.yml` (one render and one assertion, Task 6)
+- Create: `tests/docs/date/fr-compact.qmd` (the bundle gate's date fixture, Task 6)
 - Test: `tests/unit/npm-deps-interop.test.ts` (new)
 
 ### Acceptance criteria
@@ -381,6 +382,7 @@ git commit -m "Resolve js-yaml, dayjs, moment-guess, ansi_up and blueimp-md5 fro
 **Files:**
 - Modify: `src/import_map.json:48-49,53`
 - Modify: `deno.lock`
+- Modify: `src/command/dev-call/build-artifacts/cmd.ts`, `src/execute/ojs/extract-resources.ts` (numeric `ecmaVersion`, required by the npm acorn types; see the Task 3 execution log)
 
 - [x] **Step 1: Edit the three entries**
 
@@ -420,12 +422,12 @@ Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/rende
 
 - [x] **Step 4: Rebuild the IDE artifacts (uses acorn to lint the bundles)**
 
-Run: `package/dist/bin/quarto dev-call build-artifacts && git status --short src/resources` Expected: no `Failure:` lines, no modified files.
+Run: `package/dist/bin/quarto dev-call build-artifacts && git status --short src/resources` Expected: no `Failure:` lines; no IDE artifact modified; the only modified file is `formats/html/esbuild-analysis-cache.json` (drift already on main), which is restored, not committed.
 
 - [x] **Step 5: Commit**
 
 ```bash
-git add src/import_map.json deno.lock
+git add src/import_map.json deno.lock src/command/dev-call/build-artifacts/cmd.ts src/execute/ojs/extract-resources.ts
 git commit -m "Resolve acorn, acorn-walk and @observablehq/parser from npm
 
 @observablehq/parser is imported from its ESM source (src/index.js):
@@ -467,6 +469,7 @@ git commit -m "Resolve scss-parser from npm"
 **Files:**
 - Modify: `src/import_map.json:50,52,54,56-57`
 - Modify: `deno.lock`
+- Modify: `src/deno_ral/process.ts` (spawn stream types, required by the npm fontoxpath typings; see the Task 5 execution log)
 
 - [x] **Step 1: Confirm `diff` and `js-yaml` have no importers**
 
@@ -516,7 +519,7 @@ Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent docs/smoke-
 - [x] **Step 5: Commit**
 
 ```bash
-git add src/import_map.json deno.lock
+git add src/import_map.json deno.lock src/deno_ral/process.ts
 git commit -m "Resolve test-only packages from npm; drop unused diff and js-yaml entries"
 ```
 
@@ -524,6 +527,7 @@ git commit -m "Resolve test-only packages from npm; drop unused diff and js-yaml
 
 **Files:**
 - Modify: `.github/workflows/test-bundle.yml` (the "Run the bundle from an empty DENO_DIR" step)
+- Create: `tests/docs/date/fr-compact.qmd` (`date: "20221001"`, `lang: fr`): only `moment-guess` and Day.js parse the compact form; the `new Date` fallback in `parsePandocDate` yields `Invalid Date`, so a non-callable `moment-guess` fails the gate instead of passing on the fallback
 
 Skypack served every package as pre-converted ESM.
 From npm, three of the bundled packages are CommonJS and reach esbuild's CommonJS-to-ESM conversion through `@luca/esbuild-deno-loader`: `moment-guess` (`main: dist/bundle.js`; dependencies `arg`, `chalk`), `blueimp-md5` (a UMD script whose CommonJS branch exports `md5`) and `scss-parser` (`main: lib/index.js`, which requires `lodash` and `invariant`).
@@ -535,7 +539,7 @@ The dev-mode tests above run on Deno's own interop, not on the bundle, so this t
 `quarto-bld prepare-dist` deletes `package/dist/config`, and the dev launcher then fails with "Quarto requires reconfiguration"; save the directory and put it back, as `.github/workflows/test-bundle.yml` does (steps "Save the dev configuration" and "Restore the dev configuration for quarto run --dev").
 The launchers run the dev sources while `src/quarto.ts` exists, so it is moved aside for the renders and restored whatever their exit status.
 
-Run (Linux; on macOS replace the `XDG_CACHE_HOME` export by `rm -rf ~/Library/Caches/quarto/sass`):
+Run (Linux; on macOS replace the `XDG_CACHE_HOME` export by `rm -rf ~/Library/Caches/quarto/sass`; on Windows in Git Bash, where the Sass cache lives under `LOCALAPPDATA`, add `LOCALAPPDATA=$(cygpath -w "$(mktemp -d)")` to that export):
 ```bash
 SAVE=$(mktemp -d) && cp -R package/dist/config "$SAVE/dist-config"
 (cd package/src && ./quarto-bld prepare-dist --set-version $(cat ../../version.txt))
@@ -545,14 +549,14 @@ mv src/quarto.ts src/quarto1.ts
 (
   set -e
   export DENO_DIR=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d)
-  package/pkg-working/bin/quarto render tests/docs/date/fr.qmd --to html
-  grep -c octobre tests/docs/date/fr.html
+  package/pkg-working/bin/quarto render tests/docs/date/fr-compact.qmd --to html
+  grep -cF "1 octobre 2022" tests/docs/date/fr-compact.html
   package/pkg-working/bin/quarto render tests/docs/callouts.qmd --to html
   package/pkg-working/bin/quarto render tests/docs/ojs/test-ojs.qmd --to html
 ); status=$?
 mv src/quarto1.ts src/quarto.ts; echo "renders exit: $status"
 ```
-Expected: `OK: no external module specifiers in package/pkg-working/bin/quarto.js`; `renders exit: 0`; `git status --short src` shows `src/quarto.ts` back in place; the date render succeeds and `grep -c` prints a number of at least `1` (`moment-guess` guessed `2022/10/1`, `dayjs` formatted it in French); the callouts render compiles the Bootstrap theme on an empty Sass cache (`md5HashBytes` through `blueimp-md5`, the CSS-variables block through `scss-parser`); the OJS render parses cells with `@observablehq/parser` and `acorn`.
+Expected: `OK: no external module specifiers in package/pkg-working/bin/quarto.js`; `renders exit: 0`; `git status --short src` shows `src/quarto.ts` back in place; the date render succeeds and `grep -cF` prints a number of at least `1` (`moment-guess` guessed the format of `20221001`, Day.js parsed it and formatted it in French); the callouts render compiles the Bootstrap theme on an empty Sass cache (`md5HashBytes` through `blueimp-md5`, the CSS-variables block through `scss-parser`); the OJS render parses cells with `@observablehq/parser` and `acorn`.
 A `Dynamic require of "..." is not supported` or `... is not a function` error here is a CommonJS conversion failure: revert that package's map line (its task is one commit) and record the package in the PR.
 Remove the outputs: `git clean -fdx tests/docs/date tests/docs/callouts.html tests/docs/callouts_files tests/docs/ojs` after checking `git clean -ndx` lists only render outputs.
 
@@ -564,7 +568,7 @@ In `.github/workflows/test-bundle.yml`, step "Run the bundle from an empty DENO_
 ```
 add
 ```bash
-          run date render tests/docs/date/fr.qmd --to html
+          run date render tests/docs/date/fr-compact.qmd --to html
 ```
 and after the line
 ```bash
@@ -572,7 +576,7 @@ and after the line
 ```
 add
 ```bash
-          grep -q octobre tests/docs/date/fr.html
+          grep -qF "1 octobre 2022" tests/docs/date/fr-compact.html
 ```
 
 - [x] **Step 3: Commit**
@@ -612,7 +616,7 @@ package/dist/bin/quarto check                               # all sections OK
 (cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent \
   docs/smoke-all/jupyter/error/traceback.qmd docs/smoke-all/2024/09/30/10931.qmd \
   docs/smoke-all/2024/04/26/9365.qmd docs/smoke-all/crossrefs/float/docx/docx-jupyter-1.qmd)
-package/dist/bin/quarto dev-call build-artifacts && git status --short src/resources   # empty
+package/dist/bin/quarto dev-call build-artifacts && git status --short src/resources   # only formats/html/esbuild-analysis-cache.json (drift already on main: quarto.js 27594 -> 33774 bytes); restore it
 package/dist/bin/quarto run --dev tools/check-test-imports.ts     # every remote module the tests reach is pinned by deno.lock
 package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts # unchanged counts (src 86/7, tests 776/173): no counted file changes Deno.* or std imports
 ```
@@ -625,7 +629,7 @@ On the PR (Task 7 Step 2): `Bundle Test` (three OSes, including the date render)
 - [ ] Versions are identical to the skypack entries (`js-yaml@4.1.1`, `dayjs@1.8.21`, `moment-guess@1.2.4`, `ansi_up@6.0.2`, `acorn@8.4.0`, `acorn-walk@8.2.0`, `binary-search-bounds@2.0.5`, `blueimp-md5@2.19.0`, `@observablehq/parser@4.5.0`, `slimdom@4.2.0`, `fontoxpath@3.29.1`, `scss-parser@1.0.6`).
 - [ ] `observablehq/parser` points at `/src/index.js` and the commit message says why.
 - [ ] `dayjs/` keeps the trailing-slash prefix form so `dayjs/dayjs.min.js` still resolves.
-- [ ] No consumer file changed (`git diff --stat` touches `src/import_map.json`, `deno.lock`, the new test, `.github/workflows/test-bundle.yml` and this plan's execution log only). Task 3 has the maintainer-approved exception described in its execution-log Deviations line.
+- [ ] No consumer file changed (`git diff --stat` touches `src/import_map.json`, `deno.lock`, the new test, `.github/workflows/test-bundle.yml` and this plan's execution log only). Tasks 3 and 5 have the maintainer-approved exceptions described in their execution-log Deviations lines.
 - [ ] Every commit that changes `src/import_map.json` also changes `deno.lock`.
 - [ ] Task 6 ran the bundle on an empty `DENO_DIR` and Sass cache; the PR description pastes its output.
 - [ ] `diff` and `js-yaml` removals are backed by the empty grep in Task 5 step 1.
@@ -658,7 +662,7 @@ One entry per task: the commands run and their quoted output.
 
 ### Task 1: Contract test for the module shapes
 
-- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
+- `$env:QUARTO_TESTS_NO_CONFIG = "true"; ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
   ```text
   ............
   ok | 12 passed | 0 failed (255ms)
@@ -697,15 +701,15 @@ One entry per task: the commands run and their quoted output.
   Check src/core/ansi-colors.ts
   Check src/core/hash.ts
   ```
-- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts unit/yaml.test.ts unit/sass-cache.test.ts unit/bibliography-csl-json.test.ts unit/scholar-references.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
+- `$env:QUARTO_TESTS_NO_CONFIG = "true"; ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts unit/yaml.test.ts unit/sass-cache.test.ts unit/bibliography-csl-json.test.ts unit/scholar-references.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
   ```text
   ok | 38 passed | 0 failed (11s)
   ```
-- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent smoke/render/render-date.test.ts smoke/render/render-title-block.test.ts smoke/scholar/render-scholar.test.ts` (same Windows test setup):
+- `$env:QUARTO_TESTS_NO_CONFIG = "true"; ./run-tests.ps1 --agent smoke/render/render-date.test.ts smoke/render/render-title-block.test.ts smoke/scholar/render-scholar.test.ts` (same Windows test setup):
   ```text
   ok | 16 passed | 0 failed (33s)
   ```
-- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent docs/smoke-all/jupyter/error/traceback.qmd docs/smoke-all/2024/02/03/8580-b.qmd` (same Windows test setup):
+- `$env:QUARTO_TESTS_NO_CONFIG = "true"; ./run-tests.ps1 --agent docs/smoke-all/jupyter/error/traceback.qmd docs/smoke-all/2024/02/03/8580-b.qmd` (same Windows test setup):
   ```text
   ok | 2 passed | 0 failed (50s)
   ```
@@ -742,12 +746,12 @@ One entry per task: the commands run and their quoted output.
   ```text
   exit=0
   ```
-- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
+- `$env:QUARTO_TESTS_NO_CONFIG = "true"; ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
   ```text
   ............
   ok | 12 passed | 0 failed (409ms)
   ```
-- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent smoke/render/render-ojs.test.ts smoke/ojs/complex-layout.test.ts smoke/ojs/dependency-traversal.test.ts smoke/ojs/ojs-define-precision.test.ts` (same Windows test setup) returned exit 1 with the approved environmental failure:
+- `$env:QUARTO_TESTS_NO_CONFIG = "true"; ./run-tests.ps1 --agent smoke/render/render-ojs.test.ts smoke/ojs/complex-layout.test.ts smoke/ojs/dependency-traversal.test.ts smoke/ojs/ojs-define-precision.test.ts` (same Windows test setup) returned exit 1 with the approved environmental failure:
   ```text
   FAILED | 5 passed | 1 failed (2m11s)
   error: Test failed
@@ -794,7 +798,7 @@ One entry per task: the commands run and their quoted output.
   ```text
   24	0	deno.lock
   ```
-- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts unit/scss-analyzer-parse.test.ts smoke/site/render-site-themes.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
+- `$env:QUARTO_TESTS_NO_CONFIG = "true"; ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts unit/scss-analyzer-parse.test.ts smoke/site/render-site-themes.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
   ```text
   ok | 42 passed | 0 failed (1m52s)
   ```
@@ -834,11 +838,11 @@ One entry per task: the commands run and their quoted output.
   Check tests/verify-snapshot.ts
   Check tests/test-deps.ts
   ```
-- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts unit/binary-search.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
+- `$env:QUARTO_TESTS_NO_CONFIG = "true"; ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts unit/binary-search.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
   ```text
   ok | 14 passed | 0 failed (2s)
   ```
-- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent docs/smoke-all/2024/09/30/10931.qmd docs/smoke-all/2024/04/26/9365.qmd docs/smoke-all/crossrefs/float/docx/docx-jupyter-1.qmd` (same Windows test setup):
+- `$env:QUARTO_TESTS_NO_CONFIG = "true"; ./run-tests.ps1 --agent docs/smoke-all/2024/09/30/10931.qmd docs/smoke-all/2024/04/26/9365.qmd docs/smoke-all/crossrefs/float/docx/docx-jupyter-1.qmd` (same Windows test setup):
   ```text
   ok | 4 passed | 0 failed (50s)
   ```
@@ -890,3 +894,4 @@ One entry per task: the commands run and their quoted output.
 - Step 2 added the prescribed `run date render tests/docs/date/fr.qmd --to html` and `grep -q octobre tests/docs/date/fr.html` lines. `git diff --check` printed nothing and returned exit 0.
 - Outstanding: Task 7 Step 1 (maintainer-only push and PR creation) and Task 7 Step 2 (PR checks after the maintainer opens the PR).
 - Deviations: `prepare-dist` rewrote the generated `src/resources/formats/html/esbuild-analysis-cache.json`; it was restored and not committed.
+- Post-review: the `2022/10/1` fixture could pass the gate with a broken `moment-guess`, because `parsePandocDate` catches the call failure and `new Date("2022/10/1")` parses the same date. The gate now renders the new `tests/docs/date/fr-compact.qmd` (`date: "20221001"`) and checks `grep -qF "1 octobre 2022"`. With the dev build, the compact date rendered `<p class="date">1 octobre 2022`; with `momentGuess(dateRaw)` temporarily replaced by a non-callable value in `src/core/date.ts` (reverted), it rendered `<p class="date">Invalid Date` while `2022/10/1` still rendered `<p class="date">1 octobre 2022`. The bundled run of the new fixture is left to the `Bundle Test` workflow.

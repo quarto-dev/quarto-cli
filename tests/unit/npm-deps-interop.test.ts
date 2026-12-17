@@ -133,7 +133,7 @@ unitTest("npm interop - slimdom named parseXmlDocument", async () => {
 unitTest("npm interop - fontoxpath default export namespace", async () => {
   const doc = parseXmlDocument("<a><b>t</b></a>");
   assertEquals(xpath.evaluateXPathToString("/a/b/text()", doc), "t");
-  assertEquals(xpath.evaluateXPathToNodes("//b", doc).length, 1);
+  assertEquals(xpath.evaluateXPath("count(//b)", doc), 1);
 });
 
 // deno-lint-ignore require-await

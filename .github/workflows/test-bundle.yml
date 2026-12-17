@@ -117,13 +117,13 @@ jobs:
           run ojs render tests/docs/ojs/test-ojs.qmd --to html
           run mermaid render tests/docs/smoke-all/2026/02/12/mermaid-typst.qmd --to typst
           run manuscript render tests/docs/manuscript/base
-          run date render tests/docs/date/fr.qmd --to html
+          run date render tests/docs/date/fr-compact.qmd --to html
           test -f tests/docs/callouts.html
           test -f tests/docs/website-image-base/_site/index.html
           test -f tests/docs/ojs/test-ojs.html
           test -f tests/docs/smoke-all/2026/02/12/mermaid-typst.pdf
           test -f tests/docs/manuscript/base/_manuscript/index.html
-          grep -q octobre tests/docs/date/fr.html
+          grep -qF "1 octobre 2022" tests/docs/date/fr-compact.html
 
       - name: Upload bundle logs
         if: always()
