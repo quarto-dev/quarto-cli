@@ -594,7 +594,7 @@ After the wrap-up (the Verification below and `AGENTS.md` "Coordinator"), push `
 
 - [ ] **Step 2: Read the PR checks**
 
-`Bundle Test` (three OSes, including the date render of Task 6), `Smoke Tests` and `Runtime Boundary` are green; paste the output of Task 6 Step 1 in the PR description, and say there that no bundle-gate render reaches `blueimp-md5` (only `md5HashSync` calls it, from freeze, axe and the dev config): its bundled CommonJS conversion rests on the esbuild check run during preparation ("Ready to launch") and its export on the contract test. Covering it in the gate would need a freeze render, so a Jupyter or knitr engine in the bundle job; decided 2026-12-17 not to add one.
+`Bundle Test` (three OSes, including the date render of Task 6), `Smoke Tests` and `Runtime Boundary` are green; paste the output of Task 6 Step 1 in the PR description.
 
 ## Verification
 
@@ -641,7 +641,7 @@ On the PR (Task 7 Step 2): `Bundle Test` (three OSes, including the date render)
 - A consumer relies on a skypack-specific ESM shim that npm's CJS build lacks.
   The contract test and the named smoke tests cover every importer; if a render still breaks, revert the single map line for that package (each task is one commit) and open an issue with the stack trace.
 - The release bundle resolves `npm:` through `@luca/esbuild-deno-loader`, and three of the packages are CommonJS on npm (Task 6).
-  The gate is the `Bundle Test` workflow (empty caches, three OSes, renders that call `moment-guess` and `scss-parser`; no gate render reaches `blueimp-md5`, which only `md5HashSync` calls: its bundled conversion was checked during preparation, and its export by the contract test) plus Task 6's local run.
+  The gate is the `Bundle Test` workflow (empty caches, three OSes, renders that call each CommonJS package: the date render reaches `moment-guess`, the callouts render `scss-parser`, and the Typst render `blueimp-md5` through `md5HashSync`, which keys the Typst font cache in `availableFontsCacheKey`, `src/core/typst.ts`) plus Task 6's local run.
   The `/src/index.js` subpath of `@observablehq/parser` is resolved by the same node-resolution code path as `lodash/cloneDeep.js`.
 - Offline builds: `src/import_map.json` no longer needs skypack, but `configure` still does: `package/scripts/deno_std/deno_std.ts` (vendored by `vendor.sh` and cached by `download.sh`) imports `juice` from skypack and `@std` 0.224 modules from `deno.land` until PR 35.
   After Phase 0 the hosts `configure` needs are jsr.io, registry.npmjs.org, deno.land and cdn.skypack.dev (the last two for the `quarto run` stdlib only).
@@ -895,3 +895,4 @@ One entry per task: the commands run and their quoted output.
 - Outstanding: Task 7 Step 1 (maintainer-only push and PR creation) and Task 7 Step 2 (PR checks after the maintainer opens the PR).
 - Deviations: `prepare-dist` rewrote the generated `src/resources/formats/html/esbuild-analysis-cache.json`; it was restored and not committed.
 - Post-review: the `2022/10/1` fixture could pass the gate with a broken `moment-guess`, because `parsePandocDate` catches the call failure and `new Date("2022/10/1")` parses the same date. The gate now renders the new `tests/docs/date/fr-compact.qmd` (`date: "20221001"`) and checks `grep -qF "1 octobre 2022"`. With the dev build, the compact date rendered `<p class="date">1 octobre 2022`; with `momentGuess(dateRaw)` temporarily replaced by a non-callable value in `src/core/date.ts` (reverted), it rendered `<p class="date">Invalid Date` while `2022/10/1` still rendered `<p class="date">1 octobre 2022`. The bundled run of the new fixture is left to the `Bundle Test` workflow.
+- Post-review: the gate's Typst render already exercises `blueimp-md5`. Every Typst render calls `getAvailableTypstFonts`, whose cache key comes from `md5HashSync`. With `blueimpMd5(content)` in `src/core/hash.ts` temporarily replaced by a non-callable value (reverted), a dev-build `--to typst` render of a one-line document failed with `ERROR: TypeError: 0 is not a function`.
