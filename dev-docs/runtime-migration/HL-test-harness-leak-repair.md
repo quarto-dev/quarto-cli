@@ -253,7 +253,7 @@ git commit -m "tests: fixture proving the harness leaks a timer and a log file u
 
 **Files:** `tests/test.ts`, `src/core/log.ts`.
 
-- [ ] **Step 1: `unitTest`** Replace the body of the `verify` function with:
+- [x] **Step 1: `unitTest`** Replace the body of the `verify` function with:
 
 ```ts
           const limit = context?.timeout ?? 120000;
@@ -278,7 +278,7 @@ git commit -m "tests: fixture proving the harness leaks a timer and a log file u
           }
 ```
 
-- [ ] **Step 2: `LogFileHandler`** Add after its `flush()` override:
+- [x] **Step 2: `LogFileHandler`** Add after its `flush()` override:
 
 ```ts
   override destroy(): void {
@@ -287,9 +287,9 @@ git commit -m "tests: fixture proving the harness leaks a timer and a log file u
   }
 ```
 
-- [ ] **Step 3: Run** `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh unit/harness-leaks.test.ts`. Expected: the first harness test passes. The second still fails: its child exits `0`, but the test expects `1`. If the first still fails, read the report and apply Task 1's fallback 3.
-- [ ] **Step 4: Check the callers** `./run-tests.sh --agent unit/harness-failure-reporting.test.ts smoke/logging/log-level-and-formats.test.ts` → same result as on `main` (record both). `cd src && ../package/dist/bin/tools/x86_64/deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts` → exit 0.
-- [ ] **Step 5: Format and commit** Run `package/dist/bin/tools/x86_64/deno fmt --check tests/test.ts src/core/log.ts` first; format a file only if it was clean on `main` (otherwise format nothing in it and say so in the log). On `05a0dc9`, `tests/test.ts` is clean and `src/core/log.ts` is not (two `formatter:` lines that this task does not touch): expect to format `tests/test.ts` only. Then `package/dist/bin/tools/x86_64/deno fmt tests/unit/harness-leaks.test.ts tests/unit/harness-leaks-clean-fixture.ts tests/unit/harness-leaks-leaky-fixture.ts`.
+- [x] **Step 3: Run** `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh unit/harness-leaks.test.ts`. Expected: the first harness test passes. The second still fails: its child exits `0`, but the test expects `1`. If the first still fails, read the report and apply Task 1's fallback 3.
+- [x] **Step 4: Check the callers** `./run-tests.sh --agent unit/harness-failure-reporting.test.ts smoke/logging/log-level-and-formats.test.ts` → same result as on `main` (record both). `cd src && ../package/dist/bin/tools/x86_64/deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts` → exit 0.
+- [x] **Step 5: Format and commit** Run `package/dist/bin/tools/x86_64/deno fmt --check tests/test.ts src/core/log.ts` first; format a file only if it was clean on `main` (otherwise format nothing in it and say so in the log). On `05a0dc9`, `tests/test.ts` is clean and `src/core/log.ts` is not (two `formatter:` lines that this task does not touch): expect to format `tests/test.ts` only. Then `package/dist/bin/tools/x86_64/deno fmt tests/unit/harness-leaks.test.ts tests/unit/harness-leaks-clean-fixture.ts tests/unit/harness-leaks-leaky-fixture.ts`.
 
 ```bash
 git add tests/test.ts src/core/log.ts tests/unit/harness-leaks.test.ts tests/unit/harness-leaks-clean-fixture.ts tests/unit/harness-leaks-leaky-fixture.ts dev-docs/runtime-migration/HL-test-harness-leak-repair.md
@@ -412,4 +412,43 @@ git commit -m "tests: clear the unitTest timeout timer; close LogFileHandler's i
 
   Both harness tests failed as expected. The clean child reported exactly the planned file leak with no file trace and timer leak with a trace through `verify` in `tests/test.ts`; the leaky child exited 0 because the default sanitizers are off.
 - Outstanding: Tasks 2 to 4, including the maintainer-only push, draft-PR, macOS and ready steps.
+- Deviations: none.
+
+### Task 2: Clear the timer, close the inner log handle
+
+- Steps 1 and 2 added the planned `finally` timer cleanup and `LogFileHandler.destroy()` override, with the timeout message unchanged.
+- Step 3, Windows PowerShell equivalent of `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh unit/harness-leaks.test.ts` (without `--agent`):
+
+  ```text
+  [unit] > harness-leaks - clean tests pass with sanitizers on; an opted-out leak passes ... ok (2s)
+  [unit] > harness-leaks - a leaked timer fails a test that sets no sanitize option ... FAILED (2s)
+  FAILED | 1 passed | 1 failed (5s)
+  error: Test failed
+  ```
+
+  This is the expected intermediate result. The clean child no longer reported either leak. The leaky child still exited 0 (`ok | 1 passed | 0 failed`), so the second harness test failed only because sanitizers are not yet on by default.
+- Step 4, before the code changes, `./run-tests.sh --agent unit/harness-failure-reporting.test.ts smoke/logging/log-level-and-formats.test.ts`:
+
+  ```text
+  ok | 31 passed | 0 failed (1m40s)
+  ```
+
+  After the code changes, the same command:
+
+  ```text
+  ok | 31 passed | 0 failed (2m9s)
+  ```
+
+  `cd src && ../package/dist/bin/tools/x86_64/deno check --allow-import --unstable-kv --import-map=import_map.json quarto.ts` exited 0:
+
+  ```text
+  Check quarto.ts
+  ```
+- Step 5, the initial `deno fmt --check tests/test.ts src/core/log.ts` reported the two pre-existing `formatter:` lines in `src/core/log.ts` and a line-ending difference in `tests/test.ts`. Only `tests/test.ts` was formatted; `src/core/log.ts` was otherwise left untouched. The three Task 1 fixture files were also checked by the formatter (`Checked 3 files`). `git diff --shortstat` before and after formatting was unchanged:
+
+  ```text
+  2 files changed, 13 insertions(+), 3 deletions(-)
+  2 files changed, 13 insertions(+), 3 deletions(-)
+  ```
+- Outstanding: Tasks 3 and 4, including the maintainer-only push, draft-PR, macOS and ready steps.
 - Deviations: none.

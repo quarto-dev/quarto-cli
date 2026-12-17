@@ -295,8 +295,9 @@ export function unitTest(
         name: `${name}`,
         verify: async (_outputs: ExecuteOutput[]) => {
           const limit = context?.timeout ?? 120000;
-          const timeout = new Promise((_resolve, reject) => {
-            setTimeout(
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const timeout = new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(
               () =>
                 reject(
                   new AssertionError(
@@ -308,7 +309,11 @@ export function unitTest(
               limit,
             );
           });
-          await Promise.race([ver(), timeout]);
+          try {
+            await Promise.race([ver(), timeout]);
+          } finally {
+            clearTimeout(timer);
+          }
         },
       },
     ],
