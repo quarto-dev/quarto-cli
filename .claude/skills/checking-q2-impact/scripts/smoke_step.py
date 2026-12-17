@@ -8,6 +8,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Literal
 
+from call_test_report import _NEGATIVE_MARKERS, _POSITIVE_MARKERS
 from parse_call_test import parse_call_test
 from q2 import (
     DocUnavailable,
@@ -17,18 +18,6 @@ from q2 import (
     run_call_test,
 )
 from report import DocResult, Report, Row, TestFailure, read_report, write_report
-
-_POSITIVE_MARKERS = (
-    "Required pattern not found:",
-    "Expected selector to match:",
-    "Position assertion failed",
-)
-_NEGATIVE_MARKERS = (
-    "Illegal pattern found:",
-    "Expected selector NOT to match:",
-    "Negative assertion failed",
-)
-
 
 def failure_polarity(f: TestFailure) -> Literal["positive", "negative", "unknown"]:
     lines = f.message.splitlines()

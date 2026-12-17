@@ -81,6 +81,7 @@ class DocResult:
     file: str
     status: str
     failures: list[TestFailure]
+    formats: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -88,12 +89,22 @@ class DocResult:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> DocResult:
         status = data.get("status")
-        if status is None:
-            status = "passed" if data["passed"] else "failed"
+        if "formats" not in data:
+            if status is None:
+                status = "legacy-passed" if data["passed"] else "legacy-failed"
+            elif status in {
+                "passed",
+                "failed",
+                "skipped",
+                "passed-or-skipped",
+                "unreported",
+            }:
+                status = f"legacy-{status}"
         return cls(
             file=data["file"],
             status=status,
             failures=[TestFailure.from_dict(item) for item in data["failures"]],
+            formats=dict(data.get("formats", {})),
         )
 
 

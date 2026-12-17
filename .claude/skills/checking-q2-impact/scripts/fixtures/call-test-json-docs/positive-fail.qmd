@@ -1,0 +1,12 @@
+---
+title: Positive assertion failure
+format: html
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        - ['div.not-there']
+        - []
+---
+
+Hello
