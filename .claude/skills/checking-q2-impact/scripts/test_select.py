@@ -7,15 +7,16 @@ import unittest
 from pathlib import Path
 
 from main import build_parser
+from q2_issues import OwnIssue
 from report import Area, DocResult, Report, TestFailure, read_report, write_report
 from select_prs import (
     NotMerged,
-    blocked_prs,
+    blocking_issue,
     build_row,
     is_final_labelled,
-    order_backlog,
     parse_file_pages,
     parse_nightly,
+    plan_backlog,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -24,6 +25,43 @@ FIXTURES = Path(__file__).parent / "fixtures"
 def load_fixture(name: str):
     with (FIXTURES / name).open(encoding="utf-8") as stream:
         return json.load(stream)
+
+
+def candidate(number: int, merged: str, *labels: str) -> dict:
+    return {
+        "number": number,
+        "mergedAt": f"2026-{merged}T00:00:00Z",
+        "labels": [{"name": label} for label in labels],
+    }
+
+
+def issue(number: int, pr: int, kind: str = "port", state: str = "CLOSED",
+          reason: str | None = "COMPLETED") -> OwnIssue:
+    return OwnIssue(
+        number=number,
+        pr=pr,
+        kind=kind,
+        state=state,
+        state_reason=reason if state == "CLOSED" else None,
+        closed_at="2026-12-16T21:47:30Z" if state == "CLOSED" else None,
+        fix_commit=f"fix{number}" if state == "CLOSED" else None,
+    )
+
+
+def plan(candidates, issues, *, recheck=False, fixed=()):
+    own: dict[int, list[OwnIssue]] = {}
+    for item in issues:
+        own.setdefault(item.pr, []).append(item)
+    checked = []
+
+    def contains(item: OwnIssue) -> bool:
+        checked.append(item.number)
+        return item.number in fixed
+
+    selected, messages, rechecks = plan_backlog(
+        candidates, own, recheck=recheck, nightly_ref="59d5235cd", contains=contains
+    )
+    return [c["number"] for c in selected], [*messages, *rechecks.values()], checked
 
 
 class SelectTests(unittest.TestCase):
@@ -122,17 +160,6 @@ class SelectTests(unittest.TestCase):
         pr["headRepositoryOwner"] = None
         self.assertIsNone(build_row(pr, self.files).head_repo)
 
-    def test_order_backlog_puts_recurring_unclear_rows_last(self) -> None:
-        candidates = [
-            {"number": 3, "mergedAt": "2026-11-01T00:00:00Z", "labels": [{"name": "q2-impact:unclear"}]},
-            {"number": 2, "mergedAt": "2026-12-05T00:00:00Z", "labels": []},
-            {"number": 1, "mergedAt": "2026-12-01T00:00:00Z", "labels": []},
-        ]
-        self.assertEqual(
-            [candidate["number"] for candidate in order_backlog(candidates)],
-            [1, 2, 3],
-        )
-
     def test_open_pr_is_refused(self) -> None:
         with self.assertRaises(NotMerged) as caught:
             build_row(self.open_pr, [])
@@ -146,48 +173,113 @@ class SelectTests(unittest.TestCase):
         self.assertTrue(is_final_labelled(["q2-impact:gap"]))
         self.assertFalse(is_final_labelled(["q2"]))
 
-    def test_blocked_prs_finds_marker_anywhere_in_body(self) -> None:
-        issues = [
-            {
-                "number": 101,
-                "title": "Prerequisite for Quarto 1 port: citation elements",
-                "state": "OPEN",
-                "body": (
-                    "Blocks quarto-dev/quarto-cli#15470.\n\n"
-                    "<!-- quarto-cli-pr: 15470 -->\n\n"
-                    "Resume selection when this issue closes."
-                ),
-            }
-        ]
-        self.assertEqual(blocked_prs(issues), {15470})
+    def test_backlog_orders_fixed_in_q2_then_unchecked_then_unclear(self) -> None:
+        numbers, messages, _ = plan(
+            [
+                candidate(3, "11-01", "q2-impact:unclear"),
+                candidate(2, "12-05"),
+                candidate(1, "12-01"),
+                candidate(4, "10-01", "q2-impact:gap"),
+            ],
+            [issue(1600, 4)],
+            fixed={1600},
+        )
+        self.assertEqual(numbers, [4, 1, 2, 3])
+        self.assertIn(
+            "rechecking PR 4: quarto-dev/q2#1600 closed as completed", messages
+        )
 
-    def test_blocked_prs_ignores_closed_issues(self) -> None:
-        issues = [
-            {
-                "number": 102,
-                "title": "Prerequisite for Quarto 1 port: citation elements",
-                "state": "CLOSED",
-                "body": "<!-- quarto-cli-pr: 15470 -->",
-            }
-        ]
-        self.assertEqual(blocked_prs(issues), set())
+    def test_final_labels_are_skipped_without_a_closed_issue(self) -> None:
+        numbers, messages, checked = plan(
+            [
+                candidate(1, "12-01", "q2-impact:gap"),
+                candidate(2, "12-01", "q2-impact:handled"),
+                candidate(3, "12-01", "q2-impact:gap"),
+            ],
+            [issue(1601, 1, state="OPEN")],
+        )
+        self.assertEqual(numbers, [])
+        self.assertEqual(messages, [])
+        self.assertEqual(checked, [])
 
-    def test_blocked_prs_ignores_other_issue_titles(self) -> None:
-        issues = [
-            {
-                "number": 103,
-                "title": "Port from Quarto 1: citation elements",
-                "state": "OPEN",
-                "body": "<!-- quarto-cli-pr: 15470 -->",
-            },
-            {
-                "number": 104,
-                "title": "Prerequisite for Quarto 1 port: citation elements",
-                "state": "OPEN",
-                "body": "No blocked PR marker is present.",
-            },
-        ]
-        self.assertEqual(blocked_prs(issues), set())
+    def test_gap_whose_fix_is_not_in_nightly_is_skipped(self) -> None:
+        numbers, messages, checked = plan(
+            [candidate(15051, "12-04", "q2-impact:gap")], [issue(1600, 15051)]
+        )
+        self.assertEqual(numbers, [])
+        self.assertEqual(checked, [1600])
+        self.assertEqual(
+            messages,
+            [
+                "skipped PR 15051: quarto-dev/q2#1600 is closed but its fix is "
+                "not in nightly 59d5235cd"
+            ],
+        )
+
+    def test_recheck_selects_a_gap_even_before_the_fix_reaches_nightly(self) -> None:
+        numbers, messages, _ = plan(
+            [candidate(15051, "12-04", "q2-impact:gap")],
+            [issue(1600, 15051)],
+            recheck=True,
+        )
+        self.assertEqual(numbers, [15051])
+        self.assertEqual(messages, [])
+
+    def test_not_planned_closure_is_not_reselected(self) -> None:
+        numbers, messages, checked = plan(
+            [candidate(1, "12-01", "q2-impact:gap")],
+            [issue(1600, 1, reason="NOT_PLANNED")],
+            fixed={1600},
+        )
+        self.assertEqual((numbers, messages, checked), ([], [], []))
+
+    def test_closed_prerequisite_does_not_reselect_a_gap(self) -> None:
+        numbers, _, _ = plan(
+            [candidate(1, "12-01", "q2-impact:gap")],
+            [issue(1613, 1, kind="prerequisite")],
+            fixed={1613},
+        )
+        self.assertEqual(numbers, [])
+
+    def test_open_prerequisite_blocks(self) -> None:
+        numbers, messages, _ = plan(
+            [candidate(15470, "12-01", "q2-impact:unclear")],
+            [issue(1616, 15470, kind="prerequisite", state="OPEN")],
+        )
+        self.assertEqual(numbers, [])
+        self.assertEqual(
+            messages, ["skipped PR 15470: open prerequisite quarto-dev/q2#1616"]
+        )
+
+    def test_closed_prerequisite_blocks_until_its_fix_is_in_nightly(self) -> None:
+        candidates = [candidate(15470, "12-01", "q2-impact:unclear")]
+        issues = [issue(1616, 15470, kind="prerequisite")]
+        numbers, messages, _ = plan(candidates, issues)
+        self.assertEqual(numbers, [])
+        self.assertEqual(
+            messages,
+            [
+                "skipped PR 15470: prerequisite quarto-dev/q2#1616 is closed but "
+                "its fix is not in nightly 59d5235cd"
+            ],
+        )
+        numbers, messages, _ = plan(candidates, issues, fixed={1616})
+        self.assertEqual((numbers, messages), ([15470], []))
+
+    def test_not_planned_prerequisite_no_longer_blocks(self) -> None:
+        numbers, _, checked = plan(
+            [candidate(15470, "12-01", "q2-impact:unclear")],
+            [issue(1616, 15470, kind="prerequisite", reason="NOT_PLANNED")],
+        )
+        self.assertEqual((numbers, checked), ([15470], []))
+
+    def test_blocking_issue_for_a_named_pr(self) -> None:
+        open_prerequisite = issue(1616, 15470, kind="prerequisite", state="OPEN")
+        self.assertEqual(
+            blocking_issue([issue(1600, 15470), open_prerequisite]),
+            open_prerequisite,
+        )
+        self.assertIsNone(blocking_issue([issue(1616, 15470, kind="prerequisite")]))
 
     def test_paginated_file_output_is_concatenated(self) -> None:
         output = json.dumps(self.files[:7]) + "\n" + json.dumps(self.files[7:])

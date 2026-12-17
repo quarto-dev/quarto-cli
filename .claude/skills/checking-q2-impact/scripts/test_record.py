@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from record import (
+    closed_issue_warning,
     consume_approval,
     hide_local_paths,
     is_own_issue,
@@ -404,6 +405,38 @@ class ApprovedPlanTests(unittest.TestCase):
         same.plan_digest, changed.plan_digest = "aaa", "bbb"
         digests = {1: "aaa", 2: "ccc", 3: "ddd"}
         self.assertEqual(unapproved_rows([same, changed, missing], digests), [2, 3])
+
+    def test_closed_own_issue_warns_when_verdict_still_needs_it(self) -> None:
+        row = make_row("gap", q2_issue="quarto-dev/q2#1600", q2_issue_kind="port")
+        plan_writes(row, q2_gap_label="from-quarto-1", q2_label_exists=True,
+                    missing_labels=[])
+        self.assertEqual(row.action, "link-existing")
+        self.assertEqual(
+            closed_issue_warning(row, "CLOSED", "COMPLETED"),
+            "warning: quarto-dev/q2#1600 is closed (completed) but the verdict is "
+            "still gap; ask the user whether to reopen it",
+        )
+        self.assertIsNone(closed_issue_warning(row, "OPEN", None))
+
+        prerequisite = make_row(
+            "unclear",
+            prerequisite="citation elements",
+            q2_issue="quarto-dev/q2#1616",
+            q2_issue_kind="prerequisite",
+        )
+        plan_writes(prerequisite, q2_gap_label="from-quarto-1",
+                    q2_label_exists=True, missing_labels=[])
+        self.assertEqual(
+            closed_issue_warning(prerequisite, "CLOSED", "NOT_PLANNED"),
+            "warning: quarto-dev/q2#1616 is closed (not planned) but the verdict is "
+            "still unclear; ask the user whether to reopen it",
+        )
+
+    def test_closed_issue_of_another_kind_does_not_warn(self) -> None:
+        row = make_row("handled", q2_issue="quarto-dev/q2#1600", q2_issue_kind="port")
+        plan_writes(row, q2_gap_label="from-quarto-1", q2_label_exists=True,
+                    missing_labels=[])
+        self.assertIsNone(closed_issue_warning(row, "CLOSED", "COMPLETED"))
 
 
 if __name__ == "__main__":

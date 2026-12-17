@@ -236,6 +236,30 @@ def plan_writes(
     return writes
 
 
+def closed_issue_warning(
+    row: Row, state: str, state_reason: str | None
+) -> str | None:
+    """Warn when the row links its own q2 issue but q2 has closed it: the
+    verdict still needs it, and --file-anyway never refiles over it."""
+    own = saved_issue(row)
+    if row.action != "link-existing" or own is None or state != "CLOSED":
+        return None
+    reason = (state_reason or "").replace("_", " ").lower()
+    closed = f"closed ({reason})" if reason else "closed"
+    return (
+        f"warning: {own} is {closed} but the verdict is still {row.verdict}; "
+        "ask the user whether to reopen it"
+    )
+
+
+def _issue_state(ref: str) -> tuple[str, str | None]:
+    number = ref.rsplit("#", 1)[1]
+    detail = gh_json(
+        ["issue", "view", number, "--repo", Q2_REPO, "--json", "state,stateReason"]
+    )
+    return detail["state"], detail.get("stateReason")
+
+
 class Deduper:
     def __init__(self, report: Report, q2_checkout: str | None) -> None:
         self.q2_ref = report.q2_ref
@@ -489,6 +513,7 @@ def _record(args: Any) -> int:
         q2_label_exists = q2_gap_label in q2_labels
         file_anyway = set(args.file_anyway)
         planned: list[tuple[Row, list[Write], list[Candidate]]] = []
+        warnings: dict[int, str] = {}
 
         for row in report.rows.values():
             own_issue: str | None = None
@@ -512,6 +537,11 @@ def _record(args: Any) -> int:
                 issue_body=issue_body,
                 q2_ref=report.q2_ref,
             )
+            own_ref = saved_issue(row)
+            if own_ref and row.action == "link-existing":
+                warning = closed_issue_warning(row, *_issue_state(own_ref))
+                if warning:
+                    warnings[row.number] = warning
             planned.append((row, writes, candidates))
     except (GhError, RuntimeError, ValueError) as error:
         print(str(error), file=sys.stderr)
@@ -541,6 +571,8 @@ def _record(args: Any) -> int:
     for row, writes, candidates in planned:
         draft = drafts[row.number]
         print(f"PR #{row.number}: {row.verdict} ({row.action})")
+        if row.number in warnings:
+            print(f"  {warnings[row.number]}")
         for candidate in candidates:
             print(f"  candidate: {candidate.ref} [{candidate.state}] {candidate.title}")
         for candidate_ref in row.existing:

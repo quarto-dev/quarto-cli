@@ -54,7 +54,7 @@ If the evidence does not resolve an area, it remains `needs-check` for the agent
 
 ### Record a missing prerequisite
 
-When q2 lacks behavior on which the PR's change builds, the missing prerequisite can prevent the PR's own change from being tested. Resolve the affected area as `unclear` with `--prerequisite "<missing behavior>"` and evidence explaining the blockage. `record` plans an issue titled `Prerequisite for Quarto 1 port: <missing behavior>`, with the body the agent writes (see "Write the q2 issue body" in [agent-step.md](agent-step.md)) and the `<!-- quarto-cli-pr: N -->` marker. It applies the same dry-run, dedupe, approval, and q2-label rules as a gap issue. The prerequisite issue is planned only while the row's verdict stays `unclear`: if another area of the same PR is a confirmed `gap`, `record` plans the gap issue instead, and its opening paragraph names the blocked area. Backlog selection skips the blocked PR while that prerequisite issue is open and prints each PR it skips; selecting the PR by number still proceeds, with a warning naming the issue.
+When q2 lacks behavior on which the PR's change builds, the missing prerequisite can prevent the PR's own change from being tested. Resolve the affected area as `unclear` with `--prerequisite "<missing behavior>"` and evidence explaining the blockage. `record` plans an issue titled `Prerequisite for Quarto 1 port: <missing behavior>`, with the body the agent writes (see "Write the q2 issue body" in [agent-step.md](agent-step.md)) and the `<!-- quarto-cli-pr: N -->` marker. It applies the same dry-run, dedupe, approval, and q2-label rules as a gap issue. The prerequisite issue is planned only while the row's verdict stays `unclear`: if another area of the same PR is a confirmed `gap`, `record` plans the gap issue instead, and its opening paragraph names the blocked area. Backlog selection skips the blocked PR while that prerequisite issue is open, and while it is closed as completed with the fix not yet in the pinned q2 build. It prints each PR it skips. Selecting the PR by number still proceeds, with a warning naming an open prerequisite.
 
 ### Resolve a contained vendored pin
 
@@ -71,9 +71,18 @@ Notes apply per asset. A note that mixes copied and patched files does not quali
 - Check only PRs closed by merging. Open and closed-unmerged PRs are refused. Backlog selection targets merged PRs on `main`.
 - The only quarto-cli write is one `q2-impact:<verdict>` label per PR. Never add a PR comment in any mode. The existing `q2` label has a different meaning and is not reused.
 - Evidence lives in the local JSON report. Later CI may also expose it through its summary and artifact. A q2 issue for a gap or prerequisite carries the agent-written body instead: repro, results and q2 pointers.
-- `q2-impact:unclear` is eligible for later selection; other verdict labels count as done unless `--recheck` is requested.
+- `q2-impact:unclear` is eligible for later selection. Other verdict labels count as done unless `--recheck` is requested, or the PR is a `gap` whose own q2 issue was closed (see below).
 - A gap issue is titled `Port from Quarto 1: <PR title>`, carries the agent-written body from `issue-body/<pr>.md`, and ends with `<!-- quarto-cli-pr: N -->`. Routing stays in the local report.
 - Write order: any missing `q2-impact:*` label is created in quarto-cli first, then the q2 issue, then the new `q2-impact:<verdict>` label is added, then removal of old `q2-impact:*` labels. If issue creation succeeds and a later write fails, the report retains the issue identity for an idempotent rerun.
+
+## Recheck after q2 closes an issue
+
+A label is set at check time. When q2 closes the skill's issue, the quarto-cli label changes only after a recheck:
+
+- `select --backlog` finds each PR's own q2 issues by title prefix and the `<!-- quarto-cli-pr: N -->` marker. A `gap` PR whose port issue is closed as completed is selected again, before unchecked PRs, once the pinned q2 build contains the fix. The fix is the commit or merged PR that closed the issue, and containment is checked with GitHub's compare API. An issue closed without a linked fix counts as contained once the nightly was published after the close. If the build does not contain the fix yet, selection prints `skipped PR N: ... fix is not in nightly <ref>`. `--recheck` selects the PR anyway.
+- An issue closed as not planned is not reselected. `summary` shows it as `closed (not planned)` so the user can decide.
+- The recheck runs the normal pipeline. The new verdict replaces the old label: `handled` when the agent confirms parity, or the next most severe verdict of the remaining areas, such as `pending-revendor`.
+- If the verdict is still `gap`, or still `unclear` with the same prerequisite, `record` links the closed own issue and the dry run prints `warning: quarto-dev/q2#M is closed ... ask the user whether to reopen it`. Show the warning to the user. `--file-anyway` does not file a new issue in its place, because the skill always reuses its own issue.
 
 ## Dedupe and snapshot limits
 

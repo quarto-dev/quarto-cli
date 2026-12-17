@@ -6,15 +6,15 @@ import calendar
 import json
 import re
 import sys
+from collections.abc import Callable
 from datetime import date, datetime, timezone
 from typing import Any
 
 from gh import gh_json, gh_text
+from q2_issues import OwnIssue, fetch_own_issues, fix_in_nightly
 from report import Report, Row, write_report
 
 REPO = "quarto-dev/quarto-cli"
-PREREQUISITE_TITLE = "Prerequisite for Quarto 1 port:"
-PREREQUISITE_MARKER = re.compile(r"<!-- quarto-cli-pr: (\d+) -->")
 SMOKE_ALL_WORKFLOW = "Parallel Smokes Tests"
 PR_FIELDS = (
     "number,title,state,mergedAt,mergedBy,mergeCommit,headRefOid,labels,"
@@ -104,21 +104,6 @@ def is_final_labelled(labels: list[str]) -> bool:
     )
 
 
-def _marked_prs(issue: dict) -> set[int]:
-    if issue.get("state") != "OPEN":
-        return set()
-    if not issue.get("title", "").startswith(PREREQUISITE_TITLE):
-        return set()
-    return {
-        int(match.group(1))
-        for match in PREREQUISITE_MARKER.finditer(issue.get("body") or "")
-    }
-
-
-def blocked_prs(issues: list[dict]) -> set[int]:
-    return {number for issue in issues for number in _marked_prs(issue)}
-
-
 def _candidate_labels(candidate: dict) -> list[str]:
     return [
         label if isinstance(label, str) else label["name"]
@@ -126,14 +111,71 @@ def _candidate_labels(candidate: dict) -> list[str]:
     ]
 
 
-def order_backlog(candidates: list[dict]) -> list[dict]:
-    return sorted(
-        candidates,
-        key=lambda candidate: (
-            "q2-impact:unclear" in _candidate_labels(candidate),
-            candidate["mergedAt"],
-        ),
+def blocking_issue(issues: list[OwnIssue]) -> OwnIssue | None:
+    """An open prerequisite issue among a PR's own q2 issues."""
+    return next(
+        (i for i in issues if i.kind == "prerequisite" and i.state == "OPEN"), None
     )
+
+
+def plan_backlog(
+    candidates: list[dict],
+    own: dict[int, list[OwnIssue]],
+    *,
+    recheck: bool,
+    nightly_ref: str,
+    contains: Callable[[OwnIssue], bool],
+) -> tuple[list[dict], list[str], dict[int, str]]:
+    """Eligible candidates in selection order, a message per skipped PR, and a
+    message per reselected gap PR.
+
+    Order: gap PRs whose own port issue q2 closed as completed with the fix in
+    the pinned nightly, then unchecked PRs, then recurring unclear rows.
+    A prerequisite blocks while open, and while closed as completed with the
+    fix not yet in the nightly."""
+    tiers: list[tuple[int, str, dict]] = []
+    messages: list[str] = []
+    rechecks: dict[int, str] = {}
+    for candidate in sorted(candidates, key=lambda c: (c["mergedAt"], c["number"])):
+        number = candidate["number"]
+        labels = _candidate_labels(candidate)
+        issues = own.get(number, [])
+        tier = 2 if "q2-impact:unclear" in labels else 1
+        if not recheck and is_final_labelled(labels):
+            port = next(
+                (i for i in issues if i.kind == "port" and i.completed), None
+            )
+            if "q2-impact:gap" not in labels or port is None:
+                continue
+            if not contains(port):
+                messages.append(
+                    f"skipped PR {number}: {port.ref} is closed but its fix is "
+                    f"not in nightly {nightly_ref}"
+                )
+                continue
+            rechecks[number] = f"rechecking PR {number}: {port.ref} closed as completed"
+            tier = 0
+        blocker = blocking_issue(issues)
+        if blocker is not None:
+            messages.append(f"skipped PR {number}: open prerequisite {blocker.ref}")
+            continue
+        pending = next(
+            (
+                i
+                for i in issues
+                if i.kind == "prerequisite" and i.completed and not contains(i)
+            ),
+            None,
+        )
+        if pending is not None:
+            messages.append(
+                f"skipped PR {number}: prerequisite {pending.ref} is closed but "
+                f"its fix is not in nightly {nightly_ref}"
+            )
+            continue
+        tiers.append((tier, candidate["mergedAt"], candidate))
+    tiers.sort(key=lambda item: (item[0], item[1]))
+    return [candidate for _, _, candidate in tiers], messages, rechecks
 
 
 def parse_file_pages(output: str) -> list[dict]:
@@ -164,25 +206,6 @@ def fetch_files(number: int) -> list[dict]:
         ["api", f"repos/{REPO}/pulls/{number}/files", "--paginate"]
     )
     return parse_file_pages(output)
-
-
-def fetch_prerequisites() -> list[dict]:
-    return gh_json(
-        [
-            "issue",
-            "list",
-            "--repo",
-            "quarto-dev/q2",
-            "--state",
-            "open",
-            "--search",
-            f'in:title "{PREREQUISITE_TITLE}"',
-            "--limit",
-            "1000",
-            "--json",
-            "number,title,state,body",
-        ]
-    )
 
 
 def resolve_since(value: str) -> str:
@@ -242,18 +265,29 @@ def backlog_candidates(since: str) -> list[dict]:
     return list(by_number.values())
 
 
-def _new_report(args: Any) -> Report:
+def _new_report(args: Any) -> tuple[Report, str | None]:
+    """The new report, and the nightly's publish time (None for a local build)."""
     if bool(args.q2) != bool(args.q2_ref):
         raise ValueError("--q2 and --q2-ref must be given together")
+    published_at = None
     if args.q2:
         q2_version = ""
         q2_ref = args.q2_ref
     else:
         release = gh_json(
-            ["release", "view", "nightly", "--repo", "quarto-dev/q2", "--json", "name"]
+            [
+                "release",
+                "view",
+                "nightly",
+                "--repo",
+                "quarto-dev/q2",
+                "--json",
+                "name,publishedAt",
+            ]
         )
         q2_version, q2_ref = parse_nightly(release)
-    return Report(
+        published_at = release.get("publishedAt")
+    report = Report(
         version=1,
         created=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         q2_version=q2_version,
@@ -262,49 +296,37 @@ def _new_report(args: Any) -> Report:
         strand_source=None,
         rows={},
     )
+    return report, published_at
 
 
 def cli(args: Any) -> int:
     try:
-        report = _new_report(args)
-        prerequisites = fetch_prerequisites()
-        blocked = blocked_prs(prerequisites)
+        report, published_at = _new_report(args)
+        own = fetch_own_issues()
         if args.backlog:
             since = resolve_since(args.since or "v1.11.6")
-            candidates = backlog_candidates(since)
-            unlabelled = [
-                candidate
-                for candidate in candidates
-                if args.recheck
-                or not is_final_labelled(_candidate_labels(candidate))
-            ]
-            eligible = [c for c in unlabelled if c["number"] not in blocked]
-            for issue in prerequisites:
-                for number in sorted(_marked_prs(issue)):
-                    if any(c["number"] == number for c in unlabelled):
-                        print(
-                            f"skipped PR {number}: open prerequisite "
-                            f"quarto-dev/q2#{issue['number']}"
-                        )
-            selected = order_backlog(eligible)[: args.limit]
-            numbers = [candidate["number"] for candidate in selected]
+            selected, messages, rechecks = plan_backlog(
+                backlog_candidates(since),
+                own,
+                recheck=args.recheck,
+                nightly_ref=report.q2_ref,
+                contains=lambda issue: fix_in_nightly(
+                    issue, report.q2_ref, published_at
+                ),
+            )
+            for message in messages:
+                print(message)
+            numbers = [candidate["number"] for candidate in selected[: args.limit]]
+            for number in numbers:
+                if number in rechecks:
+                    print(rechecks[number])
         else:
             if args.pr is None:
                 raise ValueError("select requires a PR number or --backlog")
             numbers = [args.pr]
-            blocking_issue = next(
-                (
-                    issue
-                    for issue in prerequisites
-                    if args.pr in _marked_prs(issue)
-                ),
-                None,
-            )
-            if blocking_issue is not None:
-                print(
-                    f"PR {args.pr} is blocked by open prerequisite "
-                    f"quarto-dev/q2#{blocking_issue['number']}"
-                )
+            blocker = blocking_issue(own.get(args.pr, []))
+            if blocker is not None:
+                print(f"PR {args.pr} is blocked by open prerequisite {blocker.ref}")
 
         for number in numbers:
             row = build_row(fetch_pr(number), fetch_files(number))
