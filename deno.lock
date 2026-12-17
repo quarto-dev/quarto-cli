@@ -72,7 +72,10 @@
     "jsr:@std/uuid@0.224.3": "0.224.3",
     "jsr:@std/yaml@0.224.3": "0.224.3",
     "jsr:@std/yaml@^1.0.0-rc.1": "1.3.0",
-    "npm:acorn-class-fields@1.0.0": "1.0.0_acorn@8.19.0",
+    "npm:@observablehq/parser@4.5.0": "4.5.0",
+    "npm:acorn-class-fields@1.0.0": "1.0.0_acorn@8.4.0",
+    "npm:acorn-walk@8.2.0": "8.2.0",
+    "npm:acorn@8.4.0": "8.4.0",
     "npm:ansi_up@6.0.2": "6.0.2",
     "npm:blueimp-md5@2.19.0": "2.19.0",
     "npm:dayjs@1.8.21": "1.8.21",
@@ -530,21 +533,38 @@
         "@napi-rs/canvas-win32-x64-msvc"
       ]
     },
-    "acorn-class-fields@1.0.0_acorn@8.19.0": {
+    "@observablehq/parser@4.5.0": {
+      "integrity": "sha512-mlmfCogelLRsqWih4XqndLVFiNfJjyhXNnDweQ6Xe9BQxkMfyAUWkDZzELu8JJ9rbQggFeGdVlt4OvKtNk0O7g==",
+      "dependencies": [
+        "acorn@7.4.1",
+        "acorn-walk@7.2.0"
+      ]
+    },
+    "acorn-class-fields@1.0.0_acorn@8.4.0": {
       "integrity": "sha512-l+1FokF34AeCXGBHkrXFmml9nOIRI+2yBnBpO5MaVAaTIJ96irWLtcCxX+7hAp6USHFCe+iyyBB4ZhxV807wmA==",
       "dependencies": [
-        "acorn",
+        "acorn@8.4.0",
         "acorn-private-class-elements"
       ]
     },
-    "acorn-private-class-elements@1.0.0_acorn@8.19.0": {
+    "acorn-private-class-elements@1.0.0_acorn@8.4.0": {
       "integrity": "sha512-zYNcZtxKgVCg1brS39BEou86mIao1EV7eeREG+6WMwKbuYTeivRRs6S2XdWnboRde6G9wKh2w+WBydEyJsJ6mg==",
       "dependencies": [
-        "acorn"
+        "acorn@8.4.0"
       ]
     },
-    "acorn@8.19.0": {
-      "integrity": "sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==",
+    "acorn-walk@7.2.0": {
+      "integrity": "sha512-OPdCF6GsMIP+Az+aWfAAOEt2/+iVDKE7oy6lJ098aoe59oAmK76qV6Gw60SbZ8jHuG2wH058GF4pLFbYamYrVA=="
+    },
+    "acorn-walk@8.2.0": {
+      "integrity": "sha512-k+iyHEuPgSw6SbuDpGQM+06HQUa04DZ3o+F6CSzXMvvI5KMvnaEqXe+YVe555R9nn6GPt404fos4wcgpw12SDA=="
+    },
+    "acorn@7.4.1": {
+      "integrity": "sha512-nQyp0o1/mNdbTO1PO6kHkwSrmgZ0MT/jCCpNiwbUjGoRN4dlBhqJtoQuCnEOKzgTVwg0ZWiCoQy6SxMebQVh8A==",
+      "bin": true
+    },
+    "acorn@8.4.0": {
+      "integrity": "sha512-ULr0LDaEqQrMFGyQ3bhJkLsbtrQ8QibAseGZeaSUiT/6zb9IvIkomWHJIvgvwad+hinRAgsI51JcWk2yvwyL+w==",
       "bin": true
     },
     "ansi-styles@4.3.0": {

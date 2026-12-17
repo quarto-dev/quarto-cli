@@ -382,7 +382,7 @@ git commit -m "Resolve js-yaml, dayjs, moment-guess, ansi_up and blueimp-md5 fro
 - Modify: `src/import_map.json:48-49,53`
 - Modify: `deno.lock`
 
-- [ ] **Step 1: Edit the three entries**
+- [x] **Step 1: Edit the three entries**
 
 Replace
 ```json
@@ -408,21 +408,21 @@ In `deno.lock` the package brings its own `acorn@7.4.1` and `acorn-walk@7.2.0`, 
 
 Re-vendor: `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` (as in Task 2 Step 1).
 
-- [ ] **Step 2: Type-check and run the contract test**
+- [x] **Step 2: Type-check and run the contract test**
 
 Run: `package/dist/bin/tools/x86_64/deno check --allow-import --import-map src/import_map.json src/execute/ojs/extract-resources.ts src/execute/ojs/compile.ts src/execute/ojs/ojs-tools.ts src/command/dev-call/build-artifacts/cmd.ts` Expected: exit 0.
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts` Expected: `12 passed`.
 
-- [ ] **Step 3: Run the OJS smoke tests**
+- [x] **Step 3: Run the OJS smoke tests**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/render/render-ojs.test.ts smoke/ojs/complex-layout.test.ts smoke/ojs/dependency-traversal.test.ts smoke/ojs/ojs-define-precision.test.ts` Expected: all passed (`dependency-traversal` drives `extract-resources.ts`, which uses `parseModule` and `parseES6`; the others compile OJS cells through `compile.ts`).
 
-- [ ] **Step 4: Rebuild the IDE artifacts (uses acorn to lint the bundles)**
+- [x] **Step 4: Rebuild the IDE artifacts (uses acorn to lint the bundles)**
 
 Run: `package/dist/bin/quarto dev-call build-artifacts && git status --short src/resources` Expected: no `Failure:` lines, no modified files.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/import_map.json deno.lock
@@ -625,7 +625,7 @@ On the PR (Task 7 Step 2): `Bundle Test` (three OSes, including the date render)
 - [ ] Versions are identical to the skypack entries (`js-yaml@4.1.1`, `dayjs@1.8.21`, `moment-guess@1.2.4`, `ansi_up@6.0.2`, `acorn@8.4.0`, `acorn-walk@8.2.0`, `binary-search-bounds@2.0.5`, `blueimp-md5@2.19.0`, `@observablehq/parser@4.5.0`, `slimdom@4.2.0`, `fontoxpath@3.29.1`, `scss-parser@1.0.6`).
 - [ ] `observablehq/parser` points at `/src/index.js` and the commit message says why.
 - [ ] `dayjs/` keeps the trailing-slash prefix form so `dayjs/dayjs.min.js` still resolves.
-- [ ] No consumer file changed (`git diff --stat` touches `src/import_map.json`, `deno.lock`, the new test, `.github/workflows/test-bundle.yml` and this plan's execution log only).
+- [ ] No consumer file changed (`git diff --stat` touches `src/import_map.json`, `deno.lock`, the new test, `.github/workflows/test-bundle.yml` and this plan's execution log only). Task 3 has the maintainer-approved exception described in its execution-log Deviations line.
 - [ ] Every commit that changes `src/import_map.json` also changes `deno.lock`.
 - [ ] Task 6 ran the bundle on an empty `DENO_DIR` and Sass cache; the PR description pastes its output.
 - [ ] `diff` and `js-yaml` removals are backed by the empty grep in Task 5 step 1.
@@ -722,3 +722,62 @@ One entry per task: the commands run and their quoted output.
   ```
 - Outstanding: Tasks 3 to 7, including the maintainer-only push and PR creation in Task 7 Step 1.
 - Deviations: none.
+
+### Task 3: OJS and build tooling: `acorn/acorn`, `acorn/walk`, `observablehq/parser`
+
+- Step 1 edited the three import-map entries and re-vendored. The resulting `git diff --numstat deno.lock` was:
+  ```text
+  27	7	deno.lock
+  ```
+  The removals are the `acorn-class-fields` / `acorn-private-class-elements` peer relocation from `acorn@8.19.0` to `acorn@8.4.0`; the npm packages and parser dependencies are additions.
+- Step 2 initially ran `package/dist/bin/tools/x86_64/deno check --allow-import --import-map src/import_map.json src/execute/ojs/extract-resources.ts src/execute/ojs/compile.ts src/execute/ojs/ojs-tools.ts src/command/dev-call/build-artifacts/cmd.ts` and reported:
+  ```text
+  TS2322 [ERROR]: Type '"2020"' is not assignable to type '3 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | "latest"'.
+      at file:///.../src/command/dev-call/build-artifacts/cmd.ts:32:5
+  TS2322 [ERROR]: Type '"2020"' is not assignable to type '3 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | "latest"'.
+      at file:///.../src/execute/ojs/extract-resources.ts:172:9
+  Found 2 errors.
+  ```
+  After the maintainer-approved numeric `ecmaVersion` changes, rerunning the same command printed no errors and returned:
+  ```text
+  exit=0
+  ```
+- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
+  ```text
+  ............
+  ok | 12 passed | 0 failed (409ms)
+  ```
+- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent smoke/render/render-ojs.test.ts smoke/ojs/complex-layout.test.ts smoke/ojs/dependency-traversal.test.ts smoke/ojs/ojs-define-precision.test.ts` (same Windows test setup) returned exit 1 with the approved environmental failure:
+  ```text
+  FAILED | 5 passed | 1 failed (2m11s)
+  error: Test failed
+  ```
+  The failing case was `docs/ojs/ojs-define-numeric-precision/with-julia.qmd`; its output included:
+  ```text
+  Starting julia control server process. This might take a while...
+  Ensuring an updated julia server environment failed
+  empty intersection between QuartoNotebookRunner@0.18.6 and project compatibility 0.18.5
+  ```
+  The knitr and jupyter cases passed; the shared Julia environment was not modified.
+- `package/dist/bin/quarto dev-call build-artifacts`, followed by `git status --short src/resources` and the cache diff:
+  ```text
+  exit=0
+  Failure: search: No matches found
+   M src/resources/formats/html/esbuild-analysis-cache.json
+  -        "bytes": 27594,
+  +        "bytes": 33774,
+  ```
+  `git restore -- src/resources/formats/html/esbuild-analysis-cache.json` restored the pre-existing drift; a subsequent `git status --short src/resources` printed nothing.
+- `package/dist/bin/tools/x86_64/deno fmt src/command/dev-call/build-artifacts/cmd.ts src/execute/ojs/extract-resources.ts src/import_map.json`:
+  ```text
+  Checked 3 files
+  ```
+- `git diff --shortstat` before and after formatting:
+  ```text
+  4 files changed, 32 insertions(+), 12 deletions(-)
+  ```
+  ```text
+  4 files changed, 32 insertions(+), 12 deletions(-)
+  ```
+- Outstanding: Tasks 4 to 7, including the maintainer-only push and PR creation in Task 7 Step 1.
+- Deviations: two consumer lines changed from string to numeric ecmaVersion (npm acorn types reject the string); decided by the maintainer; commit message extended accordingly; with-julia.qmd case of ojs-define-precision fails locally on a shared Julia runtime pinned to a QuartoNotebookRunner fork (unrelated to this task); knitr and jupyter cases pass; rerun once the environment is restored, or rely on the CI Smoke Tests job; Step 4: build-artifacts rewrites esbuild-analysis-cache.json (quarto.js bytes 27594 -> 33774) from drift already on main; restored, not committed; no IDE artifact changed; maintainer decision: keep the pre-existing esbuild-analysis-cache.json drift restored and uncommitted, record the successful build and cache diff, then complete Step 5 under the prior decisions.
