@@ -55,7 +55,7 @@
 
     "slimdom": "https://cdn.skypack.dev/slimdom@4.2.0",
     "fontoxpath": "https://cdn.skypack.dev/fontoxpath@3.29.1",
-    "scss-parser": "https://cdn.skypack.dev/scss-parser@1.0.6",
+    "scss-parser": "npm:scss-parser@1.0.6",
 
     "puppeteer": "https://deno.land/x/puppeteer@9.0.2/mod.ts",
 

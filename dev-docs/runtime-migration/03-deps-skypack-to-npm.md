@@ -438,7 +438,7 @@ the CJS main does not expose parseModule as a named export under Deno."
 - Modify: `src/import_map.json:58`
 - Modify: `deno.lock`
 
-- [ ] **Step 1: Edit the entry**
+- [x] **Step 1: Edit the entry**
 
 Replace
 ```json
@@ -451,11 +451,11 @@ with
 
 Re-vendor: `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` (as in Task 2 Step 1).
 
-- [ ] **Step 2: Run the Sass analyzer tests and a themed render**
+- [x] **Step 2: Run the Sass analyzer tests and a themed render**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/npm-deps-interop.test.ts unit/scss-analyzer-parse.test.ts smoke/site/render-site-themes.test.ts` Expected: all passed.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add src/import_map.json deno.lock
@@ -762,11 +762,11 @@ One entry per task: the commands run and their quoted output.
 - `package/dist/bin/quarto dev-call build-artifacts`, followed by `git status --short src/resources` and the cache diff:
   ```text
   exit=0
-  Failure: search: No matches found
    M src/resources/formats/html/esbuild-analysis-cache.json
   -        "bytes": 27594,
   +        "bytes": 33774,
   ```
+  A search of the output for `Failure:` found no matches.
   `git restore -- src/resources/formats/html/esbuild-analysis-cache.json` restored the pre-existing drift; a subsequent `git status --short src/resources` printed nothing.
 - `package/dist/bin/tools/x86_64/deno fmt src/command/dev-call/build-artifacts/cmd.ts src/execute/ojs/extract-resources.ts src/import_map.json`:
   ```text
@@ -780,4 +780,34 @@ One entry per task: the commands run and their quoted output.
   4 files changed, 32 insertions(+), 12 deletions(-)
   ```
 - Outstanding: Tasks 4 to 7, including the maintainer-only push and PR creation in Task 7 Step 1.
-- Deviations: two consumer lines changed from string to numeric ecmaVersion (npm acorn types reject the string); decided by the maintainer; commit message extended accordingly; with-julia.qmd case of ojs-define-precision fails locally on a shared Julia runtime pinned to a QuartoNotebookRunner fork (unrelated to this task); knitr and jupyter cases pass; rerun once the environment is restored, or rely on the CI Smoke Tests job; Step 4: build-artifacts rewrites esbuild-analysis-cache.json (quarto.js bytes 27594 -> 33774) from drift already on main; restored, not committed; no IDE artifact changed; maintainer decision: keep the pre-existing esbuild-analysis-cache.json drift restored and uncommitted, record the successful build and cache diff, then complete Step 5 under the prior decisions.
+- Deviations: two consumer lines changed from string to numeric ecmaVersion (npm acorn types reject the string); decided by the maintainer; commit message extended accordingly; with-julia.qmd case of ojs-define-precision fails locally on a shared Julia runtime pinned to a QuartoNotebookRunner fork (unrelated to this task); knitr and jupyter cases pass; rerun once the environment is restored, or rely on the CI Smoke Tests job; Step 4: build-artifacts rewrites esbuild-analysis-cache.json (quarto.js bytes 27594 -> 33774) from drift already on main; restored, not committed; no IDE artifact changed.
+
+### Task 4: Sass: `scss-parser`
+
+- `set "QUARTO_UPDATE_DENO_LOCK=1" && configure.cmd` (Windows equivalent of the plan command), then `git diff --stat deno.lock`:
+  ```text
+  99.9.9
+   deno.lock | 24 ++++++++++++++++++++++++
+   1 file changed, 24 insertions(+)
+  ```
+- `git diff --numstat deno.lock`:
+  ```text
+  24	0	deno.lock
+  ```
+- `QUARTO_TESTS_NO_CONFIG=true ./run-tests.ps1 --agent unit/npm-deps-interop.test.ts unit/scss-analyzer-parse.test.ts smoke/site/render-site-themes.test.ts` (from `tests/`, with the dev `bin` directory on `PATH`; Windows equivalent of the plan command):
+  ```text
+  ok | 42 passed | 0 failed (1m52s)
+  ```
+- `package/dist/bin/tools/x86_64/deno fmt src/import_map.json`:
+  ```text
+  Checked 1 file
+  ```
+- `git diff --shortstat` before and after formatting:
+  ```text
+  3 files changed, 27 insertions(+), 3 deletions(-)
+  ```
+  ```text
+  3 files changed, 27 insertions(+), 3 deletions(-)
+  ```
+- Outstanding: Tasks 5 to 7, including the maintainer-only push and PR creation in Task 7 Step 1.
+- Deviations: none.
