@@ -65,15 +65,12 @@ unitTest(
       );
     } finally {
       services.cleanup?.();
+      project.cleanup();
       try {
         Deno.removeSync(tempBase, { recursive: true });
       } catch {
         // best-effort cleanup
       }
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );

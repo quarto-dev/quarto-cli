@@ -7,6 +7,7 @@ import { existsSync, safeRemoveSync } from "../src/deno_ral/fs.ts";
 import { assert, AssertionError, fail } from "testing/asserts";
 import { warning } from "../src/deno_ral/log.ts";
 import { initDenoDom } from "../src/core/deno-dom.ts";
+import { closeSassCaches } from "../src/core/sass/cache.ts";
 
 import {
   cleanupLogger,
@@ -739,6 +740,13 @@ export function test(test: TestDescriptor) {
             }
             try {
               await cleanupLogOnce();
+            } catch (e) {
+              finallyFailure ??= { value: e, phase: "cleanup" };
+            }
+            // An in-process render keeps the Sass cache stores open for the
+            // process; close them so the resource sanitizer passes.
+            try {
+              closeSassCaches();
             } catch (e) {
               finallyFailure ??= { value: e, phase: "cleanup" };
             }
