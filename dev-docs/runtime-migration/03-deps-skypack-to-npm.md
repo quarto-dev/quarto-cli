@@ -601,7 +601,7 @@ After the wrap-up (the Verification below and `AGENTS.md` "Coordinator"), push `
 Before Task 7, from the repository root and from a clean cache to prove nothing depends on a previously cached skypack module:
 
 ```bash
-rm -rf package/dist/bin/deno_cache && ./configure.sh      # frozen deno.lock; re-populates the cache without skypack
+rm -rf package/dist/bin/deno_cache && ./configure.sh      # frozen deno.lock; re-populates the cache; skypack is fetched only for the quarto run stdlib (juice, until PR 35)
 git status --short                                          # empty: configure wrote nothing, deno.lock is committed
 package/dist/bin/quarto --version                           # 99.9.9
 package/dist/bin/quarto check                               # all sections OK
