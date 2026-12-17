@@ -40,12 +40,9 @@ unitTest(
           project.config.engines.length > 0,
         "engine extensions should be resolved (bundled engines discovered)",
       );
+      project.cleanup();
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );

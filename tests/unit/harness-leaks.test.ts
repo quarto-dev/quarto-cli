@@ -8,7 +8,7 @@
  * Copyright (C) 2026 Posit Software, PBC
  */
 import { unitTest } from "../test.ts";
-import { assertEquals } from "../asserts.ts";
+import { assertEquals, assertStringIncludes } from "../asserts.ts";
 import { dirname, fromFileUrl, join } from "../../src/deno_ral/path.ts";
 import { exec, execPath } from "../../src/deno_ral/process.ts";
 import { stripAnsi } from "../../src/tools/github.ts";
@@ -54,5 +54,10 @@ unitTest(
   async () => {
     const run = await runLeakFixture("unit/harness-leaks-leaky-fixture.ts");
     assertEquals(run.code, 1, run.output);
+    // Exit code 1 alone would also accept a child that failed to load.
+    assertStringIncludes(
+      run.output,
+      "An interval was started in this test, but never completed",
+    );
   },
 );

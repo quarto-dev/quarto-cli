@@ -63,13 +63,10 @@ unitTest(
         false,
         "Compatibility check must detect format change on first request",
       );
+      project.cleanup();
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );
 
@@ -105,13 +102,10 @@ unitTest(
         true,
         "Compatibility check must not trigger spurious restart when format unchanged",
       );
+      project.cleanup();
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );
 
@@ -150,13 +144,10 @@ unitTest(
         false,
         "Compatibility check must detect format change regardless of direction",
       );
+      project.cleanup();
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );
 
@@ -227,13 +218,10 @@ unitTest(
       } finally {
         HttpDevServerRenderMonitor.onRenderStop(true);
       }
+      project.cleanup();
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );
 
@@ -522,13 +510,10 @@ unitTest(
         true,
         "v1 must return true unconditionally regardless of format mismatch",
       );
+      project.cleanup();
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );
 
@@ -578,13 +563,10 @@ unitTest(
         cacheEntryBefore,
         "Pinned-format path must not invalidate fileInformationCache",
       );
+      project.cleanup();
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );
 
@@ -634,13 +616,10 @@ unitTest(
         cacheEntryBefore,
         "Pinned-format path must not invalidate fileInformationCache",
       );
+      project.cleanup();
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );
 
@@ -679,12 +658,9 @@ unitTest(
         false,
         "Compatibility check must handle paths containing spaces correctly",
       );
+      project.cleanup();
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );

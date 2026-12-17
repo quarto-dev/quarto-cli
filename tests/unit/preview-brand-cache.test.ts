@@ -59,13 +59,10 @@ unitTest(
         after !== undefined,
         "brand must be resolved after _brand.yml is added (currently stale-cached as undefined)",
       );
+      project.cleanup();
     } finally {
       safeRemoveSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );
 
@@ -96,13 +93,10 @@ unitTest(
         undefined,
         "brand must revert to undefined after _brand.yml is removed (currently stale-cached as defined)",
       );
+      project.cleanup();
     } finally {
       safeRemoveSync(tmpDir, { recursive: true });
     }
-  },
-  {
-    // Quarto's in-process "database" resource is not exposed for this test to close.
-    sanitize: { resources: false },
   },
 );
 
