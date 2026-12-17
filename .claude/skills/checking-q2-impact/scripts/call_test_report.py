@@ -100,6 +100,14 @@ def classify_spec(spec: dict) -> str:
         failure.get("kind") == "expect-fail" for failure in failures
     ):
         return f"q2-{spec['status']}"
+    # q2 turns an expected failure into `failed` when the spec also has an
+    # unsupported assertion kind; the expect-fail reason survives.
+    if (
+        spec.get("status") == "failed"
+        and spec.get("reason") is not None
+        and spec.get("render") is not None
+    ):
+        return "q2-expected-failure"
     if any(
         failure.get("kind") in _RENDER_FAILURES and not _is_unknown_format(failure)
         for failure in failures
