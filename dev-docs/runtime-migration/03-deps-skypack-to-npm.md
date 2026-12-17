@@ -880,6 +880,8 @@ One entry per task: the commands run and their quoted output.
   Output created: test-ojs.html
   renders exit: 0
   ```
+- On Windows the Sass cache lives under LOCALAPPDATA, so XDG_CACHE_HOME had no effect; a rerun with LOCALAPPDATA pointing at an empty directory compiled the theme and printed `renders exit:
+0`.
 - `git status --short src` after the sequence showed `src/quarto.ts` restored and one generated file rewritten by `prepare-dist`:
   ```text
    M src/resources/formats/html/esbuild-analysis-cache.json
