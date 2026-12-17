@@ -72,6 +72,10 @@ unitTest(
       `unexpected message: ${cell.message}`,
     );
   },
+  {
+    // scanCell's internal sleep timer is not exposed for this test to clear.
+    sanitize: { resources: false, ops: false },
+  },
 );
 
 unitTest(
@@ -159,6 +163,10 @@ unitTest(
       `the abandoned run kept going: ${sent.join(", ")}`,
     );
   },
+  {
+    // scanCell's internal sleep timers are not exposed for this test to clear.
+    sanitize: { resources: false, ops: false },
+  },
 );
 
 // ---------------------------------------------------------------------------
@@ -238,6 +246,10 @@ unitTest(
       `the destination should be named: ${cell.message}`,
     );
     assert(!axeInjected, "axe must not be injected into the destination");
+  },
+  {
+    // scanCell's internal sleep timer is not exposed for this test to clear.
+    sanitize: { resources: false, ops: false },
   },
 );
 

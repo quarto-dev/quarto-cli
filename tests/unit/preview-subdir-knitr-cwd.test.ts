@@ -137,6 +137,8 @@ unitTest(
     }
   },
   {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
     // Spawns the R/knitr engine; skip (not fail) where R is absent. Creates
     // the fixture tree as a side effect only when Rscript is present, so a
     // skipped run leaves nothing on disk (teardown never runs otherwise).

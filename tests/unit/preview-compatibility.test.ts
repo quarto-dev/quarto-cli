@@ -67,6 +67,10 @@ unitTest(
       Deno.removeSync(tmpDir, { recursive: true });
     }
   },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
+  },
 );
 
 unitTest(
@@ -104,6 +108,10 @@ unitTest(
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
+  },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
   },
 );
 
@@ -145,6 +153,10 @@ unitTest(
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
+  },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
   },
 );
 
@@ -218,6 +230,10 @@ unitTest(
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
+  },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
   },
 );
 
@@ -510,6 +526,10 @@ unitTest(
       Deno.removeSync(tmpDir, { recursive: true });
     }
   },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
+  },
 );
 
 unitTest(
@@ -561,6 +581,10 @@ unitTest(
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
+  },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
   },
 );
 
@@ -614,6 +638,10 @@ unitTest(
       Deno.removeSync(tmpDir, { recursive: true });
     }
   },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
+  },
 );
 
 unitTest(
@@ -654,5 +682,9 @@ unitTest(
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
+  },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
   },
 );

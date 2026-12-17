@@ -137,6 +137,10 @@ unitTest(
       },
     );
   },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
+  },
 );
 
 unitTest(

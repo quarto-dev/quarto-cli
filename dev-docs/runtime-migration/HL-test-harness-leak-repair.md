@@ -312,16 +312,16 @@ git commit -m "tests: clear the unitTest timeout timer; close LogFileHandler's i
 
 **Files:** the failing test files; `tests/test.ts` only under rule D.
 
-- [ ] **Step 1: List the failures** From Task 3 step 3 and the pull request's run, build a table in the Execution log: test file, OS, reported resource or op, first trace frame outside Deno and `@std`. Group rows with the same resource and frame into clusters. Read the leak reports from the job logs (`gh api repos/quarto-dev/quarto-cli/actions/jobs/<job-id>/logs`), not the step summary: Deno reports a leak after the harness's `fn` has returned, outside the code that writes summary rows (inferred from where the report points: the `Deno.test` call in `tests/test.ts`).
+- [x] **Step 1: List the failures** From Task 3 step 3 and the pull request's run, build a table in the Execution log: test file, OS, reported resource or op, first trace frame outside Deno and `@std`. Group rows with the same resource and frame into clusters. Read the leak reports from the job logs (`gh api repos/quarto-dev/quarto-cli/actions/jobs/<job-id>/logs`), not the step summary: Deno reports a leak after the harness's `fn` has returned, outside the code that writes summary rows (inferred from where the report points: the `Deno.test` call in `tests/test.ts`).
   The CI runs do not pass `--trace-leaks`, and a file leak has no trace even with it (Context). For a report without a frame, rerun that test file locally with the flag: `QUARTO_DENO_EXTRA_OPTIONS=--trace-leaks ./run-tests.sh <file>` on POSIX; on Windows set the PowerShell variable `$QUARTO_DENO_EXTRA_OPTIONS = "--trace-leaks"` in the session that runs `.\run-tests.ps1 <file>` (the script reads that variable, not `$env:QUARTO_DENO_EXTRA_OPTIONS`). If it still has no frame, record the origin as `unknown` and cluster by the reported resource or op, listing the test files of each cluster; such a cluster of at most 10 files goes under rule C, a larger one under rule D.
-- [ ] **Step 2: Decide per cluster**
+- [x] **Step 2: Decide per cluster**
   - A. Frame in the harness (`tests/test.ts`, `tests/quarto-cmd.ts`, `tests/utils.ts`, `tests/verify.ts`): fix it there; never opt out.
   - B. Frame in a test file, and the fix is closing or awaiting what the test itself opened (a `close()`, an awaited status, a `clearTimeout`): fix the test.
   - C. Anything else in at most 10 test files (a leak inside `src/` reached in-process, a third-party library, an OS-specific handle): add `sanitize: { resources: false }` or `{ ops: false }` (only the flag that fails; a leaked timer fails both, so it takes `{ resources: false, ops: false }`) with a comment stating the resource and why the test cannot close it, and a row in the Execution log. `sanitize: { exit: false }` needs the call site of the exit in its comment.
   - D. If one `src/` leak cluster (or one cluster of unknown origin, Step 1) affects more than 10 test files, stop and ask the maintainer to make the choice in "Decisions needed". If the maintainer chooses rule D, do not add per-file opt-outs. In `test()`, default `resources` and `ops` to `test.type !== "smoke"` instead of `true` (an explicit `sanitize` still wins, `exit` stays `true`), state the cluster in a comment there, and edit the `OPEN-DECISIONS.md` row "PRs 15, 16, 23 and 31, sanitizer checks" (do not add a row: the lookup command of that file would not find one whose first column starts with `HL`, and PRs 15 and 16 would still read the three `?? true` defaults there). In that row: add the cluster table; state the defaults `tests/test.ts` then has (`exit` `?? true`; `resources` and `ops` `test.type !== "smoke"`); say that unit tests, which PRs 15, 16 and 31 rely on, keep all three sanitizers; say what replaces the `?? true` check of PR 23's `registerTest`, which has no test type to carry this default; and add `HL` to the first column after the numbers ("PRs 15, 16, 23, 31 and HL, sanitizer checks").
   - The two preview tests (`OPEN-DECISIONS.md`, row "PRs 15, 16, 23 and 31, sanitizer checks"): both close their WebSocket and await `stopPreview` in a `finally`. If either fails, name the resource that survives that cleanup in the log before choosing B or C.
   - Keep the existing `resources: false` in `install.test.ts`. If a rerun without the flag identifies the resource, name it in a comment and log the result. If no rerun was made, record `not re-measured`. If the rerun did not identify the resource, record that result instead.
-- [ ] **Step 3: Run the touched files, format them, commit** `git add <each touched file> dev-docs/runtime-migration/HL-test-harness-leak-repair.md` and `git commit -m "tests: fix or opt out the tests that leak under sanitizers"`.
+- [x] **Step 3: Run the touched files, format them, commit** `git add <each touched file> dev-docs/runtime-migration/HL-test-harness-leak-repair.md` and `git commit -m "tests: fix or opt out the tests that leak under sanitizers"`.
 - [ ] **Step 4 (maintainer): Push** `git push upstream rt/HL-test-harness-leak-repair`.
 - [ ] **Step 5 (maintainer): macOS run** On macOS, run Task 3 step 3's commands and paste the tally and any leak report into the PR.
 - [ ] **Step 6: Second round** Repeat steps 1 to 3 once for what the new run and the macOS run report. A failure left after this round gets rule C or D; a test is never skipped or ignored to get green.
@@ -498,7 +498,7 @@ git commit -m "tests: clear the unitTest timeout timer; close LogFileHandler's i
     - `unit/project/project-context-input-files.test.ts`: `projectContext for a file outside the inputs returns undefined`.
     - `unit/project/single-file-engine-resolution.test.ts`: `singleFileProjectContext resolves engine extensions without renderOptions`.
     - `unit/render-shared-output-dir.test.ts`: `render() with --output-dir succeeds when caller pre-passes a single-file context (#14489)`.
-  - `unit/smoke-all-prerender-isolation.test.ts`, `smoke-all isolates a failing project pre-render instead of aborting the whole file`: assertion failure at line 200, actual `true`, expected `false`; no sanitizer leak was reported.
+  - `unit/smoke-all-prerender-isolation.test.ts`, `smoke-all isolates a failing project pre-render instead of aborting the whole file`: the child `smoke-all.test.ts` run's `healthy-canary` render leaked a `"database"` resource. The parent's assertion at line 200 reported the child test as failed (actual `true`, expected `false`), hiding that leak report.
 
   The six smoke files were run together with `.\run-tests.ps1 --agent`:
 
@@ -525,3 +525,81 @@ git commit -m "tests: clear the unitTest timeout timer; close LogFileHandler's i
   Formatting outside the task's own lines was reverted. The retained diff was `4 files changed, 101 insertions(+), 87 deletions(-)`; the two additional inserted lines are the formatter's wrapping inside the converted `create.test.ts` object.
 - Outstanding: Task 3 Steps 6 and 7 (maintainer-only push and draft PR), then Task 4, including its maintainer-only push, macOS and ready steps.
 - Deviations: maintainer decision: continue. The first unit-test invocation stopped after PowerShell failed to parse its generated `Invoke-Expression` argument (missing closing parenthesis), fell back to running the whole suite, and produced no final tally. On the maintainer's decision, execution resumed at Step 3; the call-operator form recorded above passed the file array directly and completed the intended unit run. The formatter also touched pre-existing style outside the task's lines; those hunks were reverted as described in Step 5.
+
+### Task 4: Triage on the three OSes (at most two rounds)
+
+- Step 1 could not proceed because the required pull request CI run does not exist. Task 3 Steps 6 and 7 remain undone: `git ls-remote --heads upstream rt/HL-test-harness-leak-repair` returned no branch, and `gh pr view rt/HL-test-harness-leak-repair --repo quarto-dev/quarto-cli` reported:
+
+  ```text
+  no pull requests found for branch "rt/HL-test-harness-leak-repair"
+  ```
+
+  No CI smoke-all results are therefore available to add to the `"database"` group's distinct-file count. For the resumed Step 1, the maintainer has classified `unit/smoke-all-prerender-isolation.test.ts` in that group: its child `smoke-all.test.ts` run's `healthy-canary` render leaked the resource, and the parent's line-200 assertion hid the report. Include the CI smoke-all results in the group count; if it exceeds 10 test files, stop at rule D for the maintainer's decision. No Task 4 checkbox was ticked and no rule was selected.
+- Resumed Step 1 on the maintainer's decision despite the unavailable PR CI. The local Windows evidence gives these clusters; `unknown` means the report still had no application frame with `--trace-leaks`:
+
+  | Test file | OS | Reported resource or op | First trace frame outside Deno and `@std` |
+  |---|---|---|---|
+  | `unit/axe-scan-cell.test.ts` (three tests) | Windows | Timer | `src/core/async.ts:10` (`sleep`), reached from `src/command/call/axe/scan.ts` |
+  | `unit/chrome-launch-flags.test.ts` | Windows | Fetch response body; **rule B** | `unknown` |
+  | `unit/preview-brand-cache.test.ts` (two tests) | Windows | `"database"` | `unknown` |
+  | `unit/preview-compatibility.test.ts` (eight tests) | Windows | `"database"` | `unknown` |
+  | `unit/preview-subdir-knitr-cwd.test.ts` | Windows | `"database"` | `unknown` |
+  | `unit/project/project-context-input-files.test.ts` | Windows | `"database"` | `unknown` |
+  | `unit/project/single-file-engine-resolution.test.ts` | Windows | `"database"` | `unknown` |
+  | `unit/render-shared-output-dir.test.ts` | Windows | `"database"` | `unknown` |
+  | `smoke/smoke-all.test.ts` (`healthy-canary`, through `unit/smoke-all-prerender-isolation.test.ts`) | Windows | `"database"` | `unknown` |
+
+  The timer and response-body rerun used `$QUARTO_DENO_EXTRA_OPTIONS = "--trace-leaks"; .\run-tests.ps1 unit/axe-scan-cell.test.ts unit/chrome-launch-flags.test.ts` and ended `FAILED | 5 passed | 4 failed (9s)`. Its timer traces named the frame above; the response-body report had no frame. The seven `"database"` files were rerun together with the same option and ended `FAILED | 16 passed | 15 failed (32s)`; every `"database"` report still had no frame. The unknown-origin `"database"` cluster therefore has seven distinct test files locally, below rule D's threshold. CI may add more files when a PR run becomes available.
+- Step 2 applied rule C to the timer and direct-unit `"database"` clusters, and rule B to Chrome. The three `scanCell` tests opt out of `resources` and `ops` for their internal sleep timers. The Chrome test's two test-owned fetch response bodies are now cancelled at the port poll and shutdown; its sanitizer opt-out was removed. The 14 direct unit failures opt out of `resources` for the `"database"` resource. `smoke/smoke-all.test.ts` has no opt-out: it stays on the default so the PR CI run counts the `"database"` cluster across smoke-all documents. If the CI-inclusive count exceeds 10 test files, stop at rule D for the maintainer. Every remaining opt-out has a one-resource comment stating why the test cannot clear or close it. Rule D was not used. Neither preview test failed in Task 3's smoke run, so neither needed a B/C decision. The existing `install.test.ts` opt-out is kept; its rerun without the opt-out ended `FAILED | 15 passed | 2 failed`, identifying a fetch response body (`.claude/docs/task4-local-install-without-resources-optout.log`).
+- Step 3 ran all touched test paths from `tests` with `QUARTO_TESTS_NO_CONFIG=true` and the development CLI on `PATH`:
+
+  ```powershell
+  .\run-tests.ps1 --agent unit/axe-scan-cell.test.ts unit/chrome-launch-flags.test.ts unit/preview-brand-cache.test.ts unit/preview-compatibility.test.ts unit/preview-subdir-knitr-cwd.test.ts unit/project/project-context-input-files.test.ts unit/project/single-file-engine-resolution.test.ts unit/render-shared-output-dir.test.ts unit/smoke-all-prerender-isolation.test.ts
+  ```
+
+  ```text
+  ok | 40 passed | 0 failed (47s)
+  ```
+
+  Formatting ran on the nine changed code files (`Checked 9 files`), then on the final Chrome edit (`Checked 1 file`). `git diff --shortstat` before and after the nine-file formatting run was:
+
+  ```text
+  10 files changed, 74 insertions(+), 3 deletions(-)
+  10 files changed, 257 insertions(+), 94 deletions(-)
+  ```
+
+  Formatting outside the task's own lines was reverted. After the final rule-C Chrome edit, the retained diff was `10 files changed, 73 insertions(+), 1 deletion(-)`.
+- The round-1 fixes were rerun separately from `tests` with the prescribed self-contained Windows `pwsh` wrapper, development CLI on `PATH`, `QUARTO_TESTS_NO_CONFIG=true`, and these arguments:
+
+  ```powershell
+  .\run-tests.ps1 --agent unit/chrome-launch-flags.test.ts
+  .\run-tests.ps1 --agent smoke/extensions/install.test.ts
+  .\run-tests.ps1 --agent unit/preview-subdir-knitr-cwd.test.ts
+  .\run-tests.ps1 --agent unit/smoke-all-prerender-isolation.test.ts
+  ```
+
+  ```text
+  chrome-launch-flags:             ok | 1 passed | 0 failed (2s)
+  install:                         ok | 17 passed | 0 failed (30s)
+  preview-subdir-knitr-cwd:        ok | 2 passed | 0 failed (9s)
+  smoke-all-prerender-isolation: FAILED | 0 passed | 1 failed (6s)
+  ```
+
+  The last command is the targeted smoke-all verification, not a full `smoke-all.test.ts` run: its child invocation targets only the four fixture documents, including `healthy-canary.qmd`. With the smoke-all opt-out removed, the parent still fails its line-200 `healthy-canary` assertion; this leaves the `"database"` leak visible for the CI cluster count.
+
+  The three files with retained round-1 code edits were formatted (`Checked 3 files`); `smoke-all.test.ts` had no retained changed lines to format. The explicit-path `git diff --shortstat` before and after formatting was unchanged:
+
+  ```text
+  3 files changed, 7 insertions(+), 8 deletions(-)
+  3 files changed, 7 insertions(+), 8 deletions(-)
+  ```
+
+  `package/dist/bin/quarto run --dev tools/check-runtime-boundary.ts` reported:
+
+  ```text
+  src       86 (baseline 86)    7 (baseline 7)
+  tests    776 (baseline 776)  173 (baseline 173)
+  OK: no count exceeds the baseline.
+  ```
+- Outstanding: Task 3 Steps 6 and 7 remain maintainer-only and uncompleted. Task 4 Step 4 (push) and Step 5 (macOS run) are the next maintainer steps; Step 6 (second round), Step 7 (push) and Step 8 (ready) follow. PR CI, Linux and macOS triage evidence remains pending.
+- Deviations: maintainer decision: group smoke-all under database, correct the Task 3 log, and stop at rule D if the group exceeds 10 test files. Execution initially stopped at Step 1 because its required PR CI run was unavailable. maintainer decision: continue. On that decision, Steps 1 to 3 used the local Windows failures only; the CI-inclusive group count remains pending and rule D will be reconsidered if CI expands the cluster beyond 10 files. maintainer decision: stop and restart, apply the round-1 fixes using targeted tests, and squash Task 4 into one commit. The earlier smoke-all opt-out was reverted; no smoke-all opt-out remains. The targeted smoke-all isolation test remains red at `healthy-canary`, as recorded above, rather than restoring the opt-out.

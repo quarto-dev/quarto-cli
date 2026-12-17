@@ -63,6 +63,10 @@ unitTest(
       safeRemoveSync(tmpDir, { recursive: true });
     }
   },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
+  },
 );
 
 unitTest(
@@ -95,6 +99,10 @@ unitTest(
     } finally {
       safeRemoveSync(tmpDir, { recursive: true });
     }
+  },
+  {
+    // Quarto's in-process "database" resource is not exposed for this test to close.
+    sanitize: { resources: false },
   },
 );
 

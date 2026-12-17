@@ -62,7 +62,7 @@ async function waitForPortClosed(
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      await fetch(`http://localhost:${port}/json/list`);
+      await (await fetch(`http://localhost:${port}/json/list`)).body?.cancel();
     } catch {
       return true;
     }
@@ -131,7 +131,9 @@ unitTest(
     // both into an AggregateError rather than letting one overwrite the
     // other, which is what a second throw from a finally block would do.
     const cleanupErrors: unknown[] = [];
-    await fetch(`http://localhost:${port}/shutdown`).catch(() => {});
+    await fetch(`http://localhost:${port}/shutdown`)
+      .then((r) => r.body?.cancel())
+      .catch(() => {});
     const closed = await waitForPortClosed(port);
     if (!closed) {
       cleanupErrors.push(
