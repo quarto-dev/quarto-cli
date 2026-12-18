@@ -15,6 +15,15 @@ Run from the quarto-cli repository root with Python 3.11.4 or later and an authe
 
 Choose one report path in a scratch directory and use it for every step. The examples write it as `<report.json>`. Selection records the q2 nightly version and build ref; `test` downloads and caches that nightly, then prints the cached binary path needed for agent repros. To pin a local q2 build instead, pass both `--q2 <bin>` and `--q2-ref <sha>` to `select`.
 
+## Choose models
+
+This skill sets no model, so choose the session model when the session starts: a mid-tier or high-tier model, at medium reasoning effort or higher, never a low-tier model or low effort. Mechanical work suits a mid-tier model: running the scripts, the investigation subagents' repros, spot-check reruns, and writing issue bodies and drafts. Judgement gets a high-tier review before it reaches the report or the user, at two points:
+
+- Before `set-verdict`: each proposed area status (`gap`, `handled` or `unclear`) and each claim that a difference is a deliberate q2 choice. `set-verdict` resolves only `needs-check` areas, so a recorded status cannot be revised.
+- After the `record` dry run, before showing it to the user: whether each dedupe candidate is a duplicate, related, or points the opposite way, and whether each claim in the issue bodies and side-finding drafts is verified, absence claims such as "no warning" above all.
+
+In a mid-tier session, take the review from a high-tier subagent once the work under review is finished, never alongside it, or from an advisor tool that already sees the session. Give a subagent the report path, the proposed statuses with their evidence, the `issue-body/` and `drafts/` files, the dedupe notes and the repro scratch directories, and ask it to falsify each claim and return objections only. In a high-tier session the controller does this review itself. Check each objection against the evidence before acting on it. The review never runs `set-verdict` or `record --apply`, and the approval gates below still apply.
+
 ## Check one merged PR
 
 To check several named PRs, give each its own report path: `select` takes one PR and overwrites the report, and the agent budget applies per report.

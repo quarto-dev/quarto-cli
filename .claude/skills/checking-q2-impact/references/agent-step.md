@@ -103,7 +103,7 @@ If a central claim fails the spot-check, return it for more evidence or leave th
 
 ## Write resolved areas
 
-Use `set-verdict` only after the spot-check. Repeat `--area` for every area the evidence resolves and repeat `--evidence` for each evidence line:
+Use `set-verdict` only after the spot-check and the review under "Choose models" in [SKILL.md](../SKILL.md). Repeat `--area` for every area the evidence resolves and repeat `--evidence` for each evidence line:
 
 ```bash
 python3 .claude/skills/checking-q2-impact/scripts/main.py set-verdict \
