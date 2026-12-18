@@ -6,7 +6,7 @@
 **Goal:** Extend `src/deno_ral/platform.ts` with `runtime()` (real runtime detection), `consoleColumns()`, `inspect()`, `isRootUser()`, `noColor()`, add `src/deno_ral/main.ts` with `isMainModule(import.meta)`, and replace every `Deno.version`, `Deno.consoleSize`, `Deno.inspect`, `Deno.uid`, `Deno.noColor`, `Deno.build`, `import.meta.main` and `Deno.permissions` site in `src/`, `package/src` and `tests/` with the layer, without changing any user-visible behaviour.
 **Phase:** 1.
 **Depends on:** PR 08 (`exec`, `execPath` in `process.ts`), PR 09 (`temp.ts`, `fs.ts` for the write probe and the tests), PR 02 (ratchet; `tests/asserts.ts`).
-**Unblocks:** PR 23, PR 25, PR 27b, PR 34.
+**Unblocks:** PR 23, PR 24, PR 25, PR 27b, PR 34.
 **Branch:** `rt/19-ral-platform-main-permissions`.
 **Suggested executor:** Sonnet.
 Every replacement is a one-line substitution with a known target; the two judgement calls (`isWritable`, `isMainModule` under bundling) are decided below.

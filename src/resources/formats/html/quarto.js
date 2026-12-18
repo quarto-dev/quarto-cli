@@ -112,8 +112,16 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   const tocLinks = tocEl
     ? [...tocEl.querySelectorAll("a[data-scroll-target]")]
     : [];
-  const makeActive = (link) => tocLinks[link].classList.add("active");
-  const removeActive = (link) => tocLinks[link].classList.remove("active");
+  // The active class marks the entry for the section in view for sighted
+  // readers only; aria-current gives screen readers the same information.
+  const makeActive = (link) => {
+    tocLinks[link].classList.add("active");
+    tocLinks[link].setAttribute("aria-current", "location");
+  };
+  const removeActive = (link) => {
+    tocLinks[link].classList.remove("active");
+    tocLinks[link].removeAttribute("aria-current");
+  };
   const removeAllActive = () =>
     [...Array(tocLinks.length).keys()].forEach((link) => removeActive(link));
 
@@ -375,177 +383,294 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
     return best;
   };
 
+  // Shows `el` (a sidebar or a TOC) as a collapsed menu while content
+  // overlaps it, or in reader mode. The menu holds `el`'s own children while
+  // it is shown, so everything that updates them keeps working.
   const manageSidebarVisiblity = (el, placeholderDescriptor) => {
     let isVisible = true;
     let elRect;
+    let menu;
+
+    // The hamburger button and the sidebar backdrop toggle every element with
+    // quarto-sidebar-collapse-item, so the menu panel must not carry it.
+    const kPanelClassDenylist = [
+      "collapse",
+      "collapse-horizontal",
+      "show",
+      "quarto-sidebar-collapse-item",
+    ];
+
+    // Keep the spacer as tall as the moved content, measured the way the
+    // overlap check measured `el`'s last child before the move.
+    const sizeSpacer = () => {
+      if (!menu) {
+        return;
+      }
+      const first = menu.panel.firstElementChild;
+      const last = menu.panel.lastElementChild;
+      if (!first) {
+        return;
+      }
+      const height = Math.round(
+        last.getBoundingClientRect().bottom -
+          first.getBoundingClientRect().top +
+          parseFloat(window.getComputedStyle(first).marginTop)
+      );
+      if (height !== menu.spacerHeight) {
+        menu.spacer.style.height = `${height}px`;
+        menu.spacerHeight = height;
+      }
+    };
+
+    // Closes search results that belong to a search box inside `panel`; they
+    // render in a top-level container, outside the menu.
+    const closeSearchIn = (panel) => {
+      if (panel.querySelector(".aa-Form") && window.quartoCloseSearch) {
+        window.quartoCloseSearch();
+      }
+    };
+
+    // Focuses the first candidate that can take focus now: `focus()` is a
+    // no-op on hidden or disabled elements. Below the breakpoints `el` is
+    // hidden, so fall back to the hamburger button (websites), then to the
+    // skip link's target, the main content, which has tabindex="-1".
+    const kFocusableSelector =
+      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const restoreFocus = (node) => {
+      const skipLink = window.document.getElementById("quarto-skip-link");
+      const candidates = [
+        node,
+        ...el.querySelectorAll(kFocusableSelector),
+        window.document.querySelector(".quarto-btn-toggle"),
+        skipLink
+          ? window.document.getElementById(skipLink.hash.slice(1))
+          : null,
+      ];
+      for (const candidate of candidates) {
+        if (!candidate) {
+          continue;
+        }
+        candidate.focus({ preventScroll: true });
+        if (window.document.activeElement === candidate) {
+          return;
+        }
+      }
+    };
+
+    const setMenuOpen = (open) => {
+      if (!menu || menu.open === open) {
+        return;
+      }
+      const focusInPanel = menu.panel.contains(window.document.activeElement);
+      menu.open = open;
+      menu.title.setAttribute("aria-expanded", String(open));
+      menu.container.classList.toggle("expanded", open);
+      menu.panel.inert = !open;
+      menu.panel.style.height = open ? null : "0px";
+      if (!open) {
+        if (focusInPanel) {
+          menu.title.focus({ preventScroll: true });
+        }
+        closeSearchIn(menu.panel);
+      }
+    };
+
+    const convertToMenu = () => {
+      if (menu) {
+        return;
+      }
+      const hadFocus = el.contains(window.document.activeElement);
+
+      const container = window.document.createElement("div");
+      container.id = placeholderDescriptor.id;
+      container.classList.add(
+        "zindex-over-content",
+        "quarto-sidebar-toggle",
+        "headroom-target" // Marks this to be managed by headroom
+      );
+      container.style.width = "100%";
+      container.style.position = "fixed";
+      // Top left of `el`, same width as `el`
+      const position = () => {
+        if (!elRect) {
+          elRect = el.getBoundingClientRect();
+        }
+        container.style.left = `${elRect.left}px`;
+        container.style.top = `${elRect.top}px`;
+        container.style.width = `${elRect.width}px`;
+      };
+      elRect = undefined;
+      position(); // measures `el` before its children move
+
+      const title = window.document.createElement("button");
+      title.type = "button";
+      title.classList.add("zindex-over-content", "quarto-sidebar-toggle-title");
+      title.setAttribute("aria-expanded", "false");
+      title.setAttribute(
+        "aria-controls",
+        `${placeholderDescriptor.id}-contents`
+      );
+      const titleEl = window.document.body.querySelector(
+        placeholderDescriptor.titleSelector
+      );
+      // No title (an untitled page, or a margin holding only other or code
+      // links): show `el`'s name, or its first heading, so the toggle is
+      // visible and named.
+      const titleText =
+        (titleEl && (titleEl.textContent || titleEl.innerText)) ||
+        el.getAttribute("aria-label") ||
+        el.querySelector("h2, h3")?.textContent.trim();
+      if (titleText) {
+        const icon = window.document.createElement("i");
+        icon.classList.add("quarto-sidebar-toggle-icon", "bi", "bi-caret-down-fill");
+        icon.setAttribute("aria-hidden", "true");
+        title.append(titleText, icon);
+      }
+
+      // The website sidebar is a named nav: the panel takes over its name
+      // while `el` is empty.
+      const isNav = el.tagName === "NAV";
+      const panel = window.document.createElement(isNav ? "nav" : "div");
+      panel.id = `${placeholderDescriptor.id}-contents`;
+      panel.classList.add(
+        ...[...el.classList].filter((cls) => !kPanelClassDenylist.includes(cls)),
+        "zindex-over-content",
+        "quarto-sidebar-toggle-contents"
+      );
+      if (isNav && el.hasAttribute("aria-label")) {
+        panel.setAttribute("aria-label", el.getAttribute("aria-label"));
+      }
+      panel.inert = true;
+      panel.style.height = "0px";
+      panel.addEventListener("quarto-search-reveal", () => setMenuOpen(true));
+
+      // A #toc-title directly in `el` stays there, so its id stays unique.
+      const moved = [...el.children].filter((child) => child.id !== "toc-title");
+      panel.append(...moved);
+
+      // The overlap check measures `el`'s last child: this spacer stands in
+      // for the moved content.
+      const spacer = window.document.createElement("div");
+      spacer.setAttribute("aria-hidden", "true");
+      spacer.style.flexShrink = "0";
+      el.append(spacer);
+      if (isNav) {
+        el.setAttribute("aria-hidden", "true");
+      }
+
+      container.append(title, panel);
+      el.parentElement.prepend(container);
+
+      title.addEventListener("click", () => setMenuOpen(!menu.open));
+      // The sidebar navigation opens and closes sections inside the menu, so
+      // only links close it, and only for the TOCs.
+      if (placeholderDescriptor.dismissOnClick) {
+        panel.addEventListener("click", (event) => {
+          if (event.target.closest("a")) {
+            setMenuOpen(false);
+          }
+        });
+      }
+
+      const onScroll = throttle(() => setMenuOpen(false), 50);
+      const onResize = throttle(() => {
+        elRect = undefined;
+        position();
+      }, 50);
+      const onHrChanged = () => {
+        elRect = undefined;
+      };
+      window.document.addEventListener("scroll", onScroll);
+      window.addEventListener("resize", onResize);
+      window.addEventListener("quarto-hrChanged", onHrChanged);
+
+      menu = {
+        container,
+        title,
+        panel,
+        spacer,
+        moved,
+        hidEl: isNav,
+        spacerHeight: undefined,
+        open: false,
+        onScroll,
+        onResize,
+        onHrChanged,
+      };
+      sizeSpacer();
+      if (hadFocus) {
+        title.focus({ preventScroll: true });
+      }
+    };
+
+    const convertToSidebar = () => {
+      if (!menu) {
+        return;
+      }
+      const focused = window.document.activeElement;
+      const focusInPanel = menu.panel.contains(focused);
+      const focusOnTitle = focused === menu.title;
+      if (menu.open) {
+        closeSearchIn(menu.panel);
+      }
+      window.document.removeEventListener("scroll", menu.onScroll);
+      window.removeEventListener("resize", menu.onResize);
+      window.removeEventListener("quarto-hrChanged", menu.onHrChanged);
+      menu.spacer.remove();
+      if (menu.hidEl) {
+        el.removeAttribute("aria-hidden");
+      }
+      el.append(...menu.moved);
+      menu.container.remove();
+      menu = undefined;
+      if (focusInPanel) {
+        restoreFocus(focused);
+      } else if (focusOnTitle) {
+        restoreFocus(undefined);
+      }
+    };
 
     return (hiddenRegions) => {
       if (el === null) {
         return;
       }
 
-      // Find the last element of the TOC
+      // Below this width the hamburger (sidebar) or the stacked layout (TOC)
+      // owns these elements, so never show them as a menu there.
+      if (window.matchMedia(placeholderDescriptor.narrowQuery).matches) {
+        convertToSidebar();
+        isVisible = true;
+        return;
+      }
+
+      sizeSpacer();
       const lastChildEl = el.lastElementChild;
+      if (!lastChildEl) {
+        return;
+      }
 
-      if (lastChildEl) {
-        // Converts the sidebar to a menu
-        const convertToMenu = () => {
-          for (const child of el.children) {
-            child.style.opacity = 0;
-            child.style.overflow = "hidden";
-            child.style.pointerEvents = "none";
+      if (isReaderMode()) {
+        convertToMenu();
+        isVisible = false;
+      } else {
+        // Find the top and bottom of the element that is being managed
+        const elTop = el.offsetTop;
+        const elBottom =
+          elTop + lastChildEl.offsetTop + lastChildEl.offsetHeight;
+
+        if (!isVisible) {
+          // If the element is currently not visible reveal it if there are
+          // no conflicts with overlay regions
+          if (!inHiddenRegion(elTop, elBottom, hiddenRegions)) {
+            convertToSidebar();
+            isVisible = true;
           }
-
-          nexttick(() => {
-            const toggleContainer = window.document.createElement("div");
-            toggleContainer.style.width = "100%";
-            toggleContainer.classList.add("zindex-over-content");
-            toggleContainer.classList.add("quarto-sidebar-toggle");
-            toggleContainer.classList.add("headroom-target"); // Marks this to be managed by headeroom
-            toggleContainer.id = placeholderDescriptor.id;
-            toggleContainer.style.position = "fixed";
-
-            const toggleIcon = window.document.createElement("i");
-            toggleIcon.classList.add("quarto-sidebar-toggle-icon");
-            toggleIcon.classList.add("bi");
-            toggleIcon.classList.add("bi-caret-down-fill");
-
-            const toggleTitle = window.document.createElement("div");
-            const titleEl = window.document.body.querySelector(
-              placeholderDescriptor.titleSelector
-            );
-            if (titleEl) {
-              toggleTitle.append(
-                titleEl.textContent || titleEl.innerText,
-                toggleIcon
-              );
-            }
-            toggleTitle.classList.add("zindex-over-content");
-            toggleTitle.classList.add("quarto-sidebar-toggle-title");
-            toggleContainer.append(toggleTitle);
-
-            const toggleContents = window.document.createElement("div");
-            toggleContents.classList = el.classList;
-            toggleContents.classList.add("zindex-over-content");
-            toggleContents.classList.add("quarto-sidebar-toggle-contents");
-            for (const child of el.children) {
-              if (child.id === "toc-title") {
-                continue;
-              }
-
-              const clone = child.cloneNode(true);
-              clone.style.opacity = 1;
-              clone.style.pointerEvents = null;
-              clone.style.display = null;
-              toggleContents.append(clone);
-            }
-            toggleContents.style.height = "0px";
-            const positionToggle = () => {
-              // position the element (top left of parent, same width as parent)
-              if (!elRect) {
-                elRect = el.getBoundingClientRect();
-              }
-              toggleContainer.style.left = `${elRect.left}px`;
-              toggleContainer.style.top = `${elRect.top}px`;
-              toggleContainer.style.width = `${elRect.width}px`;
-            };
-            positionToggle();
-
-            toggleContainer.append(toggleContents);
-            el.parentElement.prepend(toggleContainer);
-
-            // Process clicks
-            let tocShowing = false;
-            // Allow the caller to control whether this is dismissed
-            // when it is clicked (e.g. sidebar navigation supports
-            // opening and closing the nav tree, so don't dismiss on click)
-            const clickEl = placeholderDescriptor.dismissOnClick
-              ? toggleContainer
-              : toggleTitle;
-
-            const closeToggle = () => {
-              if (tocShowing) {
-                toggleContainer.classList.remove("expanded");
-                toggleContents.style.height = "0px";
-                tocShowing = false;
-              }
-            };
-
-            // Get rid of any expanded toggle if the user scrolls
-            window.document.addEventListener(
-              "scroll",
-              throttle(() => {
-                closeToggle();
-              }, 50)
-            );
-
-            // Handle positioning of the toggle
-            window.addEventListener(
-              "resize",
-              throttle(() => {
-                elRect = undefined;
-                positionToggle();
-              }, 50)
-            );
-
-            window.addEventListener("quarto-hrChanged", () => {
-              elRect = undefined;
-            });
-
-            // Process the click
-            clickEl.onclick = () => {
-              if (!tocShowing) {
-                toggleContainer.classList.add("expanded");
-                toggleContents.style.height = null;
-                tocShowing = true;
-              } else {
-                closeToggle();
-              }
-            };
-          });
-        };
-
-        // Converts a sidebar from a menu back to a sidebar
-        const convertToSidebar = () => {
-          for (const child of el.children) {
-            child.style.opacity = 1;
-            child.style.overflow = null;
-            child.style.pointerEvents = null;
-          }
-
-          const placeholderEl = window.document.getElementById(
-            placeholderDescriptor.id
-          );
-          if (placeholderEl) {
-            placeholderEl.remove();
-          }
-
-          el.classList.remove("rollup");
-        };
-
-        if (isReaderMode()) {
-          convertToMenu();
-          isVisible = false;
         } else {
-          // Find the top and bottom o the element that is being managed
-          const elTop = el.offsetTop;
-          const elBottom =
-            elTop + lastChildEl.offsetTop + lastChildEl.offsetHeight;
-
-          if (!isVisible) {
-            // If the element is current not visible reveal if there are
-            // no conflicts with overlay regions
-            if (!inHiddenRegion(elTop, elBottom, hiddenRegions)) {
-              convertToSidebar();
-              isVisible = true;
-            }
-          } else {
-            // If the element is visible, hide it if it conflicts with overlay regions
-            // and insert a placeholder toggle (or if we're in reader mode)
-            if (inHiddenRegion(elTop, elBottom, hiddenRegions)) {
-              convertToMenu();
-              isVisible = false;
-            }
+          // If the element is visible, hide it if it conflicts with overlay
+          // regions and show it as a menu instead
+          if (inHiddenRegion(elTop, elBottom, hiddenRegions)) {
+            convertToMenu();
+            isVisible = false;
           }
         }
       }
@@ -603,11 +728,13 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
     id: "quarto-toc-toggle",
     titleSelector: "#toc-title",
     dismissOnClick: true,
+    narrowQuery: "(max-width: 767.98px)",
   });
   const sidebarScrollVisiblity = manageSidebarVisiblity(sidebarEl, {
     id: "quarto-sidebarnav-toggle",
     titleSelector: ".title",
     dismissOnClick: false,
+    narrowQuery: "(max-width: 991.98px)",
   });
   let tocLeftScrollVisibility;
   if (leftTocEl) {
@@ -615,6 +742,7 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       id: "quarto-lefttoc-toggle",
       titleSelector: "#toc-title",
       dismissOnClick: true,
+      narrowQuery: "(max-width: 767.98px)",
     });
   }
 
@@ -725,6 +853,12 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
     }
   };
 
+  // Re-check the menus when the layout crosses a breakpoint, also in reader
+  // mode, where the resize handler below skips the check.
+  for (const query of ["(max-width: 991.98px)", "(max-width: 767.98px)"]) {
+    window.matchMedia(query).addEventListener("change", hideOverlappedSidebars);
+  }
+
   window.quartoToggleReader = () => {
     // Applies a slow class (or removes it)
     // to update the transition speed
@@ -774,7 +908,12 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
 
   const setReaderModeValue = (val) => {
     if (window.location.protocol !== "file:") {
-      window.localStorage.setItem("quarto-reader-mode", val);
+      try {
+        window.localStorage.setItem("quarto-reader-mode", val);
+      } catch (e) {
+        // The browser blocks site storage: keep the choice for this page view.
+        localReaderMode = val;
+      }
     } else {
       localReaderMode = val;
     }
@@ -782,7 +921,12 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
 
   const isReaderMode = () => {
     if (window.location.protocol !== "file:") {
-      return window.localStorage.getItem("quarto-reader-mode") === "true";
+      try {
+        return window.localStorage.getItem("quarto-reader-mode") === "true";
+      } catch (e) {
+        // The browser blocks site storage: use the in-memory value.
+        return localReaderMode;
+      }
     } else {
       return localReaderMode;
     }
@@ -899,8 +1043,4 @@ function throttle(func, wait, trailing = false) {
     waiting = true;
     setTimeout(release, wait);
   };
-}
-
-function nexttick(func) {
-  return setTimeout(func, 0);
 }

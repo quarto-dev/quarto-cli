@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "positive-fail.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "html",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": true,
+            "error": null
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "ensureHtmlElements",
+              "status": "failed",
+              "positive": 1,
+              "negative": 0,
+              "implicit": false,
+              "message": "1 HTML element check(s) failed in <dir>\\positive-fail.html:\n  - Expected selector to match: div.not-there"
+            },
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "passed",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "mixed-fail.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "html",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": true,
+            "error": null
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "ensureFileRegexMatches",
+              "status": "failed",
+              "positive": 1,
+              "negative": 1,
+              "implicit": false,
+              "message": "1 regex mismatch(es) in <dir>\\mixed-fail.html:\n  - Illegal pattern found: Hello"
+            },
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "passed",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unsupported.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "docx",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": true,
+            "error": null
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "passed",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": null
+            },
+            {
+              "kind": "ensureDocxXpath",
+              "status": "unsupported",
+              "positive": 0,
+              "negative": 0,
+              "implicit": false,
+              "message": "assertion kind 'ensureDocxXpath' is not implemented in q2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "skipped.qmd",
+      "status": "skipped",
+      "reason": "tests.run.ci is false",
+      "specs": [
+        {
+          "format": "html",
+          "status": "skipped",
+          "reason": "tests.run.ci is false",
+          "render": null,
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "ensureFileRegexMatches",
+              "status": "not-run",
+              "positive": 1,
+              "negative": 0,
+              "implicit": false,
+              "message": null
+            },
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "not-run",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "skipped-unsupported.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "html",
+          "status": "failed",
+          "reason": "tests.run.ci is false",
+          "render": null,
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "not-run",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": null
+            },
+            {
+              "kind": "ensureDocxXpath",
+              "status": "unsupported",
+              "positive": 0,
+              "negative": 0,
+              "implicit": false,
+              "message": "assertion kind 'ensureDocxXpath' is not implemented in q2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "pass-and-unsupported.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "html",
+          "status": "passed",
+          "reason": null,
+          "render": {
+            "ok": true,
+            "error": null
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "ensureFileRegexMatches",
+              "status": "passed",
+              "positive": 0,
+              "negative": 1,
+              "implicit": false,
+              "message": null
+            },
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "passed",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": null
+            }
+          ]
+        },
+        {
+          "format": "docx",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": true,
+            "error": null
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "passed",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": null
+            },
+            {
+              "kind": "ensureDocxXpath",
+              "status": "unsupported",
+              "positive": 0,
+              "negative": 0,
+              "implicit": false,
+              "message": "assertion kind 'ensureDocxXpath' is not implemented in q2"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "passed": 0,
+    "failed": 5,
+    "skipped": 1,
+    "expected_failures": 0
+  }
+}

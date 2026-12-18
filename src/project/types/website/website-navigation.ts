@@ -627,17 +627,12 @@ function navigationHtmlPostprocessor(
     );
     const formatBackToTop = format.metadata[kBackToTopNavigation];
     if (projBackToTop && formatBackToTop !== false) {
-      // Add a return to top button, if needed
       const contentEl = doc.querySelector("main");
-      const backToTopEl = doc.createElement("a");
-      backToTopEl.setAttribute(
-        "onclick",
-        "window.scrollTo(0, 0); return false;",
-      );
+      const backToTopEl = doc.createElement("button");
+      backToTopEl.setAttribute("type", "button");
 
       const backText = language[kBackToTop];
       const backIcon = "arrow-up";
-      backToTopEl.setAttribute("role", "button");
       backToTopEl.innerHTML = `<i class='bi bi-${backIcon}'></i> ${backText}`;
       backToTopEl.id = "quarto-back-to-top";
       contentEl?.appendChild(backToTopEl);

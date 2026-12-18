@@ -1,0 +1,6 @@
+---
+title: "Post one"
+description: "A description with a [link in the text](https://example.org) inside."
+---
+
+Body of post one.

@@ -388,9 +388,16 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   });
 
   window.quartoOpenSearch = () => {
+    // Autocomplete places the results when they open: reveal the search box
+    // first, so they open below where it ends up.
+    revealSearchInput();
     setIsOpen(false);
     setIsOpen(true);
     focusSearchInput();
+  };
+
+  window.quartoCloseSearch = () => {
+    setIsOpen(false);
   };
 
   document.addEventListener("keyup", (event) => {
@@ -749,10 +756,21 @@ function inputElement() {
   return window.document.body.querySelector(".aa-Form .aa-Input");
 }
 
+// A collapsed sidebar menu holding the search box opens on this event, since a
+// closed (inert) menu cannot take focus.
+function revealSearchInput() {
+  inputElement()?.dispatchEvent(
+    new CustomEvent("quarto-search-reveal", { bubbles: true })
+  );
+}
+
 function focusSearchInput() {
   setTimeout(() => {
     const inputEl = inputElement();
     if (inputEl) {
+      // Revealed here too, not only before the delay: on load the menu is
+      // built after this script's handler.
+      revealSearchInput();
       inputEl.focus();
     }
   }, 50);

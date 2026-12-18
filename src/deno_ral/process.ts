@@ -44,8 +44,8 @@ export interface ExecOutput extends ExitStatus {
 export interface ChildProcess {
   readonly pid: number;
   readonly stdin: WritableStream<Uint8Array> | null;
-  readonly stdout: ReadableStream<Uint8Array> | null;
-  readonly stderr: ReadableStream<Uint8Array> | null;
+  readonly stdout: ReadableStream<Uint8Array<ArrayBuffer>> | null;
+  readonly stderr: ReadableStream<Uint8Array<ArrayBuffer>> | null;
   readonly status: Promise<ExitStatus>;
   kill(signal?: Signal): void;
 }
