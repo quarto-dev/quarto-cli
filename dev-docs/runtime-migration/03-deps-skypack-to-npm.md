@@ -594,11 +594,11 @@ git commit -m "Bundle gate: render a French date (moment-guess and dayjs from np
 
 ### Task 7: Push and open the PR
 
-- [ ] **Step 1 (maintainer): Push the branch and open the PR**
+- [x] **Step 1 (maintainer): Push the branch and open the PR**
 
 After the wrap-up (the Verification below and `AGENTS.md` "Coordinator"), push `rt/03-deps-skypack-to-npm` to `upstream` and open the PR from there.
 
-- [ ] **Step 2: Read the PR checks**
+- [x] **Step 2: Read the PR checks**
 
 `Bundle Test` (three OSes, including the date render of Task 6), `Smoke Tests` and `Runtime Boundary` are green; paste the output of Task 6 Step 1 in the PR description.
 
@@ -632,15 +632,15 @@ On the PR (Task 7 Step 2): `Bundle Test` (three OSes, including the date render)
 
 ## Review checklist
 
-- [ ] Versions are identical to the skypack entries (`js-yaml@4.1.1`, `dayjs@1.8.21`, `moment-guess@1.2.4`, `ansi_up@6.0.2`, `acorn@8.4.0`, `acorn-walk@8.2.0`, `binary-search-bounds@2.0.5`, `blueimp-md5@2.19.0`, `@observablehq/parser@4.5.0`, `slimdom@4.2.0`, `fontoxpath@3.29.1`, `scss-parser@1.0.6`).
-- [ ] `observablehq/parser` points at `/src/index.js` and the commit message says why.
-- [ ] `dayjs/` keeps the trailing-slash prefix form so `dayjs/dayjs.min.js` still resolves.
-- [ ] No consumer file changed (`git diff --stat` touches `src/import_map.json`, `deno.lock`, the new test, `.github/workflows/test-bundle.yml`, the new fixture `tests/docs/date/fr-compact.qmd` and this plan's execution log only). Tasks 3 and 5 have the maintainer-approved exceptions described in their execution-log Deviations lines.
-- [ ] Every commit that changes `src/import_map.json` also changes `deno.lock`.
-- [ ] Task 6 ran the bundle on an empty `DENO_DIR` and Sass cache; the PR description pastes its output.
-- [ ] `diff` and `js-yaml` removals are backed by the empty grep in Task 5 step 1.
-- [ ] The contract test imports each name exactly as the consumer does (default vs named), `loadAll` included.
-- [ ] Each `deno.lock` diff only adds lines, apart from the `acorn-class-fields` peer line named in Task 3.
+- [x] Versions are identical to the skypack entries (`js-yaml@4.1.1`, `dayjs@1.8.21`, `moment-guess@1.2.4`, `ansi_up@6.0.2`, `acorn@8.4.0`, `acorn-walk@8.2.0`, `binary-search-bounds@2.0.5`, `blueimp-md5@2.19.0`, `@observablehq/parser@4.5.0`, `slimdom@4.2.0`, `fontoxpath@3.29.1`, `scss-parser@1.0.6`).
+- [x] `observablehq/parser` points at `/src/index.js` and the commit message says why.
+- [x] `dayjs/` keeps the trailing-slash prefix form so `dayjs/dayjs.min.js` still resolves.
+- [x] No consumer file changed (`git diff --stat` touches `src/import_map.json`, `deno.lock`, the new test, `.github/workflows/test-bundle.yml`, the new fixture `tests/docs/date/fr-compact.qmd` and this plan's execution log only). Tasks 3 and 5 have the maintainer-approved exceptions described in their execution-log Deviations lines.
+- [x] Every commit that changes `src/import_map.json` also changes `deno.lock`.
+- [x] Task 6 ran the bundle on an empty `DENO_DIR` and Sass cache; the PR description pastes its output.
+- [x] `diff` and `js-yaml` removals are backed by the empty grep in Task 5 step 1.
+- [x] The contract test imports each name exactly as the consumer does (default vs named), `loadAll` included.
+- [x] Each `deno.lock` diff only adds lines, apart from the `acorn-class-fields` peer line named in Task 3.
 
 ## Risks and rollback
 
@@ -904,3 +904,19 @@ One entry per task: the commands run and their quoted output.
 - Post-review: the gate's Typst render already exercises `blueimp-md5`. Every Typst render calls `getAvailableTypstFonts`, whose cache key comes from `md5HashSync`. With `blueimpMd5(content)` in `src/core/hash.ts` temporarily replaced by a non-callable value (reverted), a dev-build `--to typst` render of a one-line document failed with `ERROR: TypeError: 0 is not a function`.
 - Post-review: the callouts render passes with a broken `scss-parser`, because `src/core/sass.ts` catches `SCSSParsingError`, warns, and compiles without the exported color variables. The gate now also renders `tests/docs/smoke-all/2026/07/14/issue-14687.qmd` and greps its `_files` directory for `--quarto-scss-export-issue-14687-color`. With a fresh Sass cache on the dev build, the render exits 0 and the grep finds the variable (exit 0); with `parse` in `src/core/sass/add-css-vars.ts` temporarily replaced by a non-callable value (reverted), the render still exits 0 and prints `Error adding css vars`, and the grep finds nothing (exit 1). The bundled run of this render is left to the `Bundle Test` workflow.
 - Post-review: the built bundle contains `moment-guess`'s `dist/bundle.esm.js` (its `module` entry), not `dist/bundle.js`; `blueimp-md5`, `scss-parser` and `dayjs/dayjs.min.js` are the CommonJS-wrapped modules. Task 6's text and the Risks section say so; the acceptance criterion for `build-artifacts` allows the analysis-cache drift that Task 3 and the Verification section already record.
+
+### Wrap-up
+
+- Verification ran in full on Windows before the rebase onto `upstream/main`: `deno_cache` deleted and `configure.cmd` rebuilt it from the frozen lock (exit 0, `git status --short` empty); `quarto --version` printed `99.9.9`; `quarto check` all OK; the unit and smoke set gave 91 passed and 1 failed (`with-julia.qmd`, the shared Julia environment failure recorded in Task 3); the smoke-all set gave 5 passed.
+- After the rebase, the branch's only change outside `dev-docs/` is the Sass render and CSS grep in `.github/workflows/test-bundle.yml`; `src/` and `tests/` are unchanged. Reruns at `819c408d9`:
+  ```text
+  99.9.9
+  OK: every remote module the tests reach is in the locked graph (714 remote modules, 373 test files)
+  src           86 (baseline 86)        7 (baseline 7)
+  tests         776 (baseline 776)      173 (baseline 173)
+  OK: no count exceeds the baseline.
+  ```
+  `dev-call build-artifacts` exited 0 with no `Failure:` line; `git status --short src/resources` showed only `src/resources/formats/html/esbuild-analysis-cache.json`, restored.
+- The three whole-branch checks of `AGENTS.md` against `upstream/main...HEAD` print nothing. Every commit that changes `src/import_map.json` (`6665011db`, `14aabb42b`, `229352338`, `c641a555e`) also changes `deno.lock`; `git diff --numstat upstream/main...HEAD -- deno.lock` gives `145 7`, and the 7 removed lines are the `acorn-class-fields` peer move of Task 3. No source file imports `diff` or `js-yaml`.
+- Task 7 Step 1: the branch is on `upstream` and the PR is quarto-dev/quarto-cli#15535.
+- Task 7 Step 2: all 51 checks on `819c408d9` passed (Bundle Test on three OSes, Smoke Tests, Runtime Boundary among them); the PR description carries the Task 6 Step 1 output.
