@@ -114,13 +114,22 @@ export async function execProcess(
       const kWindowSize = 4096;
       const buffer = new TextEncoder().encode(stdin);
       let offset = 0;
-      while (offset < buffer.length) {
-        const end = Math.min(offset + kWindowSize, buffer.length);
-        const window = buffer.subarray(offset, end);
-        await stdinWriter.write(window);
-        offset += window.byteLength;
+      try {
+        while (offset < buffer.length) {
+          const end = Math.min(offset + kWindowSize, buffer.length);
+          const window = buffer.subarray(offset, end);
+          await stdinWriter.write(window);
+          offset += window.byteLength;
+        }
+      } catch (e) {
+        // The child exited (or closed stdin) before reading all of its input:
+        // a broken pipe. Its exit status reports any real problem, and its
+        // output still has to be read, or both pipes stay open and the
+        // child's own error is replaced by the pipe error.
+        debug(`[execProcess] stdin.write() rejected: ${e}`);
+      } finally {
+        stdinWriter.releaseLock();
       }
-      stdinWriter.releaseLock();
       try {
         await process.stdin.close();
       } catch (e) {
