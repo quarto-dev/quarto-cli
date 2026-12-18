@@ -20,6 +20,7 @@ import { assert, assertEquals } from "testing/asserts";
 import { join } from "../../src/deno_ral/path.ts";
 import { singleFileProjectContext } from "../../src/project/types/single-file/single-file.ts";
 import { projectContext } from "../../src/project/project-context.ts";
+import { withProjectCleanup } from "../../src/project/project-shared.ts";
 import { notebookContext } from "../../src/render/notebook/notebook-context.ts";
 import { initYamlIntelligenceResourcesFromFilesystem } from "../../src/core/schema/utils.ts";
 import { safeRemoveSync } from "../../src/core/path.ts";
@@ -45,21 +46,22 @@ unitTest(
 
       const project = await singleFileProjectContext(file, notebookContext());
 
-      // First resolve with no _brand.yml: brand is undefined and the
-      // result is cached on the persistent project context.
-      const before = await project.resolveBrand();
-      assertEquals(before, undefined, "no _brand.yml yet, brand must be undefined");
+      await withProjectCleanup(project, async () => {
+        // First resolve with no _brand.yml: brand is undefined and the
+        // result is cached on the persistent project context.
+        const before = await project.resolveBrand();
+        assertEquals(before, undefined, "no _brand.yml yet, brand must be undefined");
 
-      // User adds _brand.yml while the (preview) context is still alive.
-      Deno.writeTextFileSync(brandFile, BRAND_YML);
+        // User adds _brand.yml while the (preview) context is still alive.
+        Deno.writeTextFileSync(brandFile, BRAND_YML);
 
-      // A subsequent resolve must pick up the newly-added brand.
-      const after = await project.resolveBrand();
-      assert(
-        after !== undefined,
-        "brand must be resolved after _brand.yml is added (currently stale-cached as undefined)",
-      );
-      project.cleanup();
+        // A subsequent resolve must pick up the newly-added brand.
+        const after = await project.resolveBrand();
+        assert(
+          after !== undefined,
+          "brand must be resolved after _brand.yml is added (currently stale-cached as undefined)",
+        );
+      });
     } finally {
       safeRemoveSync(tmpDir, { recursive: true });
     }
@@ -81,19 +83,20 @@ unitTest(
 
       const project = await singleFileProjectContext(file, notebookContext());
 
-      const before = await project.resolveBrand();
-      assert(before !== undefined, "_brand.yml present, brand must resolve");
+      await withProjectCleanup(project, async () => {
+        const before = await project.resolveBrand();
+        assert(before !== undefined, "_brand.yml present, brand must resolve");
 
-      // User removes/deactivates _brand.yml mid-session (the `.bak` case).
-      Deno.removeSync(brandFile);
+        // User removes/deactivates _brand.yml mid-session (the `.bak` case).
+        Deno.removeSync(brandFile);
 
-      const after = await project.resolveBrand();
-      assertEquals(
-        after,
-        undefined,
-        "brand must revert to undefined after _brand.yml is removed (currently stale-cached as defined)",
-      );
-      project.cleanup();
+        const after = await project.resolveBrand();
+        assertEquals(
+          after,
+          undefined,
+          "brand must revert to undefined after _brand.yml is removed (currently stale-cached as defined)",
+        );
+      });
     } finally {
       safeRemoveSync(tmpDir, { recursive: true });
     }
