@@ -20,7 +20,7 @@
 
 import { join } from "../../../deno_ral/path.ts";
 import { md5HashSync } from "../../../core/hash.ts";
-import { sleep } from "../../../core/async.ts";
+import { cancellableSleep, raceTimeout } from "../../../core/async.ts";
 import { formatResourcePath } from "../../../core/resources.ts";
 import { connectCdp, launchChrome } from "../../../core/cri/launch.ts";
 import cdp from "../../../core/cri/deno-cri/index.js";
@@ -434,10 +434,11 @@ function sendWithin(
   method: string,
   params: Record<string, unknown> = {},
 ): Promise<void> {
-  return Promise.race([
+  return raceTimeout(
     client.send(method, params).then(() => {}, () => {}),
-    sleep(kRecoveryBudget).then(() => {}),
-  ]);
+    kRecoveryBudget,
+    undefined,
+  );
 }
 
 /** Exported for unit tests; runAxeScan is the real caller. */
@@ -486,6 +487,22 @@ export async function scanCell(
       );
     }
     return client.send<T>(method, params);
+  };
+
+  // The run's own waits (readiness fallback, --settle). Tracked so abandoning
+  // the cell can end them: nothing else would stop a nap that outlives it.
+  const naps = new Set<() => void>();
+  const nap = async (delay: number): Promise<void> => {
+    if (abandoned) {
+      return;
+    }
+    const sleeping = cancellableSleep(delay);
+    naps.add(sleeping.cancel);
+    try {
+      await sleeping.promise;
+    } finally {
+      naps.delete(sleeping.cancel);
+    }
   };
 
   const load = client.once("Page.loadEventFired");
@@ -546,12 +563,12 @@ export async function scanCell(
           },
         );
         if (evaluateError(ready)) {
-          await sleep(kReadinessFallback);
+          await nap(kReadinessFallback);
         }
       } catch (_e) {
-        await sleep(kReadinessFallback);
+        await nap(kReadinessFallback);
       }
-      await sleep(config.settle);
+      await nap(config.settle);
 
       // The document must still be the page we asked for: a redirect fires
       // during the settle window, and axe would otherwise audit the
@@ -646,10 +663,7 @@ export async function scanCell(
   })();
 
   const timedOut = Symbol("timeout");
-  const outcome = await Promise.race([
-    run,
-    sleep(config.timeout).then(() => timedOut),
-  ]);
+  const outcome = await raceTimeout(run, config.timeout, timedOut);
 
   let result: AxeCell;
   if (outcome !== timedOut) {
@@ -659,13 +673,18 @@ export async function scanCell(
     // next step, and take the page down so a hung axe.run() can't bleed into
     // the next cell.
     abandoned = true;
+    // The abandoned run may be mid-nap: wake it so it meets the abandoned
+    // send and ends, instead of holding a timer past the cell.
+    for (const wake of [...naps]) {
+      wake();
+    }
     load.cancel();
     const reset = client.once("Page.loadEventFired");
     await sendWithin(client, "Page.navigate", { url: "about:blank" });
     // Absorb the reset's own load event here: the next cell registers its
     // waiter before it navigates, and an in-flight about:blank load would
     // resolve that waiter early, probing the next page mid-load.
-    await Promise.race([reset.event, sleep(kRecoveryBudget)]);
+    await raceTimeout(reset.event, kRecoveryBudget, undefined);
     reset.cancel();
     result = cell("timeout", {
       message: `cell exceeded --timeout of ${config.timeout}ms`,

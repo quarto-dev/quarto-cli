@@ -69,14 +69,21 @@ export async function execProcess(
   timeout?: number,
 ): Promise<ProcessResult> {
   const withTimeout = <T>(promise: Promise<T>): Promise<T> => {
-    return timeout
-      ? Promise.race([
-        promise,
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Process timed out")), timeout)
-        ),
-      ]) as Promise<T>
-      : promise;
+    if (!timeout) {
+      return promise;
+    }
+    // Clear the timer once the race settles: a process that wins must not
+    // leave it armed for the rest of `timeout`.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Process timed out")),
+          timeout,
+        );
+      }),
+    ]).finally(() => clearTimeout(timer));
   };
   ensureCleanup();
   // define process
