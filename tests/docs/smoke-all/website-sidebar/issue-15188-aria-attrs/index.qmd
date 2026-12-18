@@ -12,7 +12,7 @@ _quarto:
           - 'a.quarto-navigation-tool.dropdown-toggle[role="button"]'
           - '#quarto-sidebar a.sidebar-link.active[aria-current="page"]'
           - '#quarto-sidebar a.sidebar-link[href$="page2.html"]:not([aria-current])'
-          - 'a.quarto-title-author-email[aria-label="Email Jane Doe"]'
+          - 'a.quarto-title-author-email[aria-label="Email Jane Doe"] > i.bi-envelope[aria-hidden="true"]'
         -
           - '[role="link"][data-bs-toggle="dropdown"]'
 ---
