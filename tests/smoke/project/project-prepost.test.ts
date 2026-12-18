@@ -8,6 +8,7 @@ import { docs } from "../../utils.ts";
 
 import { join } from "../../../src/deno_ral/path.ts";
 import { existsSync } from "../../../src/deno_ral/fs.ts";
+import { cwd } from "../../../src/deno_ral/process.ts";
 import { testQuartoCmd } from "../../test.ts";
 import { fileExists, noErrors, printsMessage, validJsonWithFields, verifyNoPath, verifyPath } from "../../verify.ts";
 import { normalizePath, safeRemoveIfExists } from "../../../src/core/path.ts";
@@ -56,6 +57,22 @@ testQuartoCmd(
       if (existsSync(mutateRenderOutDir)) {
         await Deno.remove(mutateRenderOutDir, { recursive: true });
       }
+    },
+  },
+);
+
+// A failing post-render script (after a pre-render script re-created the
+// project context) must fail the render without leaking the re-created context.
+const failingPostRenderDir = docs("project/prepost/failing-postrender");
+const failingPostRenderOutDir = join(cwd(), failingPostRenderDir, "_output");
+
+testQuartoCmd(
+  "render",
+  [failingPostRenderDir],
+  [printsMessage({level: "ERROR", regex: /./gm})],
+  {
+    teardown: async () => {
+      safeRemoveIfExists(failingPostRenderOutDir);
     },
   },
 );

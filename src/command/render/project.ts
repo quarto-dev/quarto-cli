@@ -246,10 +246,38 @@ const getProjectRenderScripts = async (
   return { preRenderScripts, postRenderScripts };
 };
 
+// Contexts and ownership: the `context` argument belongs to the caller
+// (preview, serve and watch reuse it across renders), so we do not close it,
+// with one exception: under `options.forceClean` (the synthetic --output-dir
+// project, #13625) the context we return is closed before `.quarto` is removed.
+// When pre-render scripts run, we build a replacement context (and return it in
+// the result). It is ours until returned: close it if we throw before that.
 export async function renderProject(
   context: ProjectContext,
   pOptions: RenderOptions,
   pFiles?: string[],
+): Promise<RenderResult> {
+  let replacement: ProjectContext | undefined;
+  try {
+    return await renderProjectWithContext(
+      context,
+      pOptions,
+      pFiles,
+      (newContext) => {
+        replacement = newContext;
+      },
+    );
+  } catch (e) {
+    replacement?.cleanup();
+    throw e;
+  }
+}
+
+async function renderProjectWithContext(
+  context: ProjectContext,
+  pOptions: RenderOptions,
+  pFiles: string[] | undefined,
+  onReplacementContext?: (context: ProjectContext) => void,
 ): Promise<RenderResult> {
   const { preRenderScripts, postRenderScripts } = await getProjectRenderScripts(
     context,
@@ -345,12 +373,15 @@ export async function renderProject(
     );
 
     // re-initialize project context
+    // (the replacement is owned by renderProject() until it is returned, see
+    // the wrapper above)
     context = await projectContextForDirectory(
       context.dir,
       context.notebookContext,
       projectRenderConfig.options,
       { extensionMetadataPolicy: "fatal" },
     );
+    onReplacementContext?.(context);
 
     // Validate that certain project properties haven't been mutated
     noMutationValidations(projType, projOutputDir, projDir).some(

@@ -108,9 +108,11 @@ Each built context opens a `Deno.Kv` disk cache via `createProjectCache()` (`src
 
 If anything throws after the context is built (`type.config()`, the input walk, `mergeExtensionMetadataForContext()` under the `"fatal"` policy), each branch calls `context.cleanup()` before rethrowing, so the cache is closed and the temp dir removed right away.
 
-The membership fallback returns `undefined` **after** creating the cache, without calling cleanup: the handle stays open for the process lifetime (not fixed yet).
-On Windows the project dir then cannot be removed in-process (os error 32).
+The membership fallback used to return `undefined` after creating the cache without calling cleanup (since fixed); an unclosed handle keeps the project dir from being removed in-process on Windows (os error 32).
 Any new early return after the context is built must close `diskCache` and clean `temp`.
+
+Whoever builds a context closes it with `cleanup()`. In particular, a command that builds a context only for a lookup (for example `ensureBrandDirectory` reading `project.dir`) must call `cleanup()`, and so must a caller that passes a context it built to `render()` (`check`, `checkRender`). The CLI hides a missing close because it ends with `exitWithCleanup`; in-process callers (tests, preview, serve) do not.
+`renderProject()` does not close the context it is given (preview, serve and watch reuse it), with one exception: under `forceClean` (the synthetic `--output-dir` project, #13625) it closes the context it returns before removing `.quarto`. It owns the replacement it builds after pre-render scripts until it returns it, and closes it if it throws. `render()` closes the context it built (not one passed in) when `renderProject()` throws or returns a different one.
 
 ## Which commands pay for the walk
 

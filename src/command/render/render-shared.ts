@@ -37,6 +37,36 @@ import { ProjectContext } from "../../project/types.ts";
 import { statSync } from "../../deno_ral/fs.ts";
 import { env } from "../../deno_ral/env.ts";
 
+// Run renderProject() for a context render() may have built. renderProject()
+// does not close the context it is given (apart from the forceClean case, where
+// it returns that same context), and may return a different one: it re-creates
+// the context after pre-render scripts. When we built the context and the
+// result does not carry it, nobody else will close it: do it here.
+// Closing the original is safe: the result's files, baseDir and context all
+// belong to the replacement, and the original's temp dir holds nothing the
+// result references. The `result.context !== context` guard also keeps the
+// forceClean case from being closed twice.
+async function renderProjectOwningContext(
+  context: ProjectContext,
+  ownsContext: boolean,
+  options: RenderOptions,
+  files?: string[],
+): Promise<RenderResult> {
+  if (!ownsContext) {
+    return await renderProject(context, options, files);
+  }
+  try {
+    const result = await renderProject(context, options, files);
+    if (result.context !== context) {
+      context.cleanup();
+    }
+    return result;
+  } catch (e) {
+    context.cleanup();
+    throw e;
+  }
+}
+
 export async function render(
   path: string,
   options: RenderOptions,
@@ -54,6 +84,11 @@ export async function render(
       extensionMetadataPolicy: "fatal",
     }));
 
+  // Whether render() built `context` itself (and so must close it if it does
+  // not end up in the result). A context passed in via `pContext` belongs to
+  // the caller (preview, serve, watch keep using it), so never close that one.
+  let ownsContext = !pContext;
+
   // Create a synthetic project when --output-dir is used without a real project.
   // Triggers in two situations:
   //   1. No context yet (render path: no _quarto.yml found above)
@@ -66,6 +101,7 @@ export async function render(
     context = await projectContextForDirectory(path, nbContext, options, {
       extensionMetadataPolicy: "fatal",
     });
+    ownsContext = !!context;
 
     // forceClean signals this is a synthetic project that needs full cleanup
     // including removing the .quarto scratch directory after rendering (#13625)
@@ -97,8 +133,9 @@ export async function render(
           file.startsWith(renderDir)
         );
       }
-      return renderProject(
+      return renderProjectOwningContext(
         context,
+        ownsContext,
         options,
         files,
       );
@@ -112,7 +149,7 @@ export async function render(
     // if there is a project file then treat this as a project render
     // if the passed file is in the render list
     if (isProjectInputFile(path, context)) {
-      return renderProject(context, options, [path]);
+      return renderProjectOwningContext(context, ownsContext, options, [path]);
     }
   }
 
