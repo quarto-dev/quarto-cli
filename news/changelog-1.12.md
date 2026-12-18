@@ -1,5 +1,10 @@
 All changes included in 1.12:
 
+## Regression fixes
+
+- ([#15394](https://github.com/quarto-dev/quarto-cli/issues/15394)): Fix Word callouts ending with an extra empty line when their content ends with text, a list or a code block (regression introduced in v1.8.1), and `simple` and `minimal` callouts ending with a table making Word refuse to open the document and LibreOffice show their content outside the callout box. (reported by @JoKeyser)
+- ([#15486](https://github.com/quarto-dev/quarto-cli/issues/15486)): Fix Quarto installing and starting on macOS older than 14 (Sonoma), where HTML renders and `quarto check` then failed with `Theme file compilation failed` (regression introduced in v1.10.18, whose bundled Dart Sass needs macOS 14). The macOS installer now refuses to install on older macOS, and `quarto` stops with an error explaining the requirement, which `QUARTO_SKIP_MACOS_VERSION_CHECK=1` bypasses. With `QUARTO_DART_SASS` pointing to an existing Sass, which replaces the bundled one, `quarto` requires macOS 12 instead, but the installer still requires macOS 14, so use the macOS tarball on macOS 12 and 13.
+
 ## Dependencies
 
 - ([#15275](https://github.com/quarto-dev/quarto-cli/pull/15275)): Update dependencies:
@@ -22,12 +27,20 @@ All changes included in 1.12:
 
 ## Accessibility
 
+- ([#14755](https://github.com/quarto-dev/quarto-cli/issues/14755)): Remove the orphan `listitem` role from citations placed in the margin and from the appendix "cite as" entry. (author: @mcanouil)
+- ([#14838](https://github.com/quarto-dev/quarto-cli/issues/14838)): Fix the floating color scheme toggle being the last stop in keyboard and screen reader order on pages without a navbar; it now comes before the main content. (author: @mcanouil)
+- ([#14969](https://github.com/quarto-dev/quarto-cli/issues/14969)): Fix the collapsed table of contents and sidebar menus, shown in reader mode or when wide content overlaps them: their toggles can now be opened with the keyboard and tell screen readers whether they are expanded, and links hidden behind or inside a closed menu no longer take focus.
 - ([#15170](https://github.com/quarto-dev/quarto-cli/issues/15170)): Fix the lightbox link of an off-theme `.light-content` or `.dark-content` image staying in the tab order and opening the hidden image. The link is now hidden together with its image. (author: @mcanouil)
+- ([#15173](https://github.com/quarto-dev/quarto-cli/issues/15173)): Fix inline links in the cells of table listings having no underline, so they are no longer marked by color alone. Links that fill a whole cell stay plain. (author: @mcanouil)
+- ([#15187](https://github.com/quarto-dev/quarto-cli/issues/15187)): Fix keyboard access to the "Back to top" button (`back-to-top-navigation`): it now appears when focused and returns focus to the top of the page when activated. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Announce every link that opens a new tab to screen readers, not only links opened by `link-external-newwindow`. (author: @mcanouil)
 - ([#15306](https://github.com/quarto-dev/quarto-cli/issues/15306)): Fix the notebook preview title taking the theme's heading color on the primary-colored header bar, which left it low-contrast or unreadable with themes such as `lux` or a custom `$headings-color`. The title now uses the same color as the header buttons. (author: @SabyaXSachi)
 - ([#15401](https://github.com/quarto-dev/quarto-cli/issues/15401)): Fix overlapping links in the TOC sidebar's "Other Formats", "Other Links" and "Code Links" lists and repository actions ("Edit this page", ...), which failed WCAG 2.5.8 (Target Size). (author: @chanellebingham)
 - ([#15428](https://github.com/quarto-dev/quarto-cli/issues/15428)): Fix the Reveal.js chalkboard buttons not being reachable or operable with the keyboard, nor announced as buttons by screen readers. (author: @seragAhmed)
+- ([#15438](https://github.com/quarto-dev/quarto-cli/issues/15438)): Fix the table of contents marking the entry for the section in view for sighted readers only, so screen readers can now tell which entry is current. (author: @chanellebingham)
+- ([#15440](https://github.com/quarto-dev/quarto-cli/issues/15440)): Announce navbar and sidebar links that open a new tab to screen readers, like other links. They still get no external link icon.
 - ([#15447](https://github.com/quarto-dev/quarto-cli/issues/15447)): Fix the dashboard card expand button drawing its icon in black, which made it nearly invisible in dark mode. The icon now uses the button's text color.
+- ([#15517](https://github.com/quarto-dev/quarto-cli/issues/15517)): Fix the collapsed "On this page" menu, shown in reader mode or when wide content overlaps the table of contents, which kept marking the section that was in view when the menu appeared and left the current section's subsections collapsed.
 
 ## Formats
 
@@ -41,7 +54,9 @@ All changes included in 1.12:
 ### `html`
 
 - ([#9606](https://github.com/quarto-dev/quarto-cli/issues/9606)): Fix `format-links` entries written as `{format, text}` adding a second, default link for the same format instead of renaming its link.
+- ([#15179](https://github.com/quarto-dev/quarto-cli/issues/15179)): Fix the color scheme toggle icon drawing larger than the other tools in the docked sidebar tools row. The color scheme and reader mode toggle icons now follow the font size of their container. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix `link-external-newwindow` overriding a `target` set explicitly on a link. (author: @mcanouil)
+- ([#15296](https://github.com/quarto-dev/quarto-cli/issues/15296)): Fix pages failing to work when the browser blocks site storage: the announcement now shows, and colour scheme, tabset and reader mode choices last for the page view. (author: @mcanouil)
 - ([#15297](https://github.com/quarto-dev/quarto-cli/issues/15297)): Fix the table of contents highlight not following the scroll position when a heading id contains a `%` or a `:`. (author: @chenyangsu)
 - ([#15320](https://github.com/quarto-dev/quarto-cli/pull/15320)): Update `theme: pandoc` to Pandoc 3.13's styles:
   - Links inherit the text color unless `linkcolor` is set, and horizontal rules and table borders follow the text color.
@@ -74,6 +89,9 @@ All changes included in 1.12:
   - Horizontal rules are full-width, using Typst 0.15's native `divider`. A Typst binary set with `QUARTO_TYPST` must be 0.15 or later.
   - In a tight definition list, a one-paragraph definition now sits on the same line as its term.
   - Bibliographies apply the hanging indent and entry spacing of the CSL style, which were dropped before.
+- ([#15414](https://github.com/quarto-dev/quarto-cli/issues/15414)): Add the callout `kind` and `appearance` as named arguments to the Typst `callout()` function. Templates and extensions that redefine `callout()` must accept them, for example with `..args`. (author: @mcanouil)
+- ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix Typst compilation failing for cross-referenced callouts when a callout title or prefix set under `language:` contains a double quote.
+- ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix untitled callouts without a cross-reference showing their type's name as a title when their appearance is not `default`, such as "None" for a plain `.callout`. As in other formats, they now have no title bar. Templates and extensions that redefine `callout()` receive `title: none` for these callouts.
 
 ## Projects
 
@@ -84,6 +102,10 @@ All changes included in 1.12:
 - ([#15366](https://github.com/quarto-dev/quarto-cli/pull/15366)): Fix name particles such as `de` or `van` missing from author names in listings and their RSS feeds, and `undefined` shown for a structured author name without a given name.
 - ([#15421](https://github.com/quarto-dev/quarto-cli/issues/15421)): Fix misaligned headings in grid columns on narrow screens in websites.
 - ([#15446](https://github.com/quarto-dev/quarto-cli/issues/15446)): Fix fonts and other files under `_extensions/` failing to load on Windows when a `url()` in an `include-in-header` style block references them, because the rewritten path used backslashes.
+
+## Lua API
+
+- ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix render failure when a Lua filter creates a callout with `quarto.Callout()` without a `type`. Such a callout now renders like a markdown `.callout`.
 
 ## Commands
 
@@ -100,6 +122,10 @@ All changes included in 1.12:
 
 - ([#15321](https://github.com/quarto-dev/quarto-cli/pull/15321)): Support Pandoc's `--math-method` option, so `--math-method=katex` works with `--embed-resources` and in `llms.md` output, as `--katex` does.
 - ([#15358](https://github.com/quarto-dev/quarto-cli/pull/15358)): Fix equation numbers missing from HTML output when the math method is chosen with `--mathml` or `--math-method`.
+
+### `quarto run`
+
+- ([#15490](https://github.com/quarto-dev/quarto-cli/pull/15490)): `quarto run`, project `pre-render`/`post-render` scripts and `ipynb-filters` now print a one-time warning when they run a TypeScript or JavaScript script on Deno: starting with Quarto 1.13 these scripts run on Node by default, and scripts that use the `Deno` API or `stdlib/*` imports may need changes (see <https://quarto.org/docs/projects/scripts-deno-to-node.html>). Quarto's own bundled scripts never show it. Set `QUARTO_RUN_DENO_NOTICE=0` to hide the warning.
 
 ## Extensions
 

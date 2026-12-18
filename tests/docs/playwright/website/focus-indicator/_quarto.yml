@@ -3,6 +3,7 @@ project:
 
 website:
   title: "focus-indicator"
+  back-to-top-navigation: true
   search:
     location: sidebar
   navbar:

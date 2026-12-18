@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "issue-15430.qmd",
+      "status": "passed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "html",
+          "status": "passed",
+          "reason": null,
+          "render": {
+            "ok": true,
+            "error": null
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "noErrors",
+              "status": "passed",
+              "positive": 0,
+              "negative": 0,
+              "implicit": false,
+              "message": null
+            },
+            {
+              "kind": "ensureHtmlElements",
+              "status": "passed",
+              "positive": 0,
+              "negative": 1,
+              "implicit": false,
+              "message": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "expected_failures": 0
+  }
+}

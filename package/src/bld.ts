@@ -12,9 +12,6 @@ import { prepareDist } from "./common/prepare-dist.ts";
 import { updateHtmlDependencies } from "./common/update-html-dependencies.ts";
 import { makeInstallerDeb, makeInstallerRpm } from "./linux/installer.ts";
 import { makeInstallerMac } from "./macos/installer.ts";
-import {
-  compileQuartoLatexmkCommand,
-} from "./common/compile-quarto-latexmk.ts";
 import { makeInstallerWindows } from "./windows/installer.ts";
 
 import { appendLogOptions } from "../../src/core/log.ts";
@@ -107,9 +104,6 @@ function getCommands() {
   commands.push(
     packageCommand(makeInstallerExternal, "make-installer-dir")
       .description("Copies Quarto-only files, omitting dependencies, to specified location (for use in third party packaging)"),
-  );
-  commands.push(
-    compileQuartoLatexmkCommand(),
   );
   commands.push(
     cycleDependenciesCommand(),

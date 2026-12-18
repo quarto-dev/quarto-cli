@@ -1,0 +1,16 @@
+project:
+  type: website
+
+website:
+  title: "back-to-top-keyboard"
+  back-to-top-navigation: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+  page-footer:
+    center: "Footer with [a link](https://quarto.org)"
+
+format:
+  html:
+    theme: cosmo

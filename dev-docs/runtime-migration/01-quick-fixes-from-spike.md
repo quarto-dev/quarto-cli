@@ -1,5 +1,7 @@
 # PR 01: Quick fixes from the Node spike
 
+> **Status (2026-12-09): closed, no PR.** Nothing is left to land. Task 1 (`assert` → `with` on the two dynamic JSON imports) landed with PR 00a. The sorted bslib order of Task 2 landed with PR 12 (#15426): `bslibComponentRules` calls the layer's `readDirSync`, which sorts by name, and `tests/unit/ral/fs.test.ts` ("readDirSync and readDir are sorted by name") pins that order. `concatenateDirFiles` and `tests/unit/format-html-bslib-order.test.ts` were not written. The body below is the original plan, unchanged.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
 

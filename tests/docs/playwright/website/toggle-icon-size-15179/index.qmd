@@ -1,0 +1,5 @@
+---
+title: "Colour scheme toggle icon size (#15179)"
+---
+
+The colour scheme toggle in the docked sidebar tools row must draw its icon at the same size as the other tools.

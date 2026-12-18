@@ -28,16 +28,15 @@ import {
   gitChanges,
   hasStdImport,
   kRalDenoReplacements,
-  kScopes,
   lowerBaseline,
   measure,
   parseAddedLines,
   parseBaseline,
   renderDelta,
-  scopesOf,
   stdModuleOf,
   stdSuggestion,
 } from "../../../tools/check-runtime-boundary.ts";
+import { kScopes, scopesOf } from "../../../tools/runtime-boundary-scopes.ts";
 
 // Built at runtime so this file's text is not counted by the ratchet itself.
 const DENO = ["De", "no"].join("") + ".";

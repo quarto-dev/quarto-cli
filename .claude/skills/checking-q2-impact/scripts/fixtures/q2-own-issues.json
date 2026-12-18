@@ -1,0 +1,134 @@
+[
+  {
+    "number": 1601,
+    "title": "Port from Quarto 1: Move navbar search after nav links so tab order matches visual order",
+    "state": "OPEN",
+    "stateReason": null,
+    "closedAt": null,
+    "body": "quarto-dev/quarto-cli#14754 (Move navbar search after nav links so tab order matches visual order) fixed quarto-dev/quarto-cli#7058 in Quarto 1: keyboard focus reached the navbar search box before the nav links. q2 still puts the search box first.\n\n[...trimmed...]\n\n<!-- quarto-cli-pr: 14754 -->",
+    "closedByPullRequestsReferences": {
+      "nodes": [
+        {
+          "mergeCommit": null
+        }
+      ]
+    },
+    "timelineItems": {
+      "nodes": []
+    }
+  },
+  {
+    "number": 1600,
+    "title": "Port from Quarto 1: Fix callout title option rendered as HTML title attribute",
+    "state": "CLOSED",
+    "stateReason": "COMPLETED",
+    "closedAt": "2026-12-16T21:47:30Z",
+    "body": "quarto-dev/quarto-cli#15051 (Stop callout title option leaking as HTML title attribute) changed Quarto 1 so that a callout's `title=\"...\"` option no longer ends up as an HTML `title` attribute on the rendered callout. q2 still emits it.\n\n[...trimmed...]\n\n<!-- quarto-cli-pr: 15051 -->",
+    "closedByPullRequestsReferences": {
+      "nodes": [
+        {
+          "mergeCommit": {
+            "oid": "032bf502dd9d8ca2197baaa7b71bd3887a43dd4b"
+          }
+        }
+      ]
+    },
+    "timelineItems": {
+      "nodes": [
+        {
+          "closer": {
+            "__typename": "PullRequest",
+            "mergeCommit": {
+              "oid": "032bf502dd9d8ca2197baaa7b71bd3887a43dd4b"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 1615,
+    "title": "Port from Quarto 1: Fix overlapping links in the TOC sidebar's Other Formats, Other Links and Code Links lists",
+    "state": "CLOSED",
+    "stateReason": "COMPLETED",
+    "closedAt": "2026-12-16T20:18:15Z",
+    "body": "quarto-dev/quarto-cli#15443 (Fix overlapping links in the TOC sidebar's Other Formats, Other Links and Code Links lists) added `display: block` to the margin sidebar's link rule, so padded inline links no longer overlap (quarto-dev/quarto-cli#15401). q2's copy of that rule still lacks it.\n\n[...trimmed...]\n\n<!-- quarto-cli-pr: 15443 -->",
+    "closedByPullRequestsReferences": {
+      "nodes": [
+        {
+          "mergeCommit": {
+            "oid": "83f98ac452522dc28c29ef52e9c5eb0e49d76609"
+          }
+        }
+      ]
+    },
+    "timelineItems": {
+      "nodes": [
+        {
+          "closer": {
+            "__typename": "PullRequest",
+            "mergeCommit": {
+              "oid": "83f98ac452522dc28c29ef52e9c5eb0e49d76609"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 1614,
+    "title": "Prerequisite for Quarto 1 port: Reveal.js plugin extensions (contributes: revealjs-plugins)",
+    "state": "OPEN",
+    "stateReason": null,
+    "closedAt": null,
+    "body": "quarto-dev/quarto-cli#15460 (Fix kebab-case Reveal.js plugin config keys ignoring document options) can't be ported to q2 yet. It fixes how a document's options reach a Reveal.js plugin's config, but q2 doesn't load extensions that contribute `revealjs-plugins`, so there is no plugin config to merge into.\n\n[...trimmed...]\n\n<!-- quarto-cli-pr: 15460 -->",
+    "closedByPullRequestsReferences": {
+      "nodes": []
+    },
+    "timelineItems": {
+      "nodes": []
+    }
+  },
+  {
+    "number": 1613,
+    "title": "Prerequisite for Quarto 1 port: quarto.Callout constructor in the Lua filter API",
+    "state": "OPEN",
+    "stateReason": null,
+    "closedAt": null,
+    "body": "quarto-dev/quarto-cli#15481 (Fix typeless Lua callouts and Typst callout titles) can't be ported to q2 yet. Its Lua change makes a callout built with `quarto.Callout()` and no `type` render as a plain callout, but q2's Lua filter environment has no `quarto.Callout`, so a filter calling it stops the render.\n\n[...trimmed...]\n\n<!-- quarto-cli-pr: 15481 -->",
+    "closedByPullRequestsReferences": {
+      "nodes": []
+    },
+    "timelineItems": {
+      "nodes": []
+    }
+  },
+  {
+    "number": 1599,
+    "title": "Prerequisite for Quarto 1 port: YAML files in listing contents read as listing items",
+    "state": "OPEN",
+    "stateReason": null,
+    "closedAt": null,
+    "body": "quarto-dev/quarto-cli#15045 (Resolve listing contents files against the listing document) can't be ported to q2 yet. q2 doesn't read YAML files named in a listing's `contents` at all, so the fix has nothing to apply to.\n\n[...trimmed...]\n\n<!-- quarto-cli-pr: 15045 -->",
+    "closedByPullRequestsReferences": {
+      "nodes": []
+    },
+    "timelineItems": {
+      "nodes": []
+    }
+  },
+  {
+    "number": 1616,
+    "title": "Prerequisite for Quarto 1 port: margin placement of citations with citation-location: margin in HTML",
+    "state": "OPEN",
+    "stateReason": null,
+    "closedAt": null,
+    "body": "quarto-dev/quarto-cli#15470 (fix(html): remove orphan listitem role from margin citations) can't be ported to q2 yet. It removes a stray `role=\"listitem\"` from citation entries placed in the margin and in the appendix \"cite as\" block, but q2's HTML output has neither: citations stay in the bibliography under `citation-location: margin`.\n\n[...trimmed...]\n\n<!-- quarto-cli-pr: 15470 -->",
+    "closedByPullRequestsReferences": {
+      "nodes": []
+    },
+    "timelineItems": {
+      "nodes": []
+    }
+  }
+]

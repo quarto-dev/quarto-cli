@@ -59,6 +59,10 @@ $Env:QUARTO_SHARE_PATH = $QUARTO_SHARE_PATH
 # Activated debug mode by default for stack trace
 $Env:QUARTO_DEBUG = "true"
 
+# fixtures run .ts project scripts; the Deno-to-Node notice would trip
+# noErrorsOrWarnings verifiers. smoke/run/run-deno-notice.test.ts re-enables it.
+$Env:QUARTO_RUN_DENO_NOTICE = "0"
+
 # Set DENO_DIR to cache location (respects QUARTO_DENO_DIR override)
 If ($null -eq $Env:QUARTO_DENO_DIR) {
   $Env:DENO_DIR = Join-Path $QUARTO_BIN_PATH "deno_cache"

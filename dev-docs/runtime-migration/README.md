@@ -17,11 +17,14 @@ This README is the execution index.
   Their outcomes set constants in PRs 28, 29, 31, 33 and 37.
 - `spike/`: the throwaway tooling that ran the unmodified CLI on Node 22.
   It is the reference for PR 26.
-- `OPEN-DECISIONS.md`: decisions that still need a named person, and corrections to plans that have not run yet; each plan's step 0 reads the rows that name it.
+- `AGENTS.md`: the entry point for every agent session (preparatory, coordinator, executor, planning) and the execution rules.
+- `PREPARE-A-PLAN.md`: the preparatory session that makes a plan executable as written and writes its "Ready to launch" section.
+- `OPEN-DECISIONS.md`: open choices, settled decisions, and corrections to plans that have not run yet. Its rows are folded into a plan when the plan is prepared.
 - `_TEMPLATE.md`: plan structure and the normative shared vocabulary for `src/deno_ral/`; every plan uses these names and signatures.
 - `NN-*.md`: one plan per PR.
-  Each is self-contained: spec, files, tasks with checkbox steps, verification commands, review checklist, risks, and a suggested executor (Opus or Sonnet) with a size estimate.
+  Each is self-contained: spec, files, tasks with checkbox steps, verification commands, review checklist, risks, and a suggested executor (Opus or Sonnet; the "Difficulty" column of the sequence) with a size estimate.
 - `HANDOFF.md`: start here; state of the work, the reading order and how the work is tracked.
+  `HANDOFF-HISTORY.md` keeps the per-merge log and the planning-era notes moved out of it.
 
 ## Ground rules that every PR follows
 
@@ -37,22 +40,22 @@ This README is the execution index.
 6. The flip (PR 33) switches the CLI to Node but keeps Deno downloaded as a tool for `quarto run` and `build-ts-extension` until PRs 35 and 36 move them; PR 37 stops downloading it.
    Every Phase 3 PR is green and revertible on its own.
    If Spike #2 passes, one prerelease cycle ships both runtimes behind `QUARTO_RUNTIME=node|deno`.
-7. Plans are executed as [`AGENTS.md`](AGENTS.md) says: one agent session per plan task, in a worktree, one PR per branch, reviewed on their own.
-   The tool that starts those sessions is the maintainer's choice (PRs 10–12 ran one sub-agent per task under a lead session); the `superpowers` sub-skill each plan header names is one way to do it, not a requirement.
+7. Plans are executed as [`AGENTS.md`](AGENTS.md) says: at most one plan task per agent session, in a worktree, one PR per branch, reviewed on their own.
+   The tool that starts those sessions is the maintainer's choice (PRs 10–12 ran one sub-agent per task under a lead session); `AGENTS.md` makes the `superpowers` line of the plan headers optional.
    Codemod PRs are generated from fresh `main` and merged the same day; a conflict is resolved by resetting the file and re-running the codemod, never by hand.
    Branching model (decided 2026-10-21): no stacked PRs, no group merges.
-   Parallel work runs as concurrent worktrees inside one dependency tier (03–06 after 00b; 10–13 after 09), never as a stack: every parent merge would restack the children and re-run the full CI matrix per layer, and each plan's step 0 re-greps its `path:line` citations against merged `main`, which a long-lived stack would rot.
+   Parallel work runs as concurrent worktrees inside one dependency tier (03–06 after 00b; 10–13 after 09), never as a stack: every parent merge would restack the children and re-run the full CI matrix per layer, and each plan's step 0 re-checks its `path:line` citations against merged `main`, which a long-lived stack would rot.
    Group merges are out because each plan's acceptance criteria and baseline steps assume it lands individually.
-   The Phase 0 critical path is 00a → 00b → 03–06 → 07b and never waits for a worktree slot; 07a can run after 00b. Other work can run alongside it once its prerequisites are met (see the sequence below). The 2026-11-17 decisions let 10–13 then 14, 39, 17, 19 Tasks 1–3, 20b Tasks 1–5 and HL run without waiting for 08.
+   The Phase 0 critical path is 00a → 00b → 03–06 → 07b and never waits for a worktree slot; 07a can run after 00b. Other work can run alongside it once its prerequisites are met (see the sequence below).
 8. Shared files are never merged by hand (organisation review of 2026-10-17, `/mnt/project-files/revue-organisation/`).
-   After a rebase: `tools/runtime-boundary-baseline.json` is regenerated with `quarto run --dev tools/check-runtime-boundary.ts --update-baseline` (`--accept-increase` when the plan says so) and the plan's expected delta is re-read against the new `main`; `deno.lock` (committed since #15259) is regenerated after taking `main`'s copy using the merged update procedure (`QUARTO_UPDATE_DENO_LOCK=1`, see the PR 00b overlap row in `OPEN-DECISIONS.md`); `tools/node-bundle/deno-shim.mjs` and `known-failures.json` are re-checked with `node tools/node-bundle/build.mjs --check-shim` and `run-unit-on-node.mjs`; a table row added to `.claude/rules/typescript/deno-ral.md` or a changelog line is re-applied on top of `main`'s version.
-   Suggested merge order where the graph allows parallel work: 03 → 04 → 05 → 06 (simplest first); 20 before 23 and 24 (PR 20 edits `package/src` and `tests/` files those codemods rewrite; a codemod PR opened after 20 merged picks up its edits); 34 before 35 and 36 (34 creates `dev-docs/runtime-migration/docs-updates.md`; 35 and 36 create it if it is absent); 28, 29 and 30 may run in parallel and each re-runs the two shim checks after rebasing on the others.
+   After a rebase: `tools/runtime-boundary-baseline.json` is regenerated with `quarto run --dev tools/check-runtime-boundary.ts --update-baseline` (`--accept-increase` when the plan says so) and the plan's expected delta is re-read against the new `main`; `deno.lock` (committed since #15259) is regenerated after taking `main`'s copy using the merged update procedure (`QUARTO_UPDATE_DENO_LOCK=1`, see `dev-docs/add-typescript-dependency.md`); `tools/node-bundle/deno-shim.mjs` and `known-failures.json` are re-checked with `node tools/node-bundle/build.mjs --check-shim` and `run-unit-on-node.mjs`; a table row added to `.claude/rules/typescript/deno-ral.md` or a changelog line is re-applied on top of `main`'s version.
+   Suggested merge order where the graph allows parallel work: 04 → 05 → 06 (03 merged as #15535) (simplest first); 20 before 23 and 24 (PR 20 edits `package/src` and `tests/` files those codemods rewrite; a codemod PR opened after 20 merged picks up its edits); 34 before 35 and 36 (34 creates `dev-docs/runtime-migration/docs-updates.md`; 35 and 36 create it if it is absent); 28, 29 and 30 may run in parallel and each re-runs the two shim checks after rebasing on the others.
 
 ## Decisions and conventions
 
 Initial decisions: 2026-10-15 (`REVIEW-2026-10-15.md` section 6).
 The corrections below supersede their release assumptions after the early 1.11 stable release.
-Later executors apply the open-decisions rows at step 0; historical assessments and unexecuted plans retain their original text.
+A plan gets the open-decisions rows when it is prepared (`PREPARE-A-PLAN.md`), and the rows added later as `AGENTS.md` "Findings that change another plan" routes them; historical assessments retain their original text.
 
 - Releases (corrected 2026-11-03): 1.11.9 shipped on Deno 2.9.8 without the Phase 1 codemods or the script notice.
   1.12 targets the boundary work on Deno and the `quarto run` deprecation notice (PR 00c); Phase 1 codemods land before the `v1.12` branch is cut.
@@ -66,8 +69,8 @@ Later executors apply the open-decisions rows at step 0; historical assessments 
 - Pins: Deno `v2.9.8` (PR 00a, merged as #15186; 2.9.8 is the minimum secure version), Node `v26.12.0` or newer 26.x, CI on Node 26, `@cliffy/*` 1.3.1 (PR 06), `@b-fuze/deno-dom` 0.1.56 on WASM with a `parseHtml`-time gate of at most 2× the native plugin (PRs 05, 20), `ws` 8.22 (PR 29), `web-tree-sitter` 0.20.2 (PR 20b).
   Fact-checked 2026-10-16 against nodejs.org/dist, nodejs/Release `schedule.json`, `BUILDING.md` at v26.12.0, the v26.x API docs, Deno's `Releases.md`, jsr and the npm registry (triage "cross-cutting" row 1).
 - Lockfile target: PR 00b commits `deno.lock` and uses `--frozen` in configure, CI, the dev launchers and the bundle; every import-map edit regenerates and commits the lock.
-  The lockfile half landed with #15259: `deno.lock` is committed, configure, the dev launchers, `quarto-bld` and the bundle run frozen, and the update procedure is `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` (Windows: `set QUARTO_UPDATE_DENO_LOCK=1`, then `configure.cmd`) with the regenerated lock committed alongside the import-map edit (there is no `update-lock.sh`; see the PR 00b overlap row in `OPEN-DECISIONS.md`).
-  The bundle gate (cold `DENO_DIR`, `--cached-only`, external-specifier grep, five renders, three OSes) still runs from the PR 00b remainder.
+  The lockfile half landed with #15259: `deno.lock` is committed, configure, the dev launchers, `quarto-bld` and the bundle run frozen, and the update procedure is `QUARTO_UPDATE_DENO_LOCK=1 ./configure.sh` (Windows: `set QUARTO_UPDATE_DENO_LOCK=1`, then `configure.cmd`) with the regenerated lock committed alongside the import-map edit (there is no `update-lock.sh`; PR 00b, "Already on main").
+  The bundle gate (cold `DENO_DIR`, `--cached-only`, external-specifier grep, five renders, three OSes) landed with the rest of PR 00b in #15509: `Bundle Test` reports one check per OS.
 - Posit Connect keeps a cookie jar (tough-cookie, PR 04).
   Puppeteer launch helpers and the `chromium` tool are deleted, not ported (PR 07).
 - `tinitex` is rewritten in Rust as a separate project; PR 39 only removes the `deno compile` build.
@@ -93,10 +96,12 @@ Later executors apply the open-decisions rows at step 0; historical assessments 
   The filesystem codemods cover disjoint directories. Generate each on fresh `main` and regenerate the shared ratchet baseline before it lands.
   `tests/asserts.ts` lands in PR 02; tests written by PRs 09 and later use the layer, never raw `Deno.*`.
   A test that must touch a Deno-only object (the `Deno.errors` classes in `tests/unit/ral/errors.test.ts`) writes `Deno.` directly and accepts the `tests` baseline increase; it never reaches it through `globalThis` to stay out of the count.
-- Ratchet on pull requests (PR 02c, from #15202, which turned `main` red). Decided 2026-10-27: PR runs fail on any increase that leaves a count above their own `tools/runtime-boundary-baseline.json` (exactly what the push check on `main` will compare), instead of only warning; an increase that still fits because `main` sits below its baseline is a notice; 02c's "everything else is a warning for the maintainer" and its "exit 1 if any error, else 0" no longer hold. Per-line findings stay warnings saying the contributor has nothing to change, plus one `::error` saying a maintainer pushes the baseline update before merging; the remedy is unchanged (update the branch with `main`, `--update-baseline --accept-increase`, push to the PR). Rejected: an acceptance label (the merged tree still carries the old baseline, so `main` fails anyway) and warn-only with a merge checklist (the human step is what failed). A plan whose expected delta raises a count runs `--accept-increase` in its PR (PRs 01 and 05 already do).
+- Ratchet on pull requests (PR 02c, from #15202, which turned `main` red). Decided 2026-10-27: PR runs fail on any increase that leaves a count above their own `tools/runtime-boundary-baseline.json` (exactly what the push check on `main` will compare), instead of only warning; an increase that still fits because `main` sits below its baseline is a notice; 02c's "everything else is a warning for the maintainer" and its "exit 1 if any error, else 0" no longer hold. Per-line findings stay warnings saying the contributor has nothing to change, plus one `::error` saying a maintainer pushes the baseline update before merging; the remedy is unchanged (update the branch with `main`, `--update-baseline --accept-increase`, push to the PR). Rejected: an acceptance label (the merged tree still carries the old baseline, so `main` fails anyway) and warn-only with a merge checklist (the human step is what failed). A plan whose expected delta raises a count runs `--accept-increase` in its PR (PR 05 already does).
 - Code comments in `src/` and `tests/` describe the code as it is now, without plan or PR numbers ("until PR 25", "PR 27 moves this"); what a later PR changes belongs in that PR's plan (decided 2026-10-28, PR 09 review).
 - Migration page for script authors: `https://quarto.org/docs/projects/scripts-deno-to-node.html` (PRs 00c, 35; created in quarto-web).
 - `tests/run-tests.sh` accepts files only, never directories: plans write `$(find unit/ral -name '*.test.ts')`.
+- Plan preparation (decided 2026-12-14; proposed 2026-12-09 as "consolidation"): a plan is prepared before it runs, by the preparatory session of `PREPARE-A-PLAN.md`: its `OPEN-DECISIONS.md` rows are folded into the plan text and retired, its citations and commands are fixed against `main`, its code blocks tried, and a "Ready to launch" section is written (done for 00b, 05 and 18 before the section existed).
+  A rewritten plan cites symbols or quoted statements, not line numbers.
 
 ### Roles
 
@@ -107,14 +112,15 @@ The plans refer here rather than to named people.
 | Role | Who | What the plans expect |
 |---|---|---|
 | PR reviewer | Chris | reviews every `rt/*` PR on its own (rule 7); available the same day for the codemod PRs 10–13, 23, 24 and the baseline re-generation they need |
-| Maintainer (push, Actions and admin rights on `quarto-dev/quarto-cli`) | Chris | runs every `gh pr create`, `git push` on `quarto-dev/quarto-cli`, `gh workflow run`, `gh label create` (PR 26 Task 7), branch-protection change (PRs 02b, 25, 32, 37, 39), and the nightly CI cost validation of PR 32. An executor without those rights stops at the step, says so in the PR description, and hands the branch over |
+| Maintainer (push, Actions and admin rights on `quarto-dev/quarto-cli`) | Chris | runs every `gh pr create`, `git push` on `quarto-dev/quarto-cli`, `gh workflow run`, `gh label create` (PR 26 Task 7), branch-protection change (PRs 02b, 25, 32, 37, 39), and the nightly CI cost validation of PR 32. Each is a maintainer step of the plan; the handoff rule is in `AGENTS.md` |
 | Release manager | Chris | confirms the `v1.12` and `v1.13` cut dates below, declares the 1.13 soak over and the promotion to stable, decides a revert for a P1 in the layer, writes the return-to-Deno release-notes line (target 1.12; PR 33 "Rollout and rollback after the flip"), owns the 1.14 target of PR 37 |
 | Spike decider | Chris | ends each spike at its time box, takes the go/no-go from the Results section, reviews the spike-closing PR before it edits plans 27–33 (`SPIKES.md`) |
-| Plan coordinator | a fresh LLM session per plan | removes the conditional lines PR 39 names from plans not yet executed (PR 39 "When to land"), keeps this README's status column current, refreshes a plan before it is executed (step 0 of "How to execute a plan": re-grep every cited `path:line`, check dependencies, check the open-decisions table) |
-| Plan executor | an LLM agent, one session per plan task (`AGENTS.md`) | works the task's checkboxes top to bottom, commits at its commit step, runs the tests the plan names, updates the execution log and stops at the task boundary; the wrap-up session prepares the PR (the `gh pr create` itself is run by Chris). Any agent tool that follows `AGENTS.md` will do; the plan headers' `superpowers` line is optional |
+| Plan preparer | a fresh LLM session per plan, before its first task | runs `PREPARE-A-PLAN.md`: preflight, folds the plan's `OPEN-DECISIONS.md` rows, fixes citations and commands against `main`, tries the code blocks, writes the "Ready to launch" section |
+| Plan coordinator | a fresh LLM session per plan | runs step 0 from the "Ready to launch" section, the wrap-up session after the last executor step (`AGENTS.md`) and the post-merge closeout; removes the conditional lines PR 39 names from plans not yet executed (PR 39 "When to land"), keeps this README's status column current at closeout |
+| Plan executor | an LLM agent, at most one plan task per session (`AGENTS.md`) | works the task's checkboxes top to bottom, commits at its commit step, runs the tests the plan names, updates the execution log and stops at the task boundary (or before a maintainer step); the coordinator's wrap-up session then prepares the PR (`AGENTS.md`; the `gh pr create` itself is run by Chris). Any agent tool that follows `AGENTS.md` will do |
 | quarto-web author | Chris | creates `docs/projects/scripts-deno-to-node.qmd` before the 1.12 notice ships (PR 00c prints its URL), opens the one quarto-web PR after PRs 33–36 (PR 34 Task 7) |
 | External contacts | Chris | the Posit Connect question of PR 04 Decision 1 (answer consumed by PR 04 or a follow-up), the conda-forge feedstock issue of PR 34, the `c4spar/deno-cliffy` issue if Spike #2 (e) fails, the link to the Rust `tinitex` repository for PR 39; PumasAI is A9 |
-| Manual verification on a machine the executor lacks | Chris per OS | Windows (PRs 00b, 05, 06, 08, 14b, 28), macOS 12 and Apple Silicon (PR 34), a Posit Connect server (PR 04), a browser (PR 16), Shiny with a second host (PR 15), a corporate CA (PR 34). The result is pasted in the PR description; CI on that OS is the evidence when nobody can run it by hand |
+| Manual verification on a machine the executor lacks | Chris per OS | Windows (PRs 05, 06, 08, 14b, 28), macOS 12 and Apple Silicon (PR 34), a Posit Connect server (PR 04), a browser (PR 16), Shiny with a second host (PR 15), a corporate CA (PR 34). The result is pasted in the PR description; CI on that OS is the evidence when nobody can run it by hand |
 
 ### Release calendar (to confirm by the release manager)
 
@@ -128,9 +134,14 @@ The original month estimates from `00-assessment.md` section 7 are retained belo
 | Flip shipped in a prerelease | PR 33 merged, first 1.13 prerelease on Node | September 2027; 1.13 | `v1.13` branch cut: _date to confirm_ |
 | Deno removed | PR 37 merged | 1.14 | after the 1.13 soak and stable release |
 
-PR 00c's old "Starting with Quarto 1.12" text must become "Starting with Quarto 1.13" when executed.
-Apply the release correction row of `OPEN-DECISIONS.md` to its tests, migration page and changelog, and to PRs 33–37.
+PR 00c merged its notice for 1.12 with the "Starting with Quarto 1.13" text (#15490).
+Apply the release correction row of `OPEN-DECISIONS.md` to PRs 33–37.
 Revisit these targets if the confirmed cut dates cannot accommodate the gates.
+
+Note of 2026-12-10: Phase 0 has six plan rows left (the 00b remainder, 03–07, with 07 landing as two PRs; 00c merged as #15490, 01 is closed) and 00b has not started, so "end of 2026" for Phase 0 is at risk.
+Note of 2026-12-14: 00b merged as #15509; 03–07 are left.
+Note of 2026-12-18: 03 merged as #15535; 04–07 are left.
+The cut dates are still to confirm.
 
 ### Open decisions with an owner (besides A9–A11 above)
 
@@ -164,62 +175,25 @@ Change it in its owner.
 
 ## How to execute a plan
 
-Step 0, before the plan is executed (coordinator): the plans were written against `main` at `b86f98d` and cite line numbers.
-Re-grep every `path:line` the plan cites, check each "assumes PR xx landed with ..."
-against `main`, check the plan's `**Depends on:**` PRs are merged (as corrected by the `OPEN-DECISIONS.md` rows that name it), print the rows of `OPEN-DECISIONS.md` that name this PR (the commands are at its top), and set the plan's row in "The sequence" to `in progress`.
-The coordinator sets it to `merged` during [post-merge closeout](#after-a-pr-merges).
-
-Step 0 also audits the plan's code blocks, because the executor transcribes them verbatim and a defect in them lands in the PR (all three findings of PR 09's review came from its plan).
-Fix each hit in the plan, and record it in the execution log, before Task 1:
-
-- Every function the plan's code defines (`rg -n 'function \w+' <plan>`) is searched for in `tests/utils.ts`, `tests/verify.ts`, `tests/unit/**/utils.ts` and `src/`; an existing helper is reused, and a helper two new test files need lives in one shared file.
-- No code outside `src/deno_ral/` reaches `Deno` indirectly to stay out of the ratchet count: through `globalThis`, `self` or `window`, by destructuring, or through an alias (`const d = Deno`) (`rg -nP '\bglobalThis\b|\bDeno\b(?!\??\.)' <plan>`; `typeof Deno` and prose hits are fine).
-  A `Deno.` access the code needs is written as such and the baseline increase is accepted.
-- Comments inside code blocks state the current reason only: no plan or PR numbers, no description of what a later PR will change (`rg -n '(//|\*).*\bPR [0-9]' <plan>`; a hit in a shell or YAML block that is not a code comment is fine).
-- No code block meant for `src` or `package/src` writes a `Deno.*` call the layer already covers (the keys of `kRalDenoReplacements` in `tools/check-runtime-boundary.ts`: `fs`, `temp` and `errors` since #15418, more with each layer PR).
-  The plans of Phase 0 and of the later Phase 1 PRs were written before the codemods: a listing that replaces a whole function or file restores the old call, and the ratchet reports it as an error `--accept-increase` cannot clear.
-  Keep the layer import the file has on `main` (`rg -n 'Deno\.[a-zA-Z.]+' <plan>`, then compare each hit that lands in `src` or `package/src` with the file on `main`); a `tests` fixture that needs the raw call keeps it.
-- Every mechanical rewrite step (`sed`/`awk` over source files, a shell helper, a hand-written per-file transform; `rg -n '\b(sed|awk|perl)\s|^\w+\(\) \{' <plan>`, which also finds inline commands; skip the prose hits) is checked against the tools that landed since the plan was written (`ls tools/`, `git log --oneline <plan baseline>..main -- tools/`).
-  When a tool covers it (the `process` rule of `tools/codemod-deno-ral.ts` for PR 08), compare the tool's dry run with the plan's file list: a match keeps the plan's steps and adds the dry run as a final check; a mismatch is a design gap for the Opus plan pass.
-
-After each task's commit, the reviewer runs a reuse and simplification pass over the task's diff, on top of the plan's own review checklist: the plan checks behaviour, this pass checks the points above on the code as committed.
-On the whole branch before the PR opens:
-
-```bash
-git diff main...HEAD -- src tests ':!src/deno_ral' | rg -nP '^\+.*(\bglobalThis\b|\bDeno\b(?!\??\.))'   # the layer itself is exempt; typeof Deno and prose hits are fine
-git diff main...HEAD -- src tests | rg -n '^\+.*(//|\*).*\bPR [0-9]'
-git diff main...HEAD -- tests | rg -n '^\+\s*(export )?(async )?function \w+'   # each name: rg it in tests/ and src/
-```
+Three session kinds, described in [`AGENTS.md`](AGENTS.md), which is the entry point for every agent session: a preparatory session makes the plan executable as written ([`PREPARE-A-PLAN.md`](PREPARE-A-PLAN.md)); a coordinator runs step 0, the wrap-up and the post-merge closeout; an executor runs one plan task per session.
+A plan starts only once it has a "Ready to launch" section (written by the preparatory session), which records the `OPEN-DECISIONS.md` rows folded as of its `main` SHA; the coordinator's step 0 starts from it.
+If the preparation was committed on the plan's `rt/` branch, reuse that worktree (rebased onto `upstream/main`) and skip the `git worktree add` line below.
 
 ```bash
 git fetch upstream   # quarto-dev/quarto-cli; `origin` may be a fork whose `main` lags
-git worktree add ../<branch-named-in-the-plan> -b <branch-named-in-the-plan> upstream/main   # rule 7: one worktree per PR
-# open the plan, work the checkboxes top to bottom, commit at each commit step
+git worktree add ../<branch-named-in-the-plan> -b <branch-named-in-the-plan> upstream/main
+cd ../<branch-named-in-the-plan>   # every command below runs in the plan's worktree
+quarto run tools/plan-preflight.ts dev-docs/runtime-migration/NN-*.md   # expect the result recorded in "Ready to launch"
+# finish AGENTS.md "Coordinator: step 0" (the register diff since preparation), then open the plan, work the checkboxes top to bottom, commit at each commit step
 cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent <test files named in the plan>
 ```
 
 Each plan names the tests it adds and the existing tests it must keep green.
 When a plan says "Decision needed", the options and a recommendation are in the plan; pick one in the PR description unless a row of `OPEN-DECISIONS.md` names a decider.
 A plan that says "decided by Spike #2" or "decided by Spike V" waits for the outcome recorded in `SPIKES.md`.
-
-Actions reserved to the maintainer (see "Roles"): a step that runs `gh pr
-create` or `git push` on `quarto-dev/quarto-cli`, `gh workflow run`, `gh label
-create`, or changes branch protection is done by the maintainer (Chris, see "Roles"); an executor without those rights stops at the step, says so in the PR description, and hands the branch over.
-A PR whose completion needs such an action (PRs 02b, 25, 32, 37, 39) is `merged` only once the action is done.
-
-A test that fails on an OS the executor cannot run: CI on that OS is the evidence; the reviewer triages the failure (`dev-docs/debugging-flaky-tests.md`); a test is never disabled, skipped or quarantined to get green; a manual Windows or macOS step the executor cannot do is done by Chris (see "Roles") or, when the plan names a CI job that covers it, trusted to that job with a line in the PR description saying so.
-
-Commits follow the plan's steps as written (a failing-test step followed by its implementation step may leave one red commit; no squash is required).
-Changelog: a dependency bump gets a line under `## Dependencies` of `news/changelog-<version>.md` (created by PR 00a); a plan with no user-visible change says `Out: changelog` in its Scope with the reason.
-
-Progress tracking while executing (decided 2026-10-28, from PR 09's run):
-
-- The plan file ends with an "Execution log" section: one entry per task with the commands run and their quoted output; numbers reported anywhere (test counts, ratchet counts, dry-run summaries) are copied from real output.
-  The executor ticks the plan's checkboxes as steps complete; the execution-log and checkbox updates fold into each task's own commit.
-- Status in a tracker, if the maintainer keeps one, stays in that tracker (HANDOFF "Tracking"); nothing about it is committed.
-- A plan may be executed over several sessions: hand off at a task boundary (a commit point), not mid-task.
-  The ticked checkboxes, the execution log and the git log make the plan file self-sufficient; a fresh session resumes with "Continue executing PR NN in worktree `<path>`; the plan is `dev-docs/runtime-migration/NN-*.md` — resume at Task N per its checkboxes and execution log."
-  This is how every executor works, with or without sub-agent tooling: the artifacts above replace an orchestrator's memory.
+The PR branch does not edit status in this file or in `HANDOFF.md` (decided 2026-12-10): the open PR is the record that the plan is in progress; the coordinator sets the row to `merged` during [post-merge closeout](#after-a-pr-merges).
+A PR whose completion needs a maintainer action after the merge (the branch-protection changes listed in "Roles") is not marked `merged` until the action is done (closeout, step 1).
+Execution rules (one task per session, maintainer steps and the handoff rule, commits, changelog, OS failures, the execution log, the continuation prompt, the wrap-up checks) are in `AGENTS.md`.
 
 ### After a PR merges
 
@@ -228,19 +202,23 @@ record their progress in the plan file and commit it with the task.
 
 1. Fetch `upstream/main`. Verify the GitHub PR is merged, its merge commit is on
    `upstream/main`, and any maintainer actions required for completion are done.
+   If any required action is pending, stop here. Leave the row unmarked and
+   rerun closeout once all required actions are complete.
 2. Close the completed work in the private tracker, if used, with the GitHub PR
    number and merge commit. Check which dependents are ready and which still have
    blockers, and compare with the sequence below.
    Then question the tree itself, not only its readiness. For each unmerged plan that depends on the merged PR, directly or through another plan, or that cites a file or function the PR changed (`rg -lF '<changed path or name>' dev-docs/runtime-migration -g '*.md'`, then keep the plans not marked merged in "The sequence"; the scan also lists merged plans and reviews):
    - Is each remaining "Depends on" edge still a real dependency, and did the merge create one the table lacks (a plan that now relies on a behavior, error code or test this PR changed)?
-   - Did the merge change something the plan quotes or assumes (a function body, an exit code, a test it must port)? If so, note a premise review of that plan, run at its step 0, naming the premises.
+   - Did the merge change something the plan quotes or assumes (a function body, an exit code, a test it must port)? If so, note a premise review of that plan, naming the premises.
    - Does the tracker's dependency list still match the table? Fix the tracker if it is wrong.
    Note each changed edge; fix the tracker now, the committed docs in step 3.
 3. Branch from the fetched `upstream/main` for the docs follow-up, or reuse the
    follow-up branch if one already exists.
-   - Apply what step 2 noted: each changed edge in the sequence table and as an `OPEN-DECISIONS.md` row naming the plan (its `**Depends on:**` header stays unchanged, and step 0 reads the row), and each premise review as an `OPEN-DECISIONS.md` row.
+   - Apply what step 2 noted: each changed edge in the sequence table and as an `OPEN-DECISIONS.md` row naming the plan (its `**Depends on:**` header stays unchanged), and each premise review as an `OPEN-DECISIONS.md` row; `AGENTS.md` "Findings that change another plan" says who folds a row into the plan, depending on whether it is unprepared, prepared or executing.
    - Mark the sequence row `merged` and cite the GitHub PR. Update `HANDOFF.md`
      if the merge changes what to work on next or makes an instruction stale.
+   - Rebuild the "Startable now" list under "The sequence" from the table: drop the merged PR,
+     add each planned row whose dependencies are now all merged, and re-read the ordering notes.
    - Retire resolved rows from `OPEN-DECISIONS.md` and revise
      any that still apply but need updating. Keep the plan's execution log as the
      historical record.
@@ -251,82 +229,91 @@ record their progress in the plan file and commit it with the task.
 
 ## The sequence
 
-Status values: `planned`, `in progress`, `merged`.
+Startable now (2026-12-18; every dependency merged): 04, 05, 06, 07a, 02b, HL, 17, 18, 19, 20b.
+
+- 04–06 and 07a are on the critical path (Phase 0 exit with 07b, which gates 25 and 26; 20 follows 05). Each edits `src/import_map.json` and `deno.lock`, so when one merges the others regenerate the lock on rebase (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`, `OPEN-DECISIONS.md` row "PRs 04, 06, 07, 20 and 20b, every `update-lock.sh` step").
+- 20b can start now, but merge it after HL and 19. The plans overlap in `src/deno_ral/fs.ts`, `src/core/log.ts` and the `resources` count.
+- 17, 18 and 19 have disjoint code files and can run in parallel worktrees; each regenerates the ratchet baseline on rebase (rule 8).
+
+The post-merge closeout rebuilds this list from the tables (step 3 of "After a PR merges"); the tables govern if the two disagree.
+
+Status values: `planned`, `in progress` (written only by a docs commit on `main` that names the open PR, never on a PR branch), `merged`, `closed` (nothing left to land).
+Difficulty: `standard` is the plan header's "Suggested executor: Sonnet", `hard` is "Opus"; the actual executor is any agent tool that follows `AGENTS.md`.
 
 ### Phase 0: de-risk dependencies (PR 02 first, then 02c, then 00a → 00b, then 03–06 in parallel, then 07)
 
 Every PR that changes a count lands after 02c; preparing it earlier is fine.
 
-| PR | Plan | What | Depends on | Executor | Size | Status |
+| PR | Plan | What | Depends on | Difficulty | Size | Status |
 |---|---|---|---|---|---|---|
-| 02 | [02-runtime-boundary-check.md](02-runtime-boundary-check.md) | CI ratchet counting `Deno.*` and direct std imports in five scopes (`src`, `src-js`, `resources`, `package/src`, `tests`); `tests/asserts.ts`; lands first | none | Sonnet | S | merged |
-| 02c | [02c-ratchet-pr-delta-and-guidance.md](02c-ratchet-pr-delta-and-guidance.md) | PR runs compare with the base branch; findings name a working replacement or ask the maintainer to accept; `--accept-increase` | 02 | Sonnet | S | merged |
-| 02d | [02d-ratchet-counts-indirect-deno.md](02d-ratchet-counts-indirect-deno.md) | The ratchet also counts `Deno?.x`, `globalThis["Deno"]` and a bare `globalThis.Deno` | 02c | Sonnet | S | merged |
-| 00a | [00a-deno-bump.md](00a-deno-bump.md) | Deno 2.9.8 security bump (#15186), shipped in Quarto 1.11.9 | 02 | Sonnet | S | merged |
-| 00b | [00b-lockfile-and-bundle-gate.md](00b-lockfile-and-bundle-gate.md) | Committed `deno.lock` with `--frozen` (six entrypoints); `tools/check-test-imports.ts` keeps the unlocked tests inside that graph; three-OS bundle gate (cold cache, external-specifier grep, five renders); lockfile half landed via #15259, remainder in the `OPEN-DECISIONS.md` overlap row | 02, 00a | Opus | M | planned (partly landed via #15259) |
-| 00c | [00c-quarto-run-deprecation-notice.md](00c-quarto-run-deprecation-notice.md) | One-time notice when `quarto run` or a pre/post-render `.ts` script runs on Deno; `QUARTO_RUN_DENO_NOTICE=0` | 02 | Sonnet | S | planned |
-| 01 | [01-quick-fixes-from-spike.md](01-quick-fixes-from-spike.md) | Regression test for the bslib Sass order (the `assert`→`with` half landed with 00a, the sorted order with PR 12, #15426) | 02, 00a | Sonnet | S | planned |
-| 03 | [03-deps-skypack-to-npm.md](03-deps-skypack-to-npm.md) | Replace every `cdn.skypack.dev` import-map entry with `npm:`; CommonJS bundling proof | 02, 00b | Sonnet | M | planned |
-| 04 | [04-deps-deno-land-x-small.md](04-deps-deno-land-x-small.md) | Replace semver, media_types, xmlp, xml, cache, events; cookie jar on tough-cookie | 02, 00b | Opus | M | planned |
-| 05 | [05-deps-deno-dom-jsr.md](05-deps-deno-dom-jsr.md) | deno_dom from `deno.land/x` to `jsr:@b-fuze/deno-dom` 0.1.56; `parseHtml` timing baseline on the native plugin | 02, 00b | Opus | M | planned |
-| 06 | [06-deps-cliffy-jsr.md](06-deps-cliffy-jsr.md) | Cliffy 1.0.0-rc.3 to `@cliffy/*` 1.3.1 (62 files) with a table-driven argv characterisation | 02, 00b | Opus | L | planned |
-| 07 | [07-remove-puppeteer-and-chromium-tool.md](07-remove-puppeteer-and-chromium-tool.md) | Delete the unused puppeteer launch helpers and the deprecated `chromium` tool; std-redirect cleanup; Phase 0 exit check (`rg 'deno\.land\|skypack'` empty outside the allow-list) | 02, 00b for 07a (Tasks 1–5); 03–06 for 07b (Task 6) | Opus | M | planned |
+| 02 | [02-runtime-boundary-check.md](02-runtime-boundary-check.md) | CI ratchet counting `Deno.*` and direct std imports in five scopes (`src`, `src-js`, `resources`, `package/src`, `tests`); `tests/asserts.ts`; lands first | none | standard | S | merged |
+| 02c | [02c-ratchet-pr-delta-and-guidance.md](02c-ratchet-pr-delta-and-guidance.md) | PR runs compare with the base branch; findings name a working replacement or ask the maintainer to accept; `--accept-increase` | 02 | standard | S | merged |
+| 02d | [02d-ratchet-counts-indirect-deno.md](02d-ratchet-counts-indirect-deno.md) | The ratchet also counts `Deno?.x`, `globalThis["Deno"]` and a bare `globalThis.Deno` | 02c | standard | S | merged |
+| 00a | [00a-deno-bump.md](00a-deno-bump.md) | Deno 2.9.8 security bump (#15186), shipped in Quarto 1.11.9 | 02 | standard | S | merged |
+| 00b | [00b-lockfile-and-bundle-gate.md](00b-lockfile-and-bundle-gate.md) | Committed `deno.lock` with `--frozen` (six entrypoints); `tools/check-test-imports.ts` keeps the unlocked tests inside that graph; three-OS bundle gate (cold cache, external-specifier grep, five renders); the lockfile half landed via #15259 and the plan, rewritten on 2026-12-09, covers only the remainder (frozen `deno_std.lock`, the two checks, the gate); merged as #15509 | 02, 00a | hard | M | merged |
+| 00c | [00c-quarto-run-deprecation-notice.md](00c-quarto-run-deprecation-notice.md) | One-time notice when `quarto run` or a pre/post-render `.ts` script runs on Deno; `QUARTO_RUN_DENO_NOTICE=0`; merged as #15490 | 02 | standard | S | merged |
+| 01 | [01-quick-fixes-from-spike.md](01-quick-fixes-from-spike.md) | Closed, no PR: the `assert`→`with` half landed with PR 00a, the sorted bslib order with PR 12 (#15426), and `tests/unit/ral/fs.test.ts` ("readDirSync and readDir are sorted by name") pins the sorted `readDirSync` that `bslibComponentRules` calls | 02, 00a | standard | S | closed |
+| 03 | [03-deps-skypack-to-npm.md](03-deps-skypack-to-npm.md) | Replace every `cdn.skypack.dev` import-map entry with `npm:`; CommonJS bundling proof; merged as #15535 | 02, 00b | standard | M | merged |
+| 04 | [04-deps-deno-land-x-small.md](04-deps-deno-land-x-small.md) | Replace semver, media_types, xmlp, xml, cache, events; cookie jar on tough-cookie | 02, 00b | hard | M | planned |
+| 05 | [05-deps-deno-dom-jsr.md](05-deps-deno-dom-jsr.md) | deno_dom from `deno.land/x` to `jsr:@b-fuze/deno-dom` 0.1.56; `parseHtml` timing baseline on the native plugin | 02, 00b | hard | M | planned |
+| 06 | [06-deps-cliffy-jsr.md](06-deps-cliffy-jsr.md) | Cliffy 1.0.0-rc.3 to `@cliffy/*` 1.3.1 (62 files) with a table-driven argv characterisation | 02, 00b | hard | L | planned |
+| 07 | [07-remove-puppeteer-and-chromium-tool.md](07-remove-puppeteer-and-chromium-tool.md) | Delete the unused puppeteer launch helpers and the deprecated `chromium` tool; std-redirect cleanup; Phase 0 exit check (`rg 'deno\.land\|skypack'` empty outside the allow-list) | 02, 00b for 07a (Tasks 1–5); 03–06 for 07b (Task 6) | hard | M | planned |
 
 ### Phase 1: close the runtime boundary (ships on Deno)
 
-| PR | Plan | What | Depends on | Executor | Size | Status |
+| PR | Plan | What | Depends on | Difficulty | Size | Status |
 |---|---|---|---|---|---|---|
-| 02b | [02b-node-compatible-ts-syntax.md](02b-node-compatible-ts-syntax.md) | `verbatimModuleSyntax`; `import type` codemod (2,067 specifiers in 504 files); enums, parameter properties and `<T>` casts rewritten; `check-ts-syntax.mjs` in CI | 02 | Opus | L | planned |
-| 08 | [08-ral-process.md](08-ral-process.md) | `deno_ral/process.ts`: spawn/exec interface with `detached`, `killProcess` (group on POSIX, `taskkill /T` tree on Windows), flushing `exit`, `execProcess` on it, 16 direct `Deno.Command` sites, exit/cwd/args/execPath/signals/stdio; the split-UTF-8 decoding fix it waited for is on `main` (#15346); merged as #15435 | 02, 10–13, 14 | Opus | L | merged |
-| 39 | [39-remove-quarto-latexmk-compile.md](39-remove-quarto-latexmk-compile.md) | Remove the `tinitex` `deno compile` build and the standalone entry (Rust rewrite replaces it); before PR 25, whose zero needs the files gone | 02 | Sonnet | S | planned |
-| 09 | [09-ral-fs-and-temp-layer.md](09-ral-fs-and-temp-layer.md) | `deno_ral/fs.ts`, `temp.ts`, `errors.ts` API (`canonicalPathSync`, retyped `FileInfo`), unit tests, and the idempotent ts-morph codemod with `--reverse` (#15223) | 02 | Opus | M | merged |
-| 22 | [22-std-import-seams.md](22-std-import-seams.md) | `colors.ts`, `flags.ts`, base64 seams; table of std modules with internal `Deno.*` and their owner (PR 20b); merged as #15448 | 08 | Sonnet | S | merged |
-| 10 | [10-codemod-fs-core.md](10-codemod-fs-core.md) | Run the fs/temp codemod on `src/core`, `src/quarto-core`, `src/config` (57 files), and add fs/temp/error replacement hints to the ratchet (#15418) | 09 | Sonnet | L | merged |
-| 11 | [11-codemod-fs-command.md](11-codemod-fs-command.md) | Codemod on `src/command` (43 files; #15423) | 09 | Sonnet | L | merged |
-| 12 | [12-codemod-fs-project-format.md](12-codemod-fs-project-format.md) | Codemod on `src/project`, `src/format` (51 files; #15426) | 09 | Sonnet | L | merged |
-| 13 | [13-codemod-fs-rest.md](13-codemod-fs-rest.md) | Codemod on `src/execute`, `src/publish`, `src/tools`, `src/extension`, `src/preview`, `src/inspect`, `src/render` (35 files; standalone TS under `src/resources` and `src/webui` stays; #15427) | 09 | Sonnet | M | merged |
-| 14 | [14-ral-env.md](14-ral-env.md) | `deno_ral/env.ts` and codemod of the `Deno.env` uses in `src/` (56 files; `src/core/performance/metrics.ts` left to PR 25 Task 6; #15429) | 02, 09, 10–13 | Sonnet | L | merged |
-| HL | no plan | Test harness leak repair: clear the timeout timer of `unitTest` (120 s unless the test sets `timeout`) in `tests/test.ts`, close the leaked file, enable the Deno test sanitizers; standalone PR (decided 2026-11-17) | 02 | Sonnet | S | planned |
-| 14b | [14b-coverage-first.md](14b-coverage-first.md) | Tests before the rewrites: preview reload end-to-end (document and website project, three OSes), Jupyter daemon reuse, `inspect` through a pipe, process-group kill (POSIX) and `taskkill /T` tree kill (Windows); merged as #15453 | 02, 08, 09 | Opus | S | merged |
-| 15 | [15-ral-net-async-ports.md](15-ral-net-async-ports.md) | `deno_ral/net.ts`; async port probing; Jupyter kernel transport; Shiny control server on localhost | 08, 09, 14b, HL | Opus | M | planned |
-| 16 | [16-ral-http.md](16-ral-http.md) | `deno_ral/http.ts` with `listening`; preview server, dev server, axe server on it | 15, 08, 14b | Opus | M | planned |
-| 17 | [17-ral-watch.md](17-ral-watch.md) | `deno_ral/watch.ts`; polling watcher and serve watcher on it | 09, 14b | Sonnet | S | planned |
-| 18 | [18-ral-kv.md](18-ral-kv.md) | `deno_ral/kv.ts` with backend-named stores and cross-process contract; project cache and Sass cache on it | 09, 08 | Opus | M | planned |
-| 19 | [19-ral-platform-main-permissions.md](19-ral-platform-main-permissions.md) | `platform.ts` with real `runtime()` detection, `main.ts`, `Deno.permissions` → warning-only probe, version/consoleSize/inspect/uid | 09 (08 soft: Tasks 1–3 run before it) | Sonnet | M | planned |
-| 20 | [20-remove-deno-dom-ffi.md](20-remove-deno-dom-ffi.md) | Drop the native deno_dom plugin from code, packaging, launchers, conda, docs; gated on `tools/parsehtml-gate.sh` (≤ 2× native, three OSes) | 05, 00b, 14, 02 | Opus | M | planned |
-| 20b | [20b-hidden-deno-uses.md](20b-hidden-deno-uses.md) | `tree-sitter-deno.js` → `web-tree-sitter`; `graphviz-wasm.js`; deno-cri JS; `onFileRead` hook for `metrics.ts`; own `FileHandler`; dotenv parser | 02, 09 for Tasks 1–5; 14 for Task 6; 08 for Task 7 step 1 | Opus | M | planned |
-| 23 | [23-codemod-tests.md](23-codemod-tests.md) | Codemod `tests/`; `tests/harness.ts` adapter around `Deno.test`; assertions through `tests/asserts.ts` | 02, 08, 09, 14, 19, 22, HL | Opus | L | planned |
-| 24 | [24-codemod-package-src.md](24-codemod-package-src.md) | Codemod `package/src`; `Deno.run` → `exec`; remaining Deno CLI calls listed for PR 33 | 02, 08, 09, 14, 19, 22 | Sonnet | M | planned |
-| 25 | [25-boundary-zero-and-monkey-patch-removal.md](25-boundary-zero-and-monkey-patch-removal.md) | Delete `core/deno/monkey-patch.ts` and `original-real-path.ts`; types sweep (former PR 21); comment sweep; standalone-script allow-list; hidden-dependency inventory and the runtime residue table (owners and gates for every remaining `Deno.*` or Deno CLI use); ratchet to zero and required | 04, 07, 08–20, 20b, 22–24, 39 | Sonnet | M | planned |
-| J | milestone, no plan | Julia engine ported upstream against the PR 08/09 engine API; subtree pulled; Julia entries leave the PR 32 allowlist (PR 32 does not wait for J); PRs 08 and 09 deliver only their public interfaces; the port exists on Gordon Woodhull's fork (`gordonwoodhull/quarto-julia-engine` branch `q2/node-port`, to use until the pull). The wait for #14936 to ship stable is satisfied by 1.11.9; recheck upstream progress. Gordon owns the port; the `connectTcp`/`spawnDetached` API question of PR 36 Decisions needed 1 stays open | 08, 09, upstream | Gordon Woodhull (port), maintainer (subtree pull) | – | in progress (fork) |
+| 02b | [02b-node-compatible-ts-syntax.md](02b-node-compatible-ts-syntax.md) | `verbatimModuleSyntax`; `import type` codemod (2,067 specifiers in 504 files); enums, parameter properties and `<T>` casts rewritten; `check-ts-syntax.mjs` in CI | 02 | hard | L | planned |
+| 08 | [08-ral-process.md](08-ral-process.md) | `deno_ral/process.ts`: spawn/exec interface with `detached`, `killProcess` (group on POSIX, `taskkill /T` tree on Windows), flushing `exit`, `execProcess` on it, 16 direct `Deno.Command` sites, exit/cwd/args/execPath/signals/stdio; the split-UTF-8 decoding fix it waited for is on `main` (#15346); merged as #15435 | 02, 10–13, 14 | hard | L | merged |
+| 39 | [39-remove-quarto-latexmk-compile.md](39-remove-quarto-latexmk-compile.md) | Remove the `tinitex` `deno compile` build and the standalone entry (Rust rewrite replaces it); before PR 25, whose zero needs the files gone; merged as #15518 | 02 | standard | S | merged |
+| 09 | [09-ral-fs-and-temp-layer.md](09-ral-fs-and-temp-layer.md) | `deno_ral/fs.ts`, `temp.ts`, `errors.ts` API (`canonicalPathSync`, retyped `FileInfo`), unit tests, and the idempotent ts-morph codemod with `--reverse` (#15223) | 02 | hard | M | merged |
+| 22 | [22-std-import-seams.md](22-std-import-seams.md) | `colors.ts`, `flags.ts`, base64 seams; table of std modules with internal `Deno.*` and their owner (PR 20b); merged as #15448 | 08 | standard | L | merged |
+| 10 | [10-codemod-fs-core.md](10-codemod-fs-core.md) | Run the fs/temp codemod on `src/core`, `src/quarto-core`, `src/config` (57 files), and add fs/temp/error replacement hints to the ratchet (#15418) | 09 | standard | L | merged |
+| 11 | [11-codemod-fs-command.md](11-codemod-fs-command.md) | Codemod on `src/command` (43 files; #15423) | 09 | standard | L | merged |
+| 12 | [12-codemod-fs-project-format.md](12-codemod-fs-project-format.md) | Codemod on `src/project`, `src/format` (51 files; #15426) | 09 | standard | L | merged |
+| 13 | [13-codemod-fs-rest.md](13-codemod-fs-rest.md) | Codemod on `src/execute`, `src/publish`, `src/tools`, `src/extension`, `src/preview`, `src/inspect`, `src/render` (35 files; standalone TS under `src/resources` and `src/webui` stays; #15427) | 09 | standard | M | merged |
+| 14 | [14-ral-env.md](14-ral-env.md) | `deno_ral/env.ts` and codemod of the `Deno.env` uses in `src/` (56 files; `src/core/performance/metrics.ts` left to PR 25 Task 6; #15429) | 02, 09, 10–13 | standard | L | merged |
+| HL | [HL-test-harness-leak-repair.md](HL-test-harness-leak-repair.md) | Test harness leak repair: clear the timeout timer of `unitTest` (120 s unless the test sets `timeout`) in `tests/test.ts`, close the leaked file, enable the Deno test sanitizers; standalone PR (decided 2026-11-17) | 02 | standard | S | planned |
+| 14b | [14b-coverage-first.md](14b-coverage-first.md) | Tests before the rewrites: preview reload end-to-end (document and website project, three OSes), Jupyter daemon reuse, `inspect` through a pipe, process-group kill (POSIX) and `taskkill /T` tree kill (Windows); merged as #15453 | 02, 08, 09 | hard | S | merged |
+| 15 | [15-ral-net-async-ports.md](15-ral-net-async-ports.md) | `deno_ral/net.ts`; async port probing; Jupyter kernel transport; Shiny control server on localhost | 08, 09, 14b, HL | hard | M | planned |
+| 16 | [16-ral-http.md](16-ral-http.md) | `deno_ral/http.ts` with `listening`; preview server, dev server, axe server on it | 15, 08, 14b, HL | hard | M | planned |
+| 17 | [17-ral-watch.md](17-ral-watch.md) | `deno_ral/watch.ts`; polling watcher and serve watcher on it | 09, 14b | standard | S | planned |
+| 18 | [18-ral-kv.md](18-ral-kv.md) | `deno_ral/kv.ts` with backend-named stores and cross-process contract; project cache and Sass cache on it | 09, 08 | hard | M | planned |
+| 19 | [19-ral-platform-main-permissions.md](19-ral-platform-main-permissions.md) | `platform.ts` with real `runtime()` detection, `main.ts`, `Deno.permissions` → warning-only probe, version/consoleSize/inspect/uid | 08, 09 | standard | M | planned |
+| 20 | [20-remove-deno-dom-ffi.md](20-remove-deno-dom-ffi.md) | Drop the native deno_dom plugin from code, packaging, launchers, conda, docs; gated on `tools/parsehtml-gate.sh` (≤ 2× native, three OSes) | 05, 00b, 14, 02 | hard | M | planned |
+| 20b | [20b-hidden-deno-uses.md](20b-hidden-deno-uses.md) | `tree-sitter-deno.js` → `web-tree-sitter`; `graphviz-wasm.js`; deno-cri JS; `onFileRead` hook for `metrics.ts`; own `FileHandler`; dotenv parser | 02, 08, 09, 14 | hard | M | planned |
+| 23 | [23-codemod-tests.md](23-codemod-tests.md) | Codemod `tests/`; `tests/harness.ts` adapter around `Deno.test`; assertions through `tests/asserts.ts` | 02, 08, 09, 14, 19, 22, HL | hard | L | planned |
+| 24 | [24-codemod-package-src.md](24-codemod-package-src.md) | Codemod `package/src`; `Deno.run` → `exec`; remaining Deno CLI calls listed for PR 33 | 02, 08, 09, 14, 19, 22 | standard | M | planned |
+| 25 | [25-boundary-zero-and-monkey-patch-removal.md](25-boundary-zero-and-monkey-patch-removal.md) | Delete `core/deno/monkey-patch.ts` and `original-real-path.ts`; types sweep (former PR 21); comment sweep; standalone-script allow-list; hidden-dependency inventory and the runtime residue table (owners and gates for every remaining `Deno.*` or Deno CLI use); ratchet to zero and required | 04, 07, 08–20, 20b, 22–24, 39 | standard | M | planned |
+| J | milestone, no plan | Julia engine ported upstream against the PR 08/09 engine API; subtree pulled; Julia entries leave the PR 32 allowlist (PR 32 does not wait for J); PRs 08 and 09 deliver only their public interfaces; the port exists on Gordon Woodhull's fork (`gordonwoodhull/quarto-julia-engine` branch `q2/node-port`, to use until the pull). The wait for #14936 to ship stable is satisfied by 1.11.9; recheck upstream progress. Gordon Woodhull owns the port and the maintainer pulls the subtree; the `connectTcp`/`spawnDetached` API question of PR 36 Decisions needed 1 stays open | 08, 09, upstream | – | – | in progress (fork) |
 
 ### Phase 2: Node implementations, still running on Deno
 
-| PR | Plan | What | Depends on | Executor | Size | Status |
+| PR | Plan | What | Depends on | Difficulty | Size | Status |
 |---|---|---|---|---|---|---|
-| 26 | [26-node-build-job.md](26-node-build-job.md) | Node bundler (import map scoped to first-party importers) and `.mjs` shim from `spike/`, root `package.json`, `check-shim.mjs` over bundle and resources, real-Node run of `tests/unit/ral` per PR with `known-failures.json`, `junit.mjs` (cases by file and name), render job | 03–07, 20b, 23 (01's fixes are on `main`) | Opus | M | planned |
-| S2 | [SPIKES.md](SPIKES.md) | Spike #2 (one week): `node:` bundle on Deno 2.9, `node:http`+`ws` upgrade, `fs.watch`, process groups and `.bat` quoting, Cliffy prompts on Node, `--use-env-proxy` | 26 | Opus | – | planned |
-| 27 | [27-ral-fs-on-node-apis.md](27-ral-fs-on-node-apis.md) | `fs.ts`/`temp.ts`/`errors.ts` on `node:fs`; `canonicalPathSync` on `realpathSync.native`; `walk`/`expandGlob` without `@std/fs`; the open-flag rule (`openFlagBits`) and the one-owner `FsFile` | 20b, 25, 26, S2 | Opus | L | planned |
-| 27b | [27b-ral-platform-env-tar-log-on-node.md](27b-ral-platform-env-tar-log-on-node.md) | `platform.ts`, `env.ts`, `tar.ts`, `log.ts` FileHandler on `node:` | 14, 19, 20b, 25, 26, 27 | Sonnet | S | planned |
-| 28 | [28-ral-process-on-node-apis.md](28-ral-process-on-node-apis.md) | `process.ts` on `node:child_process`; BatBadBut-safe batch quoting; draining `exit`; `taskkill /T` | 14b, 25, 26, 27b, S2 | Opus | M | planned |
-| 29 | [29-ral-net-http-watch-on-node-apis.md](29-ral-net-http-watch-on-node-apis.md) | `net.ts`, `http.ts` (with `ws`; the server lifecycle rule: bind states, owned WebSockets, cancellation), `watch.ts` (recreated-root and polling fallback) on Node APIs | 14b, 25, 26, 27b, S2 | Opus | M | planned |
-| 30 | [30-ral-kv-on-node.md](30-ral-kv-on-node.md) | `kv.ts` on a locked JSON file (`<name>.json`), per-key merge, both runtimes; the lock ownership rule (owner marker, liveness probe, guarded release) | 18, 25, 26, 27b | Opus | S | planned |
-| 27x–30x | fix PRs, no plan | Correctives for the "runtime gaps" Spike V rule 0 records against PRs 27, 27b, 28, 29, 30 (a test failing on both runners in a `node:` body of the layer); one PR per gap, branch `rt/NN-fix-<gap>`, its own `node-unit` run shows the fix; none if the spike records no gap | SV | Opus | S | planned |
-| SV | [SPIKES.md](SPIKES.md) | Spike V (two days): Vitest vs `node:test` on ten files after the layer is on `node:` APIs; decision rule with an inconclusive outcome | 02b, 27, 27b, 28, 29, 30 | Opus | – | planned |
-| SV-rerun | [SPIKES.md](SPIKES.md) | One-day re-run of Spike V (files 1–9) after the 27x–30x fixes, only when the spike was inconclusive (rule 4); records the definitive runner | 27x–30x | Opus | – | planned |
-| 31 | [31-test-harness-on-node.md](31-test-harness-on-node.md) | `tests/harness.ts` on the chosen runner; `run-tests-node.sh`; `run-parallel-tests.mjs`; `testArgs()`; leak guarantees (`runChecked()`, per-test timeout, forced exit) | 02b, 23, 26, 27–30, SV (SV-rerun before PR 32 Task 6 when inconclusive) | Opus | L | planned |
-| 32 | [32-node-ci-required.md](32-node-ci-required.md) | Bucketed Node matrix (Linux, Windows per PR; macOS nightly) required; prerequisite-aware parity by file and name, computed only from complete evidence (green jobs, every bucket reported, failures counted); allowlist empty except Julia until J; Deno matrix to nightly plus `deno-sanity`; `merged` only after one nightly `parity: OK` on `main` and the maintainer's branch-protection switch | 14b, 27, 27b, 28–31 (J is not a hard prerequisite: PR 32 may merge with the Julia allowlist non-empty, PR 36 Context) | Opus | M | planned |
+| 26 | [26-node-build-job.md](26-node-build-job.md) | Node bundler (import map scoped to first-party importers) and `.mjs` shim from `spike/`, root `package.json`, `check-shim.mjs` over bundle and resources, real-Node run of `tests/unit/ral` per PR with `known-failures.json`, `junit.mjs` (cases by file and name), render job | 03–07, 20b, 23 (01's fixes are on `main`) | hard | M | planned |
+| S2 | [SPIKES.md](SPIKES.md) | Spike #2 (one week): `node:` bundle on Deno 2.9, `node:http`+`ws` upgrade, `fs.watch`, process groups and `.bat` quoting, Cliffy prompts on Node, `--use-env-proxy` | 26 | hard | – | planned |
+| 27 | [27-ral-fs-on-node-apis.md](27-ral-fs-on-node-apis.md) | `fs.ts`/`temp.ts`/`errors.ts` on `node:fs`; `canonicalPathSync` on `realpathSync.native`; `walk`/`expandGlob` without `@std/fs`; the open-flag rule (`openFlagBits`) and the one-owner `FsFile` | 20b, 25, 26, S2 | hard | L | planned |
+| 27b | [27b-ral-platform-env-tar-log-on-node.md](27b-ral-platform-env-tar-log-on-node.md) | `platform.ts`, `env.ts`, `tar.ts`, `log.ts` FileHandler on `node:` | 14, 19, 20b, 25, 26, 27 | standard | S | planned |
+| 28 | [28-ral-process-on-node-apis.md](28-ral-process-on-node-apis.md) | `process.ts` on `node:child_process`; BatBadBut-safe batch quoting; draining `exit`; `taskkill /T` | 14b, 25, 26, 27b, S2 | hard | M | planned |
+| 29 | [29-ral-net-http-watch-on-node-apis.md](29-ral-net-http-watch-on-node-apis.md) | `net.ts`, `http.ts` (with `ws`; the server lifecycle rule: bind states, owned WebSockets, cancellation), `watch.ts` (recreated-root and polling fallback) on Node APIs | 14b, 25, 26, 27b, S2 | hard | M | planned |
+| 30 | [30-ral-kv-on-node.md](30-ral-kv-on-node.md) | `kv.ts` on a locked JSON file (`<name>.json`), per-key merge, both runtimes; the lock ownership rule (owner marker, liveness probe, guarded release) | 18, 25, 26, 27b | hard | S | planned |
+| 27x–30x | fix PRs, no plan | Correctives for the "runtime gaps" Spike V rule 0 records against PRs 27, 27b, 28, 29, 30 (a test failing on both runners in a `node:` body of the layer); one PR per gap, branch `rt/NN-fix-<gap>`, its own `node-unit` run shows the fix; none if the spike records no gap | SV | hard | S | planned |
+| SV | [SPIKES.md](SPIKES.md) | Spike V (two days): Vitest vs `node:test` on ten files after the layer is on `node:` APIs; decision rule with an inconclusive outcome | 02b, 27, 27b, 28, 29, 30 | hard | – | planned |
+| SV-rerun | [SPIKES.md](SPIKES.md) | One-day re-run of Spike V (files 1–9) after the 27x–30x fixes, only when the spike was inconclusive (rule 4); records the definitive runner | 27x–30x | hard | – | planned |
+| 31 | [31-test-harness-on-node.md](31-test-harness-on-node.md) | `tests/harness.ts` on the chosen runner; `run-tests-node.sh`; `run-parallel-tests.mjs`; `testArgs()`; leak guarantees (`runChecked()`, per-test timeout, forced exit) | 02b, 23, 26, 27–30, HL, SV (SV-rerun before PR 32 Task 6 when inconclusive) | hard | L | planned |
+| 32 | [32-node-ci-required.md](32-node-ci-required.md) | Bucketed Node matrix (Linux, Windows per PR; macOS nightly) required; prerequisite-aware parity by file and name, computed only from complete evidence (green jobs, every bucket reported, failures counted); allowlist empty except Julia until J; Deno matrix to nightly plus `deno-sanity`; `merged` only after one nightly `parity: OK` on `main` and the maintainer's branch-protection switch | 14b, 27, 27b, 28–31 (J is not a hard prerequisite: PR 32 may merge with the Julia allowlist non-empty, PR 36 Context) | hard | M | planned |
 
 ### Phase 3: flip the runtime, then remove Deno
 
-| PR | Plan | What | Depends on | Executor | Size | Status |
+| PR | Plan | What | Depends on | Difficulty | Size | Status |
 |---|---|---|---|---|---|---|
-| 33 | [33-build-tooling-node.md](33-build-tooling-node.md) | CLI launchers (shell, batch, Rust) run Node; Deno kept as a tool; `quarto install deno`; `quarto-bld` and `prepare-dist` on Node; `tsc`; environment contract; `ensure.mjs` dev bundles under an owned lock (PR 30's rule); Deno CLI dev utilities off `deno info`/`fmt`/`check`; `QUARTO_RUNTIME` if S2 passes, with the dual-runtime combinations table | 32, 00b, 20b | Opus | L | planned |
-| 34 | [34-installers-and-check.md](34-installers-and-check.md) | Installers ship Node with Node's entitlements and OS minimums; `quarto check` Node row; conda; the 17-row runtime contract table with tests; docs | 33 | Opus | M | planned |
-| 35 | [35-user-scripts-compat.md](35-user-scripts-compat.md) | `.ts` scripts run on Node by default (per-file esbuild compile, on-demand `Deno` shim whose writes and `Deno.Command` copy PR 27's and PR 28's rules, 34 `stdlib/*` bundles); `QUARTO_RUN_RUNTIME` / `script-runtime` selects the Deno tool; the supported migration surface matrix and the version rule; `juice.ts` and `ast-diagram` on Node APIs | 33, 31, 00c | Opus | L | planned |
-| 36 | [36-build-ts-extension-node.md](36-build-ts-extension-node.md) | `build-ts-extension` on esbuild with the default import map served on Node (`path`/`log`/`fs` as `@quarto/std-*` packages from PR 35's builder); `package.json` `quarto.build` governs, a `package.json` without it hides no legacy `deno.json`; warning for prebuilt engines that reference `Deno.` | 33, 35 | Opus | M | planned |
-| 37 | [37-ci-switch-and-deno-removal.md](37-ci-switch-and-deno-removal.md) | Stop downloading Deno; remove `QUARTO_RUNTIME`, the nightly Deno matrix, vendoring, `deno.jsonc`, `deno_std`, `deno.lock`; backport checklist step; dev-docs updates | 33–36, 39 | Sonnet | M | planned |
-| 38 | [38-lint-format-typecheck-tooling.md](38-lint-format-typecheck-tooling.md) | `dprint` (Deno-parity config) and `oxlint` (61 matching rules) on `src/`; drop `@types/deno` | 37 | Sonnet | M | planned |
+| 33 | [33-build-tooling-node.md](33-build-tooling-node.md) | CLI launchers (shell, batch, Rust) run Node; Deno kept as a tool; `quarto install deno`; `quarto-bld` and `prepare-dist` on Node; `tsc`; environment contract; `ensure.mjs` dev bundles under an owned lock (PR 30's rule); Deno CLI dev utilities off `deno info`/`fmt`/`check`; `QUARTO_RUNTIME` if S2 passes, with the dual-runtime combinations table | 32, 00b, 20b | hard | L | planned |
+| 34 | [34-installers-and-check.md](34-installers-and-check.md) | Installers ship Node with Node's entitlements and OS minimums; `quarto check` Node row; conda; the 17-row runtime contract table with tests; docs | 33 | hard | M | planned |
+| 35 | [35-user-scripts-compat.md](35-user-scripts-compat.md) | `.ts` scripts run on Node by default (per-file esbuild compile, on-demand `Deno` shim whose writes and `Deno.Command` copy PR 27's and PR 28's rules, 34 `stdlib/*` bundles); `QUARTO_RUN_RUNTIME` / `script-runtime` selects the Deno tool; the supported migration surface matrix and the version rule; `juice.ts` and `ast-diagram` on Node APIs | 33, 31, 00c | hard | L | planned |
+| 36 | [36-build-ts-extension-node.md](36-build-ts-extension-node.md) | `build-ts-extension` on esbuild with the default import map served on Node (`path`/`log`/`fs` as `@quarto/std-*` packages from PR 35's builder); `package.json` `quarto.build` governs, a `package.json` without it hides no legacy `deno.json`; warning for prebuilt engines that reference `Deno.` | 33, 35 | hard | M | planned |
+| 37 | [37-ci-switch-and-deno-removal.md](37-ci-switch-and-deno-removal.md) | Stop downloading Deno; remove `QUARTO_RUNTIME`, the nightly Deno matrix, vendoring, `deno.jsonc`, `deno_std`, `deno.lock`; backport checklist step; dev-docs updates | 33–36, 39 | standard | L | planned |
+| 38 | [38-lint-format-typecheck-tooling.md](38-lint-format-typecheck-tooling.md) | `dprint` (Deno-parity config) and `oxlint` (61 matching rules) on `src/`; drop `@types/deno` | 37 | standard | L | planned |
 
 ## Dependency graph
 
@@ -335,7 +322,7 @@ Use the sequence tables to schedule work. The diagram shows the original depende
 ```
 02 ──┬─ 00a ─ 00b ─┬─ 03 ─┐
      ├─ 00c        ├─ 04 ─┤
-     ├─ 01         ├─ 05 ─┼─ 07 ──────────────────┐        (Phase 0)
+     ├─ 01 (closed)├─ 05 ─┼─ 07 ──────────────────┐        (Phase 0)
      ├─ 02b        └─ 06 ─┘                       │
      ├─ 08 ─┬─ 22 ─┬─ 10 11 12 13 ─ 14 ─┐         │
      │      │      │                    │         │
@@ -347,7 +334,7 @@ Use the sequence tables to schedule work. The diagram shows the original depende
      │      └─ J (Julia upstream)       │         │
      └──────────────── 25 <─────────────┴─────────┘
                         │
-       01 03–07 20b 23 ─ 26 ─ S2 ─── 27 ─ 27b ─── 28 29 30 ─┬─ SV ─ 31 ─┐
+          03–07 20b 23 ─ 26 ─ S2 ─── 27 ─ 27b ─── 28 29 30 ─┬─ SV ─ 31 ─┐
                                                             │           │      (Phase 2)
                                               14b, (J) ─────┴─────────── 32      (27x–30x and SV-rerun sit between SV and 31 when Spike V records gaps)
                                                             │
@@ -358,11 +345,10 @@ Use the sequence tables to schedule work. The diagram shows the original depende
 ```
 
 Edges that cross phases: 05 → 20 (timing baseline); 20b → 26, 27, 33 (shim members, tree-sitter in the bundle); 14b → 28, 29, 32 (the end-to-end gates); 02b → 31, 35 (type-only imports); 00b → 33 (bundle gate); 00c → 35 (notice); S2 → 33 and 37 (`QUARTO_RUNTIME`); J → 32 (allowlist; soft, see row 32); 39 → 25 (zero needs the `deno compile` files gone) and 37.
-Additional prerequisites discovered after planning: 00a → 01; harness leak repair (row HL) → 15 and 23. The #15259 reconciliation for 00b is complete; 03–06 still need the full 00b bundle gate.
+Additional prerequisites discovered after planning: harness leak repair (row HL) → 15, 16, 23 and 31. PR 01 is closed (row 01), so 00a → 01 and 01 → 26 no longer apply. PR 00b is merged (#15259, then #15509), so 03–06 and 07a have no unmerged dependency.
 The split-UTF-8 decoding fix that PR 08 waited for is merged (#15346).
 The sequence rows and open-decisions table govern these prerequisites alongside the original graph.
-Decided 2026-11-17: 09 unblocks 10–13, followed by 14, then 08 and 22. PR 39 needs only 02; PR 22 waits for 08; PR 17 can land before 14b; PR 19 Tasks 1–3 can run before 08; 07 splits into 07a (after 00b) and 07b (after 03–06); PR 20b Tasks 1–5 need only 02 and 09.
-The sequence rows govern.
+PR 39 needs only PR 02. PR 07 splits into 07a (after 00b) and 07b (after 03–06).
 Every remaining `Deno.*` or Deno CLI use after Phase 1 has an owner and a gate in PR 25's runtime residue table.
 
 ## Progress metric
@@ -386,6 +372,9 @@ Baseline on `main` after #15427 (`c3e91773a`, 2026-11-26): `src` 384 / 49 (123 f
 Baseline on `main` after #15429 (`6c6123b94`, 2026-11-27): `src` 219 / 49 (165 fewer Deno calls); the other scopes are unchanged.
 Baseline on `main` after #15435 (`b234c0c17`, 2026-12-01): `src` 85 / 49 (134 fewer Deno calls), `package/src` 207 / 3 (34 fewer), `tests` 775 / 176 (one more: the accepted `launcher-arguments` fixture that keeps a direct `windowsRawArguments` call); `src-js` and `resources` are unchanged.
 Baseline on `main` after #15448 (`b48cdac30`, 2026-12-02): `src` 85 / 8 (41 fewer std-import files), `package/src` 207 / 0 (3 fewer); the other scopes are unchanged.
+Baseline on `main` after #15490 (`61b9d4e18`, 2026-12-10): `src` 87 / 8 (two more), `tests` 776 / 176 (one more): the boundary check counts the prose `Deno.` in PR 00c's notice strings and its unit test (`OPEN-DECISIONS.md`, PR 25 row); the other scopes are unchanged.
+Baseline on `main` after #15509 (`adcd28293`, 2026-12-14): `tests` 776 / 173 (3 fewer std-import files: the four `tests/smoke/inspect` tests import `assertObjectMatch` from `tests/asserts.ts`, and one of them still imports `testing/asserts`); the other scopes are unchanged.
+Baseline on `main` after #15518 (`21a5afc7b`, 2026-12-15): `src` 86 / 7 (one fewer `Deno.args` in the deleted `quarto-latexmk.ts`, one fewer std-import file), `package/src` 194 / 0 (13 fewer, the deleted `compile-quarto-latexmk.ts` and the `deno compile` helpers); the other scopes are unchanged.
 
 The std column counts files with a direct std import that the std boundary rule does not allow-list (PR 02); 13 `src` files and 1 `package/src` file import allow-listed seams only and are not counted.
 Zero in `src`, `src-js` and `package/src`, and an explicit allow-list for `resources`, is the exit criterion of Phase 1 (PR 25).
