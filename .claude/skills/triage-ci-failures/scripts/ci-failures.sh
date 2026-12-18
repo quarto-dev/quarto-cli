@@ -12,15 +12,21 @@ set -euo pipefail
 if [ "${1:-}" = "--run" ]; then
   RUNS="${2:?run id required}"; REPO="${3:-quarto-dev/quarto-cli}"
   echo "Run $RUNS"
+  RUNNING="$(gh api "repos/$REPO/actions/runs/$RUNS" --jq 'select(.status!="completed") | .id')"
 else
   PR="${1:?usage: ci-failures.sh <pr-number> | --run <run-id> [repo]}"
   REPO="${2:-quarto-dev/quarto-cli}"
   SHA="$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid)"
-  RUNS="$(gh run list --repo "$REPO" --commit "$SHA" --limit 100 \
-    --json databaseId,conclusion --jq '.[] | select(.conclusion=="failure") | .databaseId')"
-  echo "PR #$PR head ${SHA:0:9}: failing runs: $(echo $RUNS)"
+  # A run still in progress has no conclusion yet, but its finished jobs may already be red.
+  LIST="$(gh run list --repo "$REPO" --commit "$SHA" --limit 100 --json databaseId,status,conclusion \
+    --jq '.[] | select(.status!="completed" or .conclusion=="failure" or .conclusion=="timed_out")
+          | [.databaseId, .status] | @tsv')"
+  RUNS="$(printf '%s\n' "$LIST" | cut -f1)"
+  RUNNING="$(printf '%s\n' "$LIST" | awk -F'\t' '$2 != "completed" { print $1 }')"
+  echo "PR #$PR head ${SHA:0:9}: failing or unfinished runs: $(echo $RUNS)"
   [ -n "$RUNS" ] || { echo "No failing runs."; exit 0; }
 fi
+[ -z "$RUNNING" ] || echo "Still running: $(echo $RUNNING). Only jobs that already failed are listed; re-run when they finish."
 
 D="${CI_FAILURES_DIR:-${TMPDIR:-/tmp}/quarto-ci-failures}"; mkdir -p "$D"
 JOBS="$D/jobs-$$.tsv"; : > "$JOBS"
@@ -28,7 +34,7 @@ trap 'rm -f "$JOBS"' EXIT
 
 for RUN in $RUNS; do
   gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100&filter=latest" --paginate \
-    --jq '.jobs[] | select(.conclusion=="failure") | [.id, .name] | @tsv' >> "$JOBS"
+    --jq '.jobs[] | select(.conclusion=="failure" or .conclusion=="timed_out") | [.id, .name] | @tsv' >> "$JOBS"
 done
 # Linux jobs first, so excerpts show forward-slash paths.
 awk -F'\t' '{print ($2 ~ /ubuntu|linux/ ? 0 : 1) "\t" $0}' "$JOBS" \
