@@ -5,7 +5,7 @@
 
 **Goal:** Put the test harness's single `Deno.test` call behind `tests/harness.ts` (`registerTest`), convert the three test files that call `Deno.test` directly, move every process/fs/env/platform `Deno.*` call in `tests/` onto `src/deno_ral/` (by hand for `Deno.Command`/`Deno.kill`, by codemod for the rest), keep the `deno test` self-invocations behind `runHarness()` in `tests/utils.ts`, migrate the test tree's assertion and std imports to `tests/asserts.ts` and `src/deno_ral/`, and replace the removed `Deno.run` in `tests/run-parallel-tests.ts` (which stays a `quarto run` script for the installed Quarto that CI uses).
 **Phase:** 1.
-**Depends on:** PR 08 (`process.ts`), PR 09 (codemod tool `tools/codemod-deno-ral.ts`, `fs.ts`/`temp.ts`/`errors.ts`), PR 14 (`env.ts`), PR 19 (`platform.ts`), PR 02 (`tests/asserts.ts`; the `tests` ratchet scope).
+**Depends on:** PR 08 (`process.ts`), PR 09 (codemod tool `tools/codemod-deno-ral.ts`, `fs.ts`/`temp.ts`/`errors.ts`), PR 14 (`env.ts`), PR 19 (`platform.ts`), PR 02 (`tests/asserts.ts`; the `tests` ratchet scope), PR HL (the sanitizer defaults of `tests/test.ts` that `tests/harness.ts` carries through).
 Uses PR 22's `tools/rewrite-import-specifier.sh` and seams (PR 22 lands right after PR 08).
 **Unblocks:** PR 25, PR 26 (its Node run of `tests/unit/ral` uses `tests/harness.ts`), PR 31.
 **Branch:** `rt/23-codemod-tests`.
@@ -40,6 +40,7 @@ Sites that need hands, not the codemod:
 - `tests/test.ts:545-794`: `const args: Deno.TestDefinition = {...}; Deno.test(args);` with `fn(context)` reading `context.origin` (lines 549, 596) and the `delete args.ignore` workaround (789–792).
 - Direct `Deno.test`: `tests/integration/playwright-tests.test.ts:118` (object form with `ignore`), `tests/smoke/logging/log-level-and-formats.test.ts:55` (object form), `tests/smoke/create/create.test.ts:34` (name + `async (t)` using `t.step` at 49, 72 (object form with `ignore`), 89).
 - `deno test` self-invocations: `tests/unit/harness-failure-reporting.test.ts:53-78` and `tests/unit/smoke-all-prerender-isolation.test.ts:163-185` (`new Deno.Command(Deno.execPath(), ["test", "--config", ..., "--unstable-kv", ..., fixture])`).
+  PR HL adds a third, `tests/unit/harness-leaks.test.ts` (`runLeakFixture`, `exec(execPath(), ["test", ...])`; see `HL-test-harness-leak-repair.md`): it checks Deno's sanitizers, so it stays a `deno test` run with its own flag list (PR 30 removes its `--unstable-kv`) and PR 31 makes its test bodies Deno-only (Node leak detection is `harness-node.test.ts`).
 - Runtime re-invocation for fake executables: `tests/unit/chrome-launch-fixtures.ts:30-50` writes a `.cmd`/`.sh` wrapper that runs `"${Deno.execPath()}" run --allow-net <script.js>`; the generated script bodies in `tests/unit/chrome-launch.test.ts` and `chrome-launch-flags.test.ts` are JavaScript strings containing `Deno.listen`, `Deno.serve`, `Deno.exit`, `Deno.args`, `Deno.writeTextFile`, `Deno.stderr` (8 occurrences).
   Those strings describe a Deno program by design; PR 31 rewrites them for Node.
   They stay and are the documented residue of this PR.

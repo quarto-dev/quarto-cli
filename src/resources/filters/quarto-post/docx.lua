@@ -4,6 +4,38 @@
 -- renders AST nodes to docx
 
 function calloutDocx(node)
+  -- A Word table cell must end with a paragraph; this reports whether
+  -- the callout content already does.
+  local function endsWithParagraph(blocks, inBookmark)
+    local last = blocks[#blocks]
+    if last == nil then
+      return false
+    end
+    if (last.t == "Para" or last.t == "Plain") and not quarto.utils.is_empty_node(last) then
+      return true
+    end
+    -- Pandoc writes a code block as one paragraph, and list items as paragraphs.
+    if last.t == "CodeBlock" then
+      return true
+    end
+    if last.t == "BulletList" or last.t == "OrderedList" then
+      local lastItem = last.content[#last.content]
+      return lastItem ~= nil and endsWithParagraph(lastItem, inBookmark)
+    end
+    if is_regular_node(last, "Div") then
+      if last.identifier ~= "" then
+        if inBookmark then
+          return false
+        end
+        inBookmark = true
+      end
+      return endsWithParagraph(last.content, inBookmark)
+    elseif last.t == "BlockQuote" then
+      return endsWithParagraph(last.content, inBookmark)
+    end
+    return false
+  end
+
   local function calloutDocxDefault(node, type, hasIcon)
     local title = quarto.utils.as_inlines(node.title)
     local color = _quarto.modules.callouts.htmlColorForType(type)
@@ -86,6 +118,7 @@ function calloutDocx(node)
   
     -- the main contents of the callout
     local contents = quarto.utils.as_blocks(node.content)
+    local contentEndsWithParagraph = endsWithParagraph(contents)
   
     -- ensure there are no nested callouts
     if contents:find_if(function(el) 
@@ -97,10 +130,12 @@ function calloutDocx(node)
     -- remove padding from existing content and add it
     _quarto.modules.openxml.removeParagraphPadding(contents)
     tappend(calloutContents, contents)
+    if not contentEndsWithParagraph then
+      calloutContents:insert(pandoc.RawBlock("openxml", "<w:p/>"))
+    end
   
     -- close the table
     local suffix = pandoc.List({pandoc.RawBlock("openxml", [[
-      <w:p/>
       </w:tc>
       </w:tr>
     </w:tbl>
@@ -174,6 +209,7 @@ function calloutDocx(node)
     -- convert to open xml paragraph
     local contents = pandoc.List({}) -- use as pandoc.List() for find_if
     contents:extend(quarto.utils.as_blocks(node.content))
+    local contentEndsWithParagraph = endsWithParagraph(contents)
     _quarto.modules.openxml.removeParagraphPadding(contents)
     
     -- ensure there are no nested callouts
@@ -184,6 +220,10 @@ function calloutDocx(node)
     end
   
     tappend(calloutContents, contents)
+    -- An empty body is already closed by the title paragraph in the cell.
+    if #contents > 0 and not contentEndsWithParagraph then
+      calloutContents:insert(pandoc.RawBlock("openxml", "<w:p/>"))
+    end
     tappend(calloutContents, suffix)
   
     local callout = pandoc.Div(calloutContents, pandoc.Attr("", {"docx-callout"}))

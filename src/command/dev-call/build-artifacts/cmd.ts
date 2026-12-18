@@ -29,7 +29,7 @@ import {
 
 function ensureAllowableIDESyntax(src: string, filename: string) {
   const ast = Parser.extend(classFields).parse(src, {
-    ecmaVersion: "2020",
+    ecmaVersion: 2020,
     sourceType: "module",
   });
   let failed = false;

@@ -4,7 +4,7 @@
 * Copyright (C) 2025 Posit Software, PBC
 *
 */
-import { assertObjectMatch } from "https://deno.land/std@0.93.0/assert/assert_object_match.ts";
+import { assertObjectMatch } from "../../asserts.ts";
 import { FileInclusion } from "../../../src/project/types.ts";
 import { testQuartoCmdJson } from "../../test.ts";
 import { assert, assertEquals } from "testing/asserts";

@@ -1,0 +1,28 @@
+---
+title: Rebuilt callout keeps its appearance
+format: typst
+keep-typ: true
+callout-appearance: simple
+filters:
+  - 15414-rebuild.lua
+_quarto:
+  tests:
+    typst:
+      ensureTypstFileRegexMatches:
+        - ['kind:\s+"tip"\s*,\s*appearance:\s+"minimal"', 'kind:\s+"note"\s*,\s*appearance:\s+"simple"']
+        - []
+      noErrors: default
+---
+
+A filter that rebuilds a callout with `quarto.Callout(callout)` passes the normalized `appearance` (`simple` with no icon for a minimal callout).
+Typst must still receive the appearance the document requested.
+
+::: {.callout-tip appearance="minimal"}
+Body.
+:::
+
+A filter that clears `appearance` before rebuilding gets the document's `callout-appearance` instead.
+
+::: {.callout-note appearance="minimal"}
+Body.
+:::

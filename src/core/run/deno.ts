@@ -7,9 +7,10 @@
 import {
   existsSync,
   expandGlobSync,
+  isSubdir,
   readTextFileSync,
 } from "../../deno_ral/fs.ts";
-import { extname, join, normalize } from "../../deno_ral/path.ts";
+import { extname, join, normalize, resolve } from "../../deno_ral/path.ts";
 import { quartoCacheDir } from "../appdirs.ts";
 import { execProcess } from "../process.ts";
 import { architectureToolsPath, resourcePath } from "../resources.ts";
@@ -17,6 +18,7 @@ import { RunHandler, RunHandlerOptions } from "./types.ts";
 import { removeIfExists } from "../path.ts";
 import { copyTo } from "../copy.ts";
 import { quartoConfig } from "../quarto.ts";
+import { showDenoRunNotice } from "./deno-notice.ts";
 import { env } from "../../deno_ral/env.ts";
 
 export const denoRunHandler: RunHandler = {
@@ -29,6 +31,16 @@ export const denoRunHandler: RunHandler = {
     stdin?: string,
     options?: RunHandlerOptions,
   ) => {
+    // the notice is for scripts users wrote: not repository tooling run with
+    // --dev, nor Quarto's own scripts (e.g. juice.ts). Callers may pass the
+    // script relative to options.cwd.
+    if (
+      !options?.dev &&
+      !isSubdir(resourcePath(), resolve(options?.cwd ?? "", script))
+    ) {
+      showDenoRunNotice(script);
+    }
+
     // add deno std library (one time initialize cache on demand)
     const denoDir = initDenoCache();
     options = {

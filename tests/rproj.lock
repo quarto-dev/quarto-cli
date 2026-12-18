@@ -1,12 +1,12 @@
-version = 7
+version = 8
 
 [[tool.rig.repository]]
 name = "bioc"
-metadata = "https://ppm-bioc.r-pkg.org/%v"
+metadata = "https://ppm-bioc.r-pkg.org/v1/%v"
 
 [[tool.rig.repository]]
 name = "cran"
-metadata = "https://ppm.r-pkg.org"
+metadata = "https://ppm.r-pkg.org/v1"
 
 [[targets]]
 r_version = "4.6"
@@ -975,10 +975,10 @@ dependencies = [
     "cpp11",
     "systemfonts",
 ]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/macosx/sonoma-arm64/contrib/4.6/svglite_2.2.2.tgz"]
-target = "bin/macosx/sonoma-arm64/4.6/svglite_2.2.2-f3a9381c.tgz"
+sources = ["https://p3m.dev/cran/2026-12-04/bin/macosx/sonoma-arm64/contrib/4.6/svglite_2.2.2.tgz"]
+target = "bin/macosx/sonoma-arm64/4.6/svglite_2.2.2-f8181798.tgz"
 groups = ["main"]
-metadata = { RemoteHash = "5bf884ee031fbf3f5c60bcedc0532e4b77763e924a1508f584329aae9686187c", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135, textshaping@1.0.5=12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd" }
+metadata = { RemoteHash = "5bf884ee031fbf3f5c60bcedc0532e4b77763e924a1508f584329aae9686187c", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.5=7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e, textshaping@1.1.0=2ad296fe15b3ae939c01052a1a43fde19b12091e6ae81bd0413e3d6c73c9f9c7" }
 
 [[targets.packages]]
 package = "DBI"
@@ -1103,31 +1103,6 @@ groups = ["main"]
 metadata = { RemoteHash = "1e7c34a0b4467887195b1cd66388919989e82ca096d08df283c675d87e53bc00" }
 
 [[targets.packages]]
-package = "ragg"
-version = "1.5.2"
-binary = true
-platform = "aarch64-apple-darwin"
-dependencies = [
-    "textshaping",
-    "systemfonts",
-]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/macosx/sonoma-arm64/contrib/4.6/ragg_1.5.2.tgz"]
-target = "bin/macosx/sonoma-arm64/4.6/ragg_1.5.2-21888d5b.tgz"
-groups = ["main"]
-metadata = { RemoteHash = "1dad21034a403e84a835c90260a1d9d8dc43c8d100f7fe63dd01d5e928b28f16", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135, textshaping@1.0.5=12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd" }
-
-[[targets.packages]]
-package = "sourcetools"
-version = "0.1.7-2"
-binary = true
-platform = "aarch64-apple-darwin"
-dependencies = []
-sources = ["https://p3m.dev/cran/2026-03-30/bin/macosx/sonoma-arm64/contrib/4.6/sourcetools_0.1.7-2.tgz"]
-target = "bin/macosx/sonoma-arm64/4.6/sourcetools_0.1.7-2-1b68b60b.tgz"
-groups = ["main"]
-metadata = { RemoteHash = "07e584b780d7fcdfa5b527214361fface49350ab49cf901bd3d5c15950e4f1a7" }
-
-[[targets.packages]]
 package = "googlesheets4"
 version = "1.1.3"
 binary = true
@@ -1153,6 +1128,31 @@ sources = ["https://p3m.dev/cran/2026-10-30/bin/macosx/sonoma-arm64/contrib/4.6/
 target = "bin/macosx/sonoma-arm64/4.6/googlesheets4_1.1.3-2601349b.tgz"
 groups = ["main"]
 metadata = { RemoteHash = "fe31b35031020d8c0b4c7bc18770feefc0100618dd4a38da9be126bb6439361e" }
+
+[[targets.packages]]
+package = "sourcetools"
+version = "0.1.7-2"
+binary = true
+platform = "aarch64-apple-darwin"
+dependencies = []
+sources = ["https://p3m.dev/cran/2026-03-30/bin/macosx/sonoma-arm64/contrib/4.6/sourcetools_0.1.7-2.tgz"]
+target = "bin/macosx/sonoma-arm64/4.6/sourcetools_0.1.7-2-1b68b60b.tgz"
+groups = ["main"]
+metadata = { RemoteHash = "07e584b780d7fcdfa5b527214361fface49350ab49cf901bd3d5c15950e4f1a7" }
+
+[[targets.packages]]
+package = "ragg"
+version = "1.5.2"
+binary = true
+platform = "aarch64-apple-darwin"
+dependencies = [
+    "textshaping",
+    "systemfonts",
+]
+sources = ["https://p3m.dev/cran/2026-12-04/bin/macosx/sonoma-arm64/contrib/4.6/ragg_1.5.2.tgz"]
+target = "bin/macosx/sonoma-arm64/4.6/ragg_1.5.2-fbdd74af.tgz"
+groups = ["main"]
+metadata = { RemoteHash = "1dad21034a403e84a835c90260a1d9d8dc43c8d100f7fe63dd01d5e928b28f16", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.5=7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e, textshaping@1.1.0=2ad296fe15b3ae939c01052a1a43fde19b12091e6ae81bd0413e3d6c73c9f9c7" }
 
 [[targets.packages]]
 package = "S7"
@@ -1794,22 +1794,6 @@ groups = ["main"]
 metadata = { RemoteHash = "95871814c2d55c03ee15a54e29aadfb840c791e1430f94127d9e1dc8608a6363" }
 
 [[targets.packages]]
-package = "systemfonts"
-version = "1.3.2"
-binary = true
-platform = "aarch64-apple-darwin"
-dependencies = [
-    "lifecycle",
-    "base64enc",
-    "jsonlite",
-    "cpp11",
-]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/macosx/sonoma-arm64/contrib/4.6/systemfonts_1.3.2.tgz"]
-target = "bin/macosx/sonoma-arm64/4.6/systemfonts_1.3.2-1cc3009d.tgz"
-groups = ["main"]
-metadata = { RemoteHash = "828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4" }
-
-[[targets.packages]]
 package = "markdown"
 version = "2.1"
 binary = true
@@ -1822,6 +1806,22 @@ sources = ["https://p3m.dev/cran/2026-10-28/bin/macosx/sonoma-arm64/contrib/4.6/
 target = "bin/macosx/sonoma-arm64/4.6/markdown_2.1-92d286fb.tgz"
 groups = ["main"]
 metadata = { RemoteHash = "dbac75f985c945a70981ad1bfb4640bd4b765af83365643dbf7774357026a6cb" }
+
+[[targets.packages]]
+package = "systemfonts"
+version = "1.3.5"
+binary = true
+platform = "aarch64-apple-darwin"
+dependencies = [
+    "lifecycle",
+    "base64enc",
+    "jsonlite",
+    "cpp11",
+]
+sources = ["https://p3m.dev/cran/2026-12-04/bin/macosx/sonoma-arm64/contrib/4.6/systemfonts_1.3.5.tgz"]
+target = "bin/macosx/sonoma-arm64/4.6/systemfonts_1.3.5-b86107b7.tgz"
+groups = ["main"]
+metadata = { RemoteHash = "7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4" }
 
 [[targets.packages]]
 package = "ps"
@@ -1846,20 +1846,6 @@ groups = ["main"]
 metadata = { RemoteHash = "80ccf3dde851133ef3e333b818a817c296c6ccdacfc4709cd466995289cd556c" }
 
 [[targets.packages]]
-package = "processx"
-version = "3.9.0"
-binary = true
-platform = "aarch64-apple-darwin"
-dependencies = [
-    "ps",
-    "R6",
-]
-sources = ["https://p3m.dev/cran/2026-04-23/bin/macosx/sonoma-arm64/contrib/4.6/processx_3.9.0.tgz"]
-target = "bin/macosx/sonoma-arm64/4.6/processx_3.9.0-aa680842.tgz"
-groups = ["main"]
-metadata = { RemoteHash = "cdfef9035405891d8b104b258a40f62656f215aba7dcdc9f3226203c4c8fb354" }
-
-[[targets.packages]]
 package = "zip"
 version = "3.0.2"
 binary = true
@@ -1869,6 +1855,29 @@ sources = ["https://p3m.dev/cran/2026-08-05/bin/macosx/sonoma-arm64/contrib/4.6/
 target = "bin/macosx/sonoma-arm64/4.6/zip_3.0.2-ba019b27.tgz"
 groups = ["main"]
 metadata = { RemoteHash = "5bf37e5ad4cf4cc3d191b4479e7b53336afd9250e5b9f10272e7b4a4b5cc88b7", RemoteLinkingToHashes = "cli@3.6.6=b2b58d6dd82f5798b335e39c00591686a01fd3e94399ef898e146173e36f18f9" }
+
+[[targets.packages]]
+package = "gargle"
+version = "1.7.0"
+binary = true
+platform = "aarch64-apple-darwin"
+dependencies = [
+    "openssl",
+    "rappdirs",
+    "glue",
+    "lifecycle",
+    "jsonlite",
+    "withr",
+    "cli",
+    "fs",
+    "httr",
+    "R6",
+    "rlang",
+]
+sources = ["https://p3m.dev/cran/2026-10-29/bin/macosx/sonoma-arm64/contrib/4.6/gargle_1.7.0.tgz"]
+target = "bin/macosx/sonoma-arm64/4.6/gargle_1.7.0-58fb05f3.tgz"
+groups = ["main"]
+metadata = { RemoteHash = "41f3d61cc735299fdf128a9f8380cf9fdd5597ec3eb259ed067613e8854272c8" }
 
 [[targets.packages]]
 package = "generics"
@@ -1940,27 +1949,18 @@ groups = ["main"]
 metadata = { RemoteHash = "7132834cf3c3388eff12bad376d69fbcf8275acc37d36c290e59174fe3c7f3eb" }
 
 [[targets.packages]]
-package = "gargle"
-version = "1.7.0"
+package = "processx"
+version = "3.9.0"
 binary = true
 platform = "aarch64-apple-darwin"
 dependencies = [
-    "openssl",
-    "rappdirs",
-    "glue",
-    "lifecycle",
-    "jsonlite",
-    "withr",
-    "cli",
-    "fs",
-    "httr",
+    "ps",
     "R6",
-    "rlang",
 ]
-sources = ["https://p3m.dev/cran/2026-10-29/bin/macosx/sonoma-arm64/contrib/4.6/gargle_1.7.0.tgz"]
-target = "bin/macosx/sonoma-arm64/4.6/gargle_1.7.0-58fb05f3.tgz"
+sources = ["https://p3m.dev/cran/2026-04-23/bin/macosx/sonoma-arm64/contrib/4.6/processx_3.9.0.tgz"]
+target = "bin/macosx/sonoma-arm64/4.6/processx_3.9.0-aa680842.tgz"
 groups = ["main"]
-metadata = { RemoteHash = "41f3d61cc735299fdf128a9f8380cf9fdd5597ec3eb259ed067613e8854272c8" }
+metadata = { RemoteHash = "cdfef9035405891d8b104b258a40f62656f215aba7dcdc9f3226203c4c8fb354" }
 
 [[targets.packages]]
 package = "flextable"
@@ -2132,21 +2132,6 @@ groups = ["main"]
 metadata = { RemoteHash = "19308618da485818f69dcfeeadd2ddc81d43a736a74519df7b3fd98e13128afd" }
 
 [[targets.packages]]
-package = "conflicted"
-version = "1.2.0"
-binary = true
-platform = "aarch64-apple-darwin"
-dependencies = [
-    "cli",
-    "memoise",
-    "rlang",
-]
-sources = ["https://p3m.dev/cran/2023-02-02/bin/macosx/sonoma-arm64/contrib/4.6/conflicted_1.2.0.tgz"]
-target = "bin/macosx/sonoma-arm64/4.6/conflicted_1.2.0-8c77fe93.tgz"
-groups = ["main"]
-metadata = { RemoteHash = "c99b86bb52da3e7d1f4d96d70c77304d0434db5bd906edd8d743e89ac9223088" }
-
-[[targets.packages]]
 package = "stringr"
 version = "1.6.0"
 binary = true
@@ -2175,6 +2160,21 @@ sources = ["https://p3m.dev/cran/2026-10-09/bin/macosx/sonoma-arm64/contrib/4.6/
 target = "bin/macosx/sonoma-arm64/4.6/colorspace_2.1-4-e894bd83.tgz"
 groups = ["main"]
 metadata = { RemoteHash = "3bb168c19772bc3f11d15933da008d96505376eab31cb5b3106392a322e9c62c" }
+
+[[targets.packages]]
+package = "conflicted"
+version = "1.2.0"
+binary = true
+platform = "aarch64-apple-darwin"
+dependencies = [
+    "cli",
+    "memoise",
+    "rlang",
+]
+sources = ["https://p3m.dev/cran/2023-02-02/bin/macosx/sonoma-arm64/contrib/4.6/conflicted_1.2.0.tgz"]
+target = "bin/macosx/sonoma-arm64/4.6/conflicted_1.2.0-8c77fe93.tgz"
+groups = ["main"]
+metadata = { RemoteHash = "c99b86bb52da3e7d1f4d96d70c77304d0434db5bd906edd8d743e89ac9223088" }
 
 [[targets.packages]]
 package = "callr"
@@ -2650,7 +2650,7 @@ metadata = { RemoteHash = "fb309f8a1939021b237c7e85ff7ad6e8ff5acd57a6230d220a452
 
 [[targets.packages]]
 package = "textshaping"
-version = "1.0.5"
+version = "1.1.0"
 binary = true
 platform = "aarch64-apple-darwin"
 dependencies = [
@@ -2659,10 +2659,10 @@ dependencies = [
     "cpp11",
     "systemfonts",
 ]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/macosx/sonoma-arm64/contrib/4.6/textshaping_1.0.5.tgz"]
-target = "bin/macosx/sonoma-arm64/4.6/textshaping_1.0.5-eac9930f.tgz"
+sources = ["https://p3m.dev/cran/2026-12-04/bin/macosx/sonoma-arm64/contrib/4.6/textshaping_1.1.0.tgz"]
+target = "bin/macosx/sonoma-arm64/4.6/textshaping_1.1.0-08e016e4.tgz"
 groups = ["main"]
-metadata = { RemoteHash = "12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135" }
+metadata = { RemoteHash = "2ad296fe15b3ae939c01052a1a43fde19b12091e6ae81bd0413e3d6c73c9f9c7", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.5=7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e" }
 
 [[targets.packages]]
 package = "fontawesome"
@@ -3886,21 +3886,6 @@ groups = ["main"]
 metadata = { RemoteHash = "32a43f073aeb5c1d31c804014b95c2cb644bb4132119fcea313838b7ea4eb792" }
 
 [[targets.packages]]
-package = "ragg"
-version = "1.5.2"
-binary = false
-platform = "source"
-dependencies = [
-    "textshaping",
-    "systemfonts",
-]
-sources = ["https://p3m.dev/cran/2026-03-24/src/contrib/ragg_1.5.2.tar.gz"]
-target = "src/ragg_1.5.2-2cb2ae54.tar.gz"
-groups = ["main"]
-system_requirements = "freetype2, libpng, libtiff, libjpeg, libwebp, libwebpmux"
-metadata = { RemoteHash = "1dad21034a403e84a835c90260a1d9d8dc43c8d100f7fe63dd01d5e928b28f16", RemoteLinkingToHashes = "systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135, textshaping@1.0.5=12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd" }
-
-[[targets.packages]]
 package = "rvest"
 version = "1.0.5"
 binary = false
@@ -3920,17 +3905,6 @@ sources = ["https://p3m.dev/cran/2025-08-30/src/contrib/rvest_1.0.5.tar.gz"]
 target = "src/rvest_1.0.5-1a90083d.tar.gz"
 groups = ["main"]
 metadata = { RemoteHash = "1e7c34a0b4467887195b1cd66388919989e82ca096d08df283c675d87e53bc00" }
-
-[[targets.packages]]
-package = "sourcetools"
-version = "0.1.7-2"
-binary = false
-platform = "source"
-dependencies = []
-sources = ["https://p3m.dev/cran/2026-03-30/src/contrib/sourcetools_0.1.7-2.tar.gz"]
-target = "src/sourcetools_0.1.7-2-1b68b60b.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "07e584b780d7fcdfa5b527214361fface49350ab49cf901bd3d5c15950e4f1a7" }
 
 [[targets.packages]]
 package = "googlesheets4"
@@ -3958,6 +3932,32 @@ sources = ["https://p3m.dev/cran/2026-10-30/src/contrib/googlesheets4_1.1.3.tar.
 target = "src/googlesheets4_1.1.3-2601349b.tar.gz"
 groups = ["main"]
 metadata = { RemoteHash = "fe31b35031020d8c0b4c7bc18770feefc0100618dd4a38da9be126bb6439361e" }
+
+[[targets.packages]]
+package = "sourcetools"
+version = "0.1.7-2"
+binary = false
+platform = "source"
+dependencies = []
+sources = ["https://p3m.dev/cran/2026-03-30/src/contrib/sourcetools_0.1.7-2.tar.gz"]
+target = "src/sourcetools_0.1.7-2-1b68b60b.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "07e584b780d7fcdfa5b527214361fface49350ab49cf901bd3d5c15950e4f1a7" }
+
+[[targets.packages]]
+package = "ragg"
+version = "1.5.2"
+binary = false
+platform = "source"
+dependencies = [
+    "textshaping",
+    "systemfonts",
+]
+sources = ["https://p3m.dev/cran/2026-03-24/src/contrib/ragg_1.5.2.tar.gz"]
+target = "src/ragg_1.5.2-2cb2ae54.tar.gz"
+groups = ["main"]
+system_requirements = "freetype2, libpng, libtiff, libjpeg, libwebp, libwebpmux"
+metadata = { RemoteHash = "1dad21034a403e84a835c90260a1d9d8dc43c8d100f7fe63dd01d5e928b28f16", RemoteLinkingToHashes = "systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135, textshaping@1.0.5=12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd" }
 
 [[targets.packages]]
 package = "S7"
@@ -4606,6 +4606,20 @@ groups = ["main"]
 metadata = { RemoteHash = "95871814c2d55c03ee15a54e29aadfb840c791e1430f94127d9e1dc8608a6363" }
 
 [[targets.packages]]
+package = "markdown"
+version = "2.1"
+binary = false
+platform = "source"
+dependencies = [
+    "litedown",
+    "xfun",
+]
+sources = ["https://p3m.dev/cran/2026-10-28/src/contrib/markdown_2.1.tar.gz"]
+target = "src/markdown_2.1-92d286fb.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "dbac75f985c945a70981ad1bfb4640bd4b765af83365643dbf7774357026a6cb" }
+
+[[targets.packages]]
 package = "systemfonts"
 version = "1.3.2"
 binary = false
@@ -4621,20 +4635,6 @@ target = "src/systemfonts_1.3.2-1b340d82.tar.gz"
 groups = ["main"]
 system_requirements = "fontconfig, freetype2"
 metadata = { RemoteHash = "828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4" }
-
-[[targets.packages]]
-package = "markdown"
-version = "2.1"
-binary = false
-platform = "source"
-dependencies = [
-    "litedown",
-    "xfun",
-]
-sources = ["https://p3m.dev/cran/2026-10-28/src/contrib/markdown_2.1.tar.gz"]
-target = "src/markdown_2.1-92d286fb.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "dbac75f985c945a70981ad1bfb4640bd4b765af83365643dbf7774357026a6cb" }
 
 [[targets.packages]]
 package = "ps"
@@ -4659,20 +4659,6 @@ groups = ["main"]
 metadata = { RemoteHash = "80ccf3dde851133ef3e333b818a817c296c6ccdacfc4709cd466995289cd556c" }
 
 [[targets.packages]]
-package = "processx"
-version = "3.9.0"
-binary = false
-platform = "source"
-dependencies = [
-    "ps",
-    "R6",
-]
-sources = ["https://p3m.dev/cran/2026-04-23/src/contrib/processx_3.9.0.tar.gz"]
-target = "src/processx_3.9.0-aa680842.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "cdfef9035405891d8b104b258a40f62656f215aba7dcdc9f3226203c4c8fb354" }
-
-[[targets.packages]]
 package = "zip"
 version = "3.0.2"
 binary = false
@@ -4682,6 +4668,29 @@ sources = ["https://p3m.dev/cran/2026-08-05/src/contrib/zip_3.0.2.tar.gz"]
 target = "src/zip_3.0.2-b40a1354.tar.gz"
 groups = ["main"]
 metadata = { RemoteHash = "5bf37e5ad4cf4cc3d191b4479e7b53336afd9250e5b9f10272e7b4a4b5cc88b7", RemoteLinkingToHashes = "cli@3.6.6=b2b58d6dd82f5798b335e39c00591686a01fd3e94399ef898e146173e36f18f9" }
+
+[[targets.packages]]
+package = "gargle"
+version = "1.7.0"
+binary = false
+platform = "source"
+dependencies = [
+    "openssl",
+    "rappdirs",
+    "glue",
+    "lifecycle",
+    "jsonlite",
+    "withr",
+    "cli",
+    "fs",
+    "httr",
+    "R6",
+    "rlang",
+]
+sources = ["https://p3m.dev/cran/2026-10-29/src/contrib/gargle_1.7.0.tar.gz"]
+target = "src/gargle_1.7.0-58fb05f3.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "41f3d61cc735299fdf128a9f8380cf9fdd5597ec3eb259ed067613e8854272c8" }
 
 [[targets.packages]]
 package = "generics"
@@ -4753,27 +4762,18 @@ groups = ["main"]
 metadata = { RemoteHash = "7132834cf3c3388eff12bad376d69fbcf8275acc37d36c290e59174fe3c7f3eb" }
 
 [[targets.packages]]
-package = "gargle"
-version = "1.7.0"
+package = "processx"
+version = "3.9.0"
 binary = false
 platform = "source"
 dependencies = [
-    "openssl",
-    "rappdirs",
-    "glue",
-    "lifecycle",
-    "jsonlite",
-    "withr",
-    "cli",
-    "fs",
-    "httr",
+    "ps",
     "R6",
-    "rlang",
 ]
-sources = ["https://p3m.dev/cran/2026-10-29/src/contrib/gargle_1.7.0.tar.gz"]
-target = "src/gargle_1.7.0-58fb05f3.tar.gz"
+sources = ["https://p3m.dev/cran/2026-04-23/src/contrib/processx_3.9.0.tar.gz"]
+target = "src/processx_3.9.0-aa680842.tar.gz"
 groups = ["main"]
-metadata = { RemoteHash = "41f3d61cc735299fdf128a9f8380cf9fdd5597ec3eb259ed067613e8854272c8" }
+metadata = { RemoteHash = "cdfef9035405891d8b104b258a40f62656f215aba7dcdc9f3226203c4c8fb354" }
 
 [[targets.packages]]
 package = "flextable"
@@ -4946,21 +4946,6 @@ groups = ["main"]
 metadata = { RemoteHash = "19308618da485818f69dcfeeadd2ddc81d43a736a74519df7b3fd98e13128afd" }
 
 [[targets.packages]]
-package = "conflicted"
-version = "1.2.0"
-binary = false
-platform = "source"
-dependencies = [
-    "cli",
-    "memoise",
-    "rlang",
-]
-sources = ["https://p3m.dev/cran/2023-02-02/src/contrib/conflicted_1.2.0.tar.gz"]
-target = "src/conflicted_1.2.0-8c77fe93.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "c99b86bb52da3e7d1f4d96d70c77304d0434db5bd906edd8d743e89ac9223088" }
-
-[[targets.packages]]
 package = "stringr"
 version = "1.6.0"
 binary = false
@@ -4989,6 +4974,21 @@ sources = ["https://p3m.dev/cran/2026-10-09/src/contrib/colorspace_2.1-4.tar.gz"
 target = "src/colorspace_2.1-4-e894bd83.tar.gz"
 groups = ["main"]
 metadata = { RemoteHash = "3bb168c19772bc3f11d15933da008d96505376eab31cb5b3106392a322e9c62c" }
+
+[[targets.packages]]
+package = "conflicted"
+version = "1.2.0"
+binary = false
+platform = "source"
+dependencies = [
+    "cli",
+    "memoise",
+    "rlang",
+]
+sources = ["https://p3m.dev/cran/2023-02-02/src/contrib/conflicted_1.2.0.tar.gz"]
+target = "src/conflicted_1.2.0-8c77fe93.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "c99b86bb52da3e7d1f4d96d70c77304d0434db5bd906edd8d743e89ac9223088" }
 
 [[targets.packages]]
 package = "callr"
@@ -5446,23 +5446,6 @@ system_requirements = "GNU make"
 metadata = { RemoteHash = "4adb4c243f74d811276529e346deaa064bce28dbfbb837208fc85f2c47b79b30" }
 
 [[targets.packages]]
-package = "textshaping"
-version = "1.0.5"
-binary = false
-platform = "source"
-dependencies = [
-    "cpp11",
-    "stringi",
-    "lifecycle",
-    "systemfonts",
-]
-sources = ["https://p3m.dev/cran/2026-03-07/src/contrib/textshaping_1.0.5.tar.gz"]
-target = "src/textshaping_1.0.5-5b8095cc.tar.gz"
-groups = ["main"]
-system_requirements = "freetype2, harfbuzz, fribidi"
-metadata = { RemoteHash = "12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd", RemoteLinkingToHashes = "systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135, cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4" }
-
-[[targets.packages]]
 package = "tibble"
 version = "3.3.1"
 binary = false
@@ -5480,6 +5463,23 @@ sources = ["https://p3m.dev/cran/2026-01-12/src/contrib/tibble_3.3.1.tar.gz"]
 target = "src/tibble_3.3.1-54804be3.tar.gz"
 groups = ["main"]
 metadata = { RemoteHash = "fb309f8a1939021b237c7e85ff7ad6e8ff5acd57a6230d220a452094b492b28f" }
+
+[[targets.packages]]
+package = "textshaping"
+version = "1.0.5"
+binary = false
+platform = "source"
+dependencies = [
+    "cpp11",
+    "stringi",
+    "lifecycle",
+    "systemfonts",
+]
+sources = ["https://p3m.dev/cran/2026-03-07/src/contrib/textshaping_1.0.5.tar.gz"]
+target = "src/textshaping_1.0.5-5b8095cc.tar.gz"
+groups = ["main"]
+system_requirements = "freetype2, harfbuzz, fribidi"
+metadata = { RemoteHash = "12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd", RemoteLinkingToHashes = "systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135, cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4" }
 
 [[targets.packages]]
 package = "fontawesome"
@@ -5627,7 +5627,7 @@ metadata = { RemoteHash = "d4d2aeb8d17683bbfc256a7541e282af9663a752988a21a6ba72a
 
 [[targets]]
 r_version = "4.6"
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 bioc-version = "3.23"
 
 [[targets.direct_dependencies]]
@@ -6214,7 +6214,7 @@ constraint = ">= 3.0.2, << 4.0.0"
 package = "uuid"
 version = "1.2-2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-01-24/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/uuid_1.2-2.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/uuid_1.2-2-ac6139b6.tar.gz"
@@ -6225,7 +6225,7 @@ metadata = { RemoteHash = "b1b73b87180d7b15095e6b33092ccf9dbd7ed3177791682711b81
 package = "kableExtra"
 version = "1.4.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "rmarkdown",
     "scales",
@@ -6248,7 +6248,7 @@ metadata = { RemoteHash = "0bb002ac3151fdfe1cf9e2482c449710b620674a698e10d7a3f0e
 package = "stringi"
 version = "1.8.9"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-08-05/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/stringi_1.8.9.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/stringi_1.8.9-226ba057.tar.gz"
@@ -6259,7 +6259,7 @@ metadata = { RemoteHash = "427fcebd281d7ea850becce75e0807576dd394a723a814b2d4874
 package = "isoband"
 version = "0.3.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "cli",
     "rlang",
@@ -6274,7 +6274,7 @@ metadata = { RemoteHash = "fe8d3d58ca75bbee32f389152ac0058818f3f76f09c9867949531
 package = "gt"
 version = "1.4.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "bigD",
     "vctrs",
@@ -6306,7 +6306,7 @@ metadata = { RemoteHash = "fc1122c2a26d17bcb48394ff05ae5ea7d0dbe796fce8d18e82473
 package = "askpass"
 version = "1.2.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["sys"]
 sources = ["https://p3m.dev/cran/2024-10-05/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/askpass_1.2.1.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/askpass_1.2.1-8ea2713a.tar.gz"
@@ -6317,7 +6317,7 @@ metadata = { RemoteHash = "6c2106a74c44a748f2cea795d9686e27a0058a90debcfd8558b62
 package = "dplyr"
 version = "1.2.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "rlang",
     "tibble",
@@ -6340,7 +6340,7 @@ metadata = { RemoteHash = "18d66fe2f24cda8b619c177326d39dd015229ab99695fa67d3fa3
 package = "scales"
 version = "1.4.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "glue",
     "labeling",
@@ -6361,7 +6361,7 @@ metadata = { RemoteHash = "d55ef5f08c92652d7a95cfa27584024723ab17873f1b2577dd488
 package = "litedown"
 version = "0.11"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "xfun",
     "commonmark",
@@ -6375,7 +6375,7 @@ metadata = { RemoteHash = "161d9bf1359d69bf4aa8b2d755db2b722a844a90554978612e0d4
 package = "lifecycle"
 version = "1.0.5"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "rlang",
     "cli",
@@ -6389,7 +6389,7 @@ metadata = { RemoteHash = "61841e3e6edba056a88355a3f1d6698ab8d5d9cb3c05f2af0ec5a
 package = "cachem"
 version = "1.1.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "fastmap",
     "rlang",
@@ -6403,7 +6403,7 @@ metadata = { RemoteHash = "550839fc2ae5d865db475ba2c1714144f07fa0c052c72135b0e4a
 package = "desc"
 version = "1.4.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "R6",
     "cli",
@@ -6417,7 +6417,7 @@ metadata = { RemoteHash = "54468da73dd78fc9e7c565c41cfe3331802c2134b2e61a9ad1972
 package = "jsonlite"
 version = "2.0.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-03-28/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/jsonlite_2.0.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/jsonlite_2.0.0-38c76850.tar.gz"
@@ -6428,7 +6428,7 @@ metadata = { RemoteHash = "75eb910c82b350ec33f094779da0f87bff154c232e4ae39c9896a
 package = "gdtools"
 version = "0.5.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "fontquiver",
     "htmltools",
@@ -6444,7 +6444,7 @@ metadata = { RemoteHash = "1d7e11d47bcb4bfc43c8a1a518810e4b62f743bf2b0c9bff9fc05
 package = "curl"
 version = "8.1.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-10-15/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/curl_8.1.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/curl_8.1.0-edf1176c.tar.gz"
@@ -6455,7 +6455,7 @@ metadata = { RemoteHash = "ab3907ac4f063d614c778b8540d7e2e7b108dc6ab82c42e471cff
 package = "Rcpp"
 version = "1.1.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-07-06/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/Rcpp_1.1.2.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/Rcpp_1.1.2-0af8c486.tar.gz"
@@ -6466,7 +6466,7 @@ metadata = { RemoteHash = "2746cf2fb188e5f0a84dbf5c8f68915b54564ed33e5754572f174
 package = "ids"
 version = "1.0.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "openssl",
     "uuid",
@@ -6480,7 +6480,7 @@ metadata = { RemoteHash = "b6212a186063c23116c5cbd3cca65dbb8977dd737261e4526ebee
 package = "hms"
 version = "1.1.4"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "rlang",
     "vctrs",
@@ -6497,7 +6497,7 @@ metadata = { RemoteHash = "efc525f797b62b3740d06c6fa8202593ab5aa4fc1edeefb76b6eb
 package = "rematch"
 version = "2.0.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2023-08-31/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/rematch_2.0.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/rematch_2.0.0-7833b279.tar.gz"
@@ -6508,7 +6508,7 @@ metadata = { RemoteHash = "15daf7bf2907aef8503635bc8631fce9fd75248a1fc2496825588
 package = "jquerylib"
 version = "0.1.4"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["htmltools"]
 sources = ["https://p3m.dev/cran/2021-04-28/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/jquerylib_0.1.4.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/jquerylib_0.1.4-6380f3d1.tar.gz"
@@ -6519,7 +6519,7 @@ metadata = { RemoteHash = "f0bcc11dcde3a6ff180277e45c24642d3da3c8690900e38f44495
 package = "withr"
 version = "3.0.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-06-20/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/withr_3.0.3.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/withr_3.0.3-937174ff.tar.gz"
@@ -6530,7 +6530,7 @@ metadata = { RemoteHash = "d86c6454164fc85678bfc85e2a6cce42f7461d45fa9a87de71f37
 package = "gtable"
 version = "0.3.6"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "cli",
     "glue",
@@ -6546,7 +6546,7 @@ metadata = { RemoteHash = "d305a5fa11278b649d2d8edc5288bf28009be888a42be58ff8714
 package = "crayon"
 version = "1.5.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2024-06-21/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/crayon_1.5.3.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/crayon_1.5.3-f2d80489.tar.gz"
@@ -6557,7 +6557,7 @@ metadata = { RemoteHash = "3e74a0685541efb5ea763b92cfd5c859df71c46b0605967a0b5db
 package = "cli"
 version = "3.6.6"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-04-10/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/cli_3.6.6.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/cli_3.6.6-20e4b277.tar.gz"
@@ -6568,7 +6568,7 @@ metadata = { RemoteHash = "b2b58d6dd82f5798b335e39c00591686a01fd3e94399ef898e146
 package = "later"
 version = "1.4.8"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "Rcpp",
     "rlang",
@@ -6582,7 +6582,7 @@ metadata = { RemoteHash = "ce5d88b3fd1df409eaa21aa53bf20b1a9331f75cd69e7e9b2a27b
 package = "svglite"
 version = "2.2.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "textshaping",
     "lifecycle",
@@ -6592,16 +6592,16 @@ dependencies = [
     "cpp11",
     "systemfonts",
 ]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/svglite_2.2.2.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/svglite_2.2.2-f3a9381c.tar.gz"
+sources = ["https://p3m.dev/cran/2026-12-04/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/svglite_2.2.2.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/svglite_2.2.2-f8181798.tar.gz"
 groups = ["main"]
-metadata = { RemoteHash = "5bf884ee031fbf3f5c60bcedc0532e4b77763e924a1508f584329aae9686187c", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135, textshaping@1.0.5=12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd" }
+metadata = { RemoteHash = "5bf884ee031fbf3f5c60bcedc0532e4b77763e924a1508f584329aae9686187c", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.5=7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e, textshaping@1.1.0=2ad296fe15b3ae939c01052a1a43fde19b12091e6ae81bd0413e3d6c73c9f9c7" }
 
 [[targets.packages]]
 package = "DBI"
 version = "1.3.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-02-26/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/DBI_1.3.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/DBI_1.3.0-5360a0a2.tar.gz"
@@ -6612,7 +6612,7 @@ metadata = { RemoteHash = "13def8e90cbe41205a0dfcf585a6a7ea79ce10d45969789e82613
 package = "haven"
 version = "2.5.5"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "vctrs",
     "hms",
@@ -6634,7 +6634,7 @@ metadata = { RemoteHash = "9482cd9c3760e1838acf687235317fed97fa6bf79219d3216f0ea
 package = "xml2"
 version = "1.6.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "cli",
     "rlang",
@@ -6648,7 +6648,7 @@ metadata = { RemoteHash = "b0660edab0a839866a0cccd44721c54d497000fd6577a25106a33
 package = "knitr"
 version = "1.52"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "evaluate",
     "yaml",
@@ -6664,7 +6664,7 @@ metadata = { RemoteHash = "bdd66a02dfba08a4c644b38a6ae08f6ba915c16d6b6ab6a188ec1
 package = "crosstalk"
 version = "1.2.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "R6",
     "htmltools",
@@ -6680,7 +6680,7 @@ metadata = { RemoteHash = "804def71ea7508cada0eec7aa6d35b487db17a8f9e38dca34fffc
 package = "rstudioapi"
 version = "0.19.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-06-12/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/rstudioapi_0.19.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/rstudioapi_0.19.0-6ce0090a.tar.gz"
@@ -6691,7 +6691,7 @@ metadata = { RemoteHash = "f1e3bb445a90aadc07b043493022d120493eba7ff30c0b3055442
 package = "fansi"
 version = "1.0.7"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-11-20/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/fansi_1.0.7.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/fansi_1.0.7-68d46f47.tar.gz"
@@ -6702,7 +6702,7 @@ metadata = { RemoteHash = "32a43f073aeb5c1d31c804014b95c2cb644bb4132119fcea31383
 package = "rvest"
 version = "1.0.5"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "tibble",
     "glue",
@@ -6720,35 +6720,10 @@ groups = ["main"]
 metadata = { RemoteHash = "1e7c34a0b4467887195b1cd66388919989e82ca096d08df283c675d87e53bc00" }
 
 [[targets.packages]]
-package = "ragg"
-version = "1.5.2"
-binary = true
-platform = "x86_64-unknown-linux-gnu"
-dependencies = [
-    "textshaping",
-    "systemfonts",
-]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/ragg_1.5.2.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/ragg_1.5.2-21888d5b.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "1dad21034a403e84a835c90260a1d9d8dc43c8d100f7fe63dd01d5e928b28f16", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135, textshaping@1.0.5=12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd" }
-
-[[targets.packages]]
-package = "sourcetools"
-version = "0.1.7-2"
-binary = true
-platform = "x86_64-unknown-linux-gnu"
-dependencies = []
-sources = ["https://p3m.dev/cran/2026-03-30/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/sourcetools_0.1.7-2.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/sourcetools_0.1.7-2-1b68b60b.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "07e584b780d7fcdfa5b527214361fface49350ab49cf901bd3d5c15950e4f1a7" }
-
-[[targets.packages]]
 package = "googlesheets4"
 version = "1.1.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "vctrs",
     "rematch2",
@@ -6772,10 +6747,35 @@ groups = ["main"]
 metadata = { RemoteHash = "fe31b35031020d8c0b4c7bc18770feefc0100618dd4a38da9be126bb6439361e" }
 
 [[targets.packages]]
+package = "sourcetools"
+version = "0.1.7-2"
+binary = true
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
+dependencies = []
+sources = ["https://p3m.dev/cran/2026-03-30/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/sourcetools_0.1.7-2.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/sourcetools_0.1.7-2-1b68b60b.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "07e584b780d7fcdfa5b527214361fface49350ab49cf901bd3d5c15950e4f1a7" }
+
+[[targets.packages]]
+package = "ragg"
+version = "1.5.2"
+binary = true
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
+dependencies = [
+    "textshaping",
+    "systemfonts",
+]
+sources = ["https://p3m.dev/cran/2026-12-04/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/ragg_1.5.2.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/ragg_1.5.2-fbdd74af.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "1dad21034a403e84a835c90260a1d9d8dc43c8d100f7fe63dd01d5e928b28f16", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.5=7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e, textshaping@1.1.0=2ad296fe15b3ae939c01052a1a43fde19b12091e6ae81bd0413e3d6c73c9f9c7" }
+
+[[targets.packages]]
 package = "S7"
 version = "0.2.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-04-23/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/S7_0.2.2.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/S7_0.2.2-4c0c9d16.tar.gz"
@@ -6786,7 +6786,7 @@ metadata = { RemoteHash = "6f33245dde05b74265b1c4d379e034bc3a8923d41e7b52e6e75a7
 package = "bslib"
 version = "0.12.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "sass",
     "mime",
@@ -6809,7 +6809,7 @@ metadata = { RemoteHash = "26fc11793dc1fdccd6d8d2fc1d638c29c47aa0c2e5cbadc6a35af
 package = "evaluate"
 version = "1.0.5"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-08-28/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/evaluate_1.0.5.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/evaluate_1.0.5-5d48b781.tar.gz"
@@ -6820,7 +6820,7 @@ metadata = { RemoteHash = "47aac79f889a828a5f8b4756cb972d7c2966bb984cbae17a4bd23
 package = "glue"
 version = "1.8.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-04-18/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/glue_1.8.1.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/glue_1.8.1-c40aadfc.tar.gz"
@@ -6831,7 +6831,7 @@ metadata = { RemoteHash = "1c55905d3efc3d5c199ceb0bd12218e97f0d4c64df6038ff41ece
 package = "rmarkdown"
 version = "2.32"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "bslib",
     "evaluate",
@@ -6853,7 +6853,7 @@ metadata = { RemoteHash = "f7fab8ae670d18a4b91409d11e4275b565c4081d77c4522443d01
 package = "shiny"
 version = "1.14.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "promises",
     "bslib",
@@ -6885,7 +6885,7 @@ metadata = { RemoteHash = "4a6945ed450effdb90b44ca0439e241f13488af59508be1c2fdab
 package = "httpuv"
 version = "1.6.17"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "later",
     "R6",
@@ -6901,7 +6901,7 @@ metadata = { RemoteHash = "d18506e13546b8bcd022446bb8344434cc786c2bbe8b3152909e1
 package = "highr"
 version = "0.12"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["xfun"]
 sources = ["https://p3m.dev/cran/2026-03-07/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/highr_0.12.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/highr_0.12-465b14f8.tar.gz"
@@ -6912,7 +6912,7 @@ metadata = { RemoteHash = "e8e1d6460022a9948799602d6b95dc78fbfa318ff6f0627e95c20
 package = "bitops"
 version = "1.1-0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-07-31/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/bitops_1.1-0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/bitops_1.1-0-08d9a498.tar.gz"
@@ -6923,7 +6923,7 @@ metadata = { RemoteHash = "73f063f15c6334d769202a178f7dd5499bdd10044a4ffbef571be
 package = "prettyunits"
 version = "1.2.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2023-09-25/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/prettyunits_1.2.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/prettyunits_1.2.0-a9c78d7c.tar.gz"
@@ -6934,7 +6934,7 @@ metadata = { RemoteHash = "f059f27e2a5c82e351fe05b87ad712f7afc273c651450453f59d9
 package = "sys"
 version = "3.4.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2024-10-05/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/sys_3.4.3.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/sys_3.4.3-0a5e210c.tar.gz"
@@ -6945,7 +6945,7 @@ metadata = { RemoteHash = "051e7332e3074db826efef9059067721864f9d70adc55bbcae3a7
 package = "forcats"
 version = "1.0.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "tibble",
     "cli",
@@ -6963,7 +6963,7 @@ metadata = { RemoteHash = "1de46b83b7038a293e612775197b7ffe47bd079cd2385aa7c65e9
 package = "pillar"
 version = "1.11.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "utf8",
     "vctrs",
@@ -6981,7 +6981,7 @@ metadata = { RemoteHash = "056ce154238c9b5b8d5dcbcb52e1bc51d33870ce08c8a9ca94964
 package = "lubridate"
 version = "1.9.5"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "timechange",
     "generics",
@@ -6995,7 +6995,7 @@ metadata = { RemoteHash = "0bc5d10e5a34285d4f9e9c572c058c386b9e1515d8faebc1496b2
 package = "AsioHeaders"
 version = "1.30.2-1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-04-16/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/AsioHeaders_1.30.2-1.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/AsioHeaders_1.30.2-1-5aed050f.tar.gz"
@@ -7006,7 +7006,7 @@ metadata = { RemoteHash = "1be43b48a4cc704ef84b5673b4fc78323709fd0d61c18dbd364ac
 package = "magrittr"
 version = "2.0.5"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-04-05/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/magrittr_2.0.5.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/magrittr_2.0.5-0995a92c.tar.gz"
@@ -7017,7 +7017,7 @@ metadata = { RemoteHash = "3f5b5b1d4e6d12807a95c50b6c88cb1d8af2c5eb5213f08bfe58f
 package = "lazyeval"
 version = "0.2.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["rlang"]
 sources = ["https://p3m.dev/cran/2026-04-05/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/lazyeval_0.2.3.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/lazyeval_0.2.3-3ea701fe.tar.gz"
@@ -7028,7 +7028,7 @@ metadata = { RemoteHash = "c65db1997b195a7bb0ab3afbb834345ea277b428b2736eeded424
 package = "utf8"
 version = "1.2.6"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-06-09/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/utf8_1.2.6.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/utf8_1.2.6-7c454a4c.tar.gz"
@@ -7039,7 +7039,7 @@ metadata = { RemoteHash = "4589f8b72291329e70b7f3a8c20f2feb4e7764eebad2e6976bc9a
 package = "modelr"
 version = "0.1.11"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "tidyselect",
     "tibble",
@@ -7059,7 +7059,7 @@ metadata = { RemoteHash = "94ebd506e9ccf3bf25318be6a182f8f89c3669a77b41864a0b9db
 package = "selectr"
 version = "0.6-0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["R6"]
 sources = ["https://p3m.dev/cran/2026-06-24/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/selectr_0.6-0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/selectr_0.6-0-513c4b25.tar.gz"
@@ -7070,7 +7070,7 @@ metadata = { RemoteHash = "b877dfd9cc8b7d9afda1be9e45dfafc942e14b4279a430e5f8f75
 package = "brio"
 version = "1.1.5"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2024-04-25/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/brio_1.1.5.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/brio_1.1.5-f71d930d.tar.gz"
@@ -7081,7 +7081,7 @@ metadata = { RemoteHash = "a9f22335ea39039de25bb27bccd5ff1ffb2b743579b31d150b6b9
 package = "cellranger"
 version = "1.1.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "rematch",
     "tibble",
@@ -7095,7 +7095,7 @@ metadata = { RemoteHash = "5d38f288c752bbb9cea6ff830b8388bdd65a8571fd82d8d960645
 package = "rlang"
 version = "1.3.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-07-06/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/rlang_1.3.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/rlang_1.3.0-cd54cc8f.tar.gz"
@@ -7106,7 +7106,7 @@ metadata = { RemoteHash = "80aa537d49e72265f443a15e8936128af583caa5e572086518b50
 package = "V8"
 version = "8.2.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "Rcpp",
     "curl",
@@ -7121,7 +7121,7 @@ metadata = { RemoteHash = "cef708e2e809715231c1fb15b1814b10a41b9644f5c45280085c1
 package = "digest"
 version = "0.6.39"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-11-20/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/digest_0.6.39.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/digest_0.6.39-0e592436.tar.gz"
@@ -7132,7 +7132,7 @@ metadata = { RemoteHash = "8bf048b49b2d17077138fae758bda56bbd53278d9437f2fdeaedf
 package = "reactable"
 version = "0.4.5"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "htmlwidgets",
     "htmltools",
@@ -7149,7 +7149,7 @@ metadata = { RemoteHash = "6bdd74fb37561de32500f7e855003ced9533f4e61f4026752c204
 package = "tzdb"
 version = "0.5.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["cpp11"]
 sources = ["https://p3m.dev/cran/2026-05-07/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/tzdb_0.5.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/tzdb_0.5.0-0d46c210.tar.gz"
@@ -7160,7 +7160,7 @@ metadata = { RemoteHash = "380d5237dbfa722fddb7d1d9ad8520a2b26331dbbb77d51850ded
 package = "chromote"
 version = "0.5.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "rlang",
     "withr",
@@ -7185,7 +7185,7 @@ metadata = { RemoteHash = "b0caa76507a2dea3c524c84d99ca0ac77eb8b46b60adc02fbc80c
 package = "bit"
 version = "4.6.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-03-07/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/bit_4.6.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/bit_4.6.0-a639bb1d.tar.gz"
@@ -7196,7 +7196,7 @@ metadata = { RemoteHash = "48fe21c5d04c7b724d695eeb60074395c0c631a7fb234e2075de9
 package = "fs"
 version = "2.1.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-04-19/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/fs_2.1.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/fs_2.1.0-82584eb4.tar.gz"
@@ -7207,7 +7207,7 @@ metadata = { RemoteHash = "7088af1117d65c4ceb144b532e323f197fc8243b1d704bf6edf40
 package = "colourpicker"
 version = "1.3.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "shinyjs",
     "htmltools",
@@ -7226,7 +7226,7 @@ metadata = { RemoteHash = "c7f2618cd1ae1f7ac15aee072c648e6494dfff6714e13dc7cd1da
 package = "bit64"
 version = "4.8.6"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["bit"]
 sources = ["https://p3m.dev/cran/2026-09-02/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/bit64_4.8.6.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/bit64_4.8.6-8edb959f.tar.gz"
@@ -7237,7 +7237,7 @@ metadata = { RemoteHash = "a5fcec17ba772a561a7375ca8fd966bdd5f20dd4e89b4dae07d7d
 package = "openssl"
 version = "2.5.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["askpass"]
 sources = ["https://p3m.dev/cran/2026-11-03/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/openssl_2.5.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/openssl_2.5.0-89e44ad8.tar.gz"
@@ -7248,7 +7248,7 @@ metadata = { RemoteHash = "4b3adad396c62f8cec664368c713f393a9e5345f9fe7353809b8b
 package = "rematch2"
 version = "2.1.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["tibble"]
 sources = ["https://p3m.dev/cran/2020-05-04/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/rematch2_2.1.2.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/rematch2_2.1.2-556fe74b.tar.gz"
@@ -7259,7 +7259,7 @@ metadata = { RemoteHash = "fe9cbfe99dd7731a0a2a310900d999f80e7486775b67f3f8f388c
 package = "webshot2"
 version = "0.1.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "callr",
     "chromote",
@@ -7276,7 +7276,7 @@ metadata = { RemoteHash = "27aa449ef9174c0563c5905800bc85eb1106c3470a3075e3d8040
 package = "farver"
 version = "2.1.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2024-05-14/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/farver_2.1.2.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/farver_2.1.2-473ba4c4.tar.gz"
@@ -7287,7 +7287,7 @@ metadata = { RemoteHash = "528823b95daab4566137711f1c842027a952bea1b2ae6ff098e2c
 package = "readr"
 version = "2.2.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "hms",
     "glue",
@@ -7312,7 +7312,7 @@ metadata = { RemoteHash = "8025d797c183e12ad5ebe4af891dbcb5a8e9bd53aa4765006eb25
 package = "vroom"
 version = "1.7.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "hms",
     "glue",
@@ -7338,7 +7338,7 @@ metadata = { RemoteHash = "7d64f6227fdac3ee64c506654bb1d919e407f92fc2d0d5a2398db
 package = "tidyselect"
 version = "1.2.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "withr",
     "cli",
@@ -7356,7 +7356,7 @@ metadata = { RemoteHash = "169e97ba0bbfbcdf4a80534322751f87a04370310c40e27f04aac
 package = "dbplyr"
 version = "2.6.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "glue",
     "tidyr",
@@ -7384,7 +7384,7 @@ metadata = { RemoteHash = "3672daf73f7f0238a2c547dce5d4fb31e50235bca796c710d6f7c
 package = "progress"
 version = "1.2.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "prettyunits",
     "crayon",
@@ -7400,7 +7400,7 @@ metadata = { RemoteHash = "ea2b079b894de85c3ab12088c9c52aec06432245047a961d5b4b8
 package = "fontquiver"
 version = "0.2.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "fontBitstreamVera",
     "fontLiberation",
@@ -7411,26 +7411,10 @@ groups = ["main"]
 metadata = { RemoteHash = "95871814c2d55c03ee15a54e29aadfb840c791e1430f94127d9e1dc8608a6363" }
 
 [[targets.packages]]
-package = "systemfonts"
-version = "1.3.2"
-binary = true
-platform = "x86_64-unknown-linux-gnu"
-dependencies = [
-    "lifecycle",
-    "base64enc",
-    "jsonlite",
-    "cpp11",
-]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/systemfonts_1.3.2.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/systemfonts_1.3.2-1cc3009d.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4" }
-
-[[targets.packages]]
 package = "markdown"
 version = "2.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "litedown",
     "xfun",
@@ -7441,10 +7425,26 @@ groups = ["main"]
 metadata = { RemoteHash = "dbac75f985c945a70981ad1bfb4640bd4b765af83365643dbf7774357026a6cb" }
 
 [[targets.packages]]
+package = "systemfonts"
+version = "1.3.5"
+binary = true
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
+dependencies = [
+    "lifecycle",
+    "base64enc",
+    "jsonlite",
+    "cpp11",
+]
+sources = ["https://p3m.dev/cran/2026-12-04/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/systemfonts_1.3.5.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/systemfonts_1.3.5-b86107b7.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4" }
+
+[[targets.packages]]
 package = "ps"
 version = "1.9.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-04-21/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/ps_1.9.3.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/ps_1.9.3-be551c7f.tar.gz"
@@ -7455,7 +7455,7 @@ metadata = { RemoteHash = "7b227f0627709a2073daf960ac612a0b87d03e18f7dd5c1938048
 package = "yaml"
 version = "2.3.12"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-12-10/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/yaml_2.3.12.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/yaml_2.3.12-2b15f7a9.tar.gz"
@@ -7463,24 +7463,10 @@ groups = ["main"]
 metadata = { RemoteHash = "80ccf3dde851133ef3e333b818a817c296c6ccdacfc4709cd466995289cd556c" }
 
 [[targets.packages]]
-package = "processx"
-version = "3.9.0"
-binary = true
-platform = "x86_64-unknown-linux-gnu"
-dependencies = [
-    "ps",
-    "R6",
-]
-sources = ["https://p3m.dev/cran/2026-04-23/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/processx_3.9.0.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/processx_3.9.0-aa680842.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "cdfef9035405891d8b104b258a40f62656f215aba7dcdc9f3226203c4c8fb354" }
-
-[[targets.packages]]
 package = "zip"
 version = "3.0.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["cli"]
 sources = ["https://p3m.dev/cran/2026-08-05/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/zip_3.0.2.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/zip_3.0.2-ba019b27.tar.gz"
@@ -7488,79 +7474,10 @@ groups = ["main"]
 metadata = { RemoteHash = "5bf37e5ad4cf4cc3d191b4479e7b53336afd9250e5b9f10272e7b4a4b5cc88b7", RemoteLinkingToHashes = "cli@3.6.6=b2b58d6dd82f5798b335e39c00591686a01fd3e94399ef898e146173e36f18f9" }
 
 [[targets.packages]]
-package = "generics"
-version = "0.1.4"
-binary = true
-platform = "x86_64-unknown-linux-gnu"
-dependencies = []
-sources = ["https://p3m.dev/cran/2025-05-10/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/generics_0.1.4.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/generics_0.1.4-72fadd7a.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "bbe95a097792d38fc3b7e677738af1b95b66ea5e5017e33b8beac6a6088d0801" }
-
-[[targets.packages]]
-package = "bigD"
-version = "0.3.1"
-binary = true
-platform = "x86_64-unknown-linux-gnu"
-dependencies = []
-sources = ["https://p3m.dev/cran/2025-04-04/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/bigD_0.3.1.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/bigD_0.3.1-1d7e63c8.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "86b1b0cf1849f6b1418c3178ab5d7b04682652375c6e90ebac636921de6088d1" }
-
-[[targets.packages]]
-package = "httr"
-version = "1.4.9"
-binary = true
-platform = "x86_64-unknown-linux-gnu"
-dependencies = [
-    "mime",
-    "openssl",
-    "R6",
-    "curl",
-    "jsonlite",
-]
-sources = ["https://p3m.dev/cran/2026-09-02/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/httr_1.4.9.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/httr_1.4.9-a7967bfa.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "4adf8cea7a24012ec883da1723eaade26c69455e0a3200bdc12f2f9f8515982c" }
-
-[[targets.packages]]
-package = "promises"
-version = "1.5.0"
-binary = true
-platform = "x86_64-unknown-linux-gnu"
-dependencies = [
-    "otel",
-    "lifecycle",
-    "fastmap",
-    "later",
-    "R6",
-    "rlang",
-    "magrittr",
-]
-sources = ["https://p3m.dev/cran/2025-11-02/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/promises_1.5.0.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/promises_1.5.0-42eb7358.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "bb68fd4065cc072996aed416f0b2388f58738797a3a38024720c29d67164747d" }
-
-[[targets.packages]]
-package = "mime"
-version = "0.13"
-binary = true
-platform = "x86_64-unknown-linux-gnu"
-dependencies = []
-sources = ["https://p3m.dev/cran/2025-03-18/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/mime_0.13.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/mime_0.13-1d43468f.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "7132834cf3c3388eff12bad376d69fbcf8275acc37d36c290e59174fe3c7f3eb" }
-
-[[targets.packages]]
 package = "gargle"
 version = "1.7.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "openssl",
     "rappdirs",
@@ -7580,10 +7497,93 @@ groups = ["main"]
 metadata = { RemoteHash = "41f3d61cc735299fdf128a9f8380cf9fdd5597ec3eb259ed067613e8854272c8" }
 
 [[targets.packages]]
+package = "generics"
+version = "0.1.4"
+binary = true
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
+dependencies = []
+sources = ["https://p3m.dev/cran/2025-05-10/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/generics_0.1.4.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/generics_0.1.4-72fadd7a.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "bbe95a097792d38fc3b7e677738af1b95b66ea5e5017e33b8beac6a6088d0801" }
+
+[[targets.packages]]
+package = "bigD"
+version = "0.3.1"
+binary = true
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
+dependencies = []
+sources = ["https://p3m.dev/cran/2025-04-04/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/bigD_0.3.1.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/bigD_0.3.1-1d7e63c8.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "86b1b0cf1849f6b1418c3178ab5d7b04682652375c6e90ebac636921de6088d1" }
+
+[[targets.packages]]
+package = "httr"
+version = "1.4.9"
+binary = true
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
+dependencies = [
+    "mime",
+    "openssl",
+    "R6",
+    "curl",
+    "jsonlite",
+]
+sources = ["https://p3m.dev/cran/2026-09-02/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/httr_1.4.9.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/httr_1.4.9-a7967bfa.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "4adf8cea7a24012ec883da1723eaade26c69455e0a3200bdc12f2f9f8515982c" }
+
+[[targets.packages]]
+package = "promises"
+version = "1.5.0"
+binary = true
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
+dependencies = [
+    "otel",
+    "lifecycle",
+    "fastmap",
+    "later",
+    "R6",
+    "rlang",
+    "magrittr",
+]
+sources = ["https://p3m.dev/cran/2025-11-02/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/promises_1.5.0.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/promises_1.5.0-42eb7358.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "bb68fd4065cc072996aed416f0b2388f58738797a3a38024720c29d67164747d" }
+
+[[targets.packages]]
+package = "mime"
+version = "0.13"
+binary = true
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
+dependencies = []
+sources = ["https://p3m.dev/cran/2025-03-18/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/mime_0.13.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/mime_0.13-1d43468f.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "7132834cf3c3388eff12bad376d69fbcf8275acc37d36c290e59174fe3c7f3eb" }
+
+[[targets.packages]]
+package = "processx"
+version = "3.9.0"
+binary = true
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
+dependencies = [
+    "ps",
+    "R6",
+]
+sources = ["https://p3m.dev/cran/2026-04-23/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/processx_3.9.0.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/processx_3.9.0-aa680842.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "cdfef9035405891d8b104b258a40f62656f215aba7dcdc9f3226203c4c8fb354" }
+
+[[targets.packages]]
 package = "flextable"
 version = "0.10.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "uuid",
     "rmarkdown",
@@ -7605,7 +7605,7 @@ metadata = { RemoteHash = "e3156b72638fa426d28fe172a78633458d56dd6588d1debb4084b
 package = "memoise"
 version = "2.0.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "rlang",
     "cachem",
@@ -7619,7 +7619,7 @@ metadata = { RemoteHash = "f85034ee98c8ca07fb3cd826142c1cd1e1e5747075a94c75a4578
 package = "backports"
 version = "1.5.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-04-04/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/backports_1.5.1.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/backports_1.5.1-be1588a8.tar.gz"
@@ -7630,7 +7630,7 @@ metadata = { RemoteHash = "b8eeeabe3c27e1486f43e0b18dae57f0e870dd7c6979d3668df76
 package = "fastmap"
 version = "1.2.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2024-05-16/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/fastmap_1.2.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/fastmap_1.2.0-50e8363a.tar.gz"
@@ -7641,7 +7641,7 @@ metadata = { RemoteHash = "b1da04a2915d1d057f3c2525e295ef15016a64e6667eac83a1464
 package = "miniUI"
 version = "0.1.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "htmltools",
     "shiny",
@@ -7655,7 +7655,7 @@ metadata = { RemoteHash = "017a481f7584d385241720f568323b8636ddad385e7098ceff5c1
 package = "purrr"
 version = "1.2.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "vctrs",
     "cli",
@@ -7672,7 +7672,7 @@ metadata = { RemoteHash = "ac3bc0fc0e789510042522e6c4294336c71447be8f6921b5ef78b
 package = "data.table"
 version = "1.18.6.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-08-25/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/data.table_1.18.6.1.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/data.table_1.18.6.1-1ada39aa.tar.gz"
@@ -7683,7 +7683,7 @@ metadata = { RemoteHash = "f2846f45fbbdfe886f05fa7489314a56ae0f3352ae5bc1070b0cd
 package = "tinytex"
 version = "0.60"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["xfun"]
 sources = ["https://p3m.dev/cran/2026-06-17/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/tinytex_0.60.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/tinytex_0.60-2c0ca16d.tar.gz"
@@ -7694,7 +7694,7 @@ metadata = { RemoteHash = "a48f0e88a6cf0cd196e950dba8743df8916918a67c472923257c8
 package = "reprex"
 version = "2.1.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "withr",
     "glue",
@@ -7717,7 +7717,7 @@ metadata = { RemoteHash = "c860368cbc7ef90ea786fb61ab6fa42cd89b5258be48652abc20a
 package = "RSQLite"
 version = "3.53.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "bit64",
     "rlang",
@@ -7736,7 +7736,7 @@ metadata = { RemoteHash = "82946aac5e2869da5fdaf57d0e4afeee3d4deac21d9eaeffb5f74
 package = "htmltools"
 version = "0.5.9"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "fastmap",
     "digest",
@@ -7749,25 +7749,10 @@ groups = ["main"]
 metadata = { RemoteHash = "19308618da485818f69dcfeeadd2ddc81d43a736a74519df7b3fd98e13128afd" }
 
 [[targets.packages]]
-package = "conflicted"
-version = "1.2.0"
-binary = true
-platform = "x86_64-unknown-linux-gnu"
-dependencies = [
-    "cli",
-    "memoise",
-    "rlang",
-]
-sources = ["https://p3m.dev/cran/2023-02-02/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/conflicted_1.2.0.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/conflicted_1.2.0-8c77fe93.tar.gz"
-groups = ["main"]
-metadata = { RemoteHash = "c99b86bb52da3e7d1f4d96d70c77304d0434db5bd906edd8d743e89ac9223088" }
-
-[[targets.packages]]
 package = "stringr"
 version = "1.6.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "glue",
     "stringi",
@@ -7786,7 +7771,7 @@ metadata = { RemoteHash = "24f2fc5df980a7eb888659e22b9744d2316c558624015c7a7cd8c
 package = "colorspace"
 version = "2.1-4"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-10-09/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/colorspace_2.1-4.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/colorspace_2.1-4-e894bd83.tar.gz"
@@ -7794,10 +7779,25 @@ groups = ["main"]
 metadata = { RemoteHash = "3bb168c19772bc3f11d15933da008d96505376eab31cb5b3106392a322e9c62c" }
 
 [[targets.packages]]
+package = "conflicted"
+version = "1.2.0"
+binary = true
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
+dependencies = [
+    "cli",
+    "memoise",
+    "rlang",
+]
+sources = ["https://p3m.dev/cran/2023-02-02/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/conflicted_1.2.0.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/conflicted_1.2.0-8c77fe93.tar.gz"
+groups = ["main"]
+metadata = { RemoteHash = "c99b86bb52da3e7d1f4d96d70c77304d0434db5bd906edd8d743e89ac9223088" }
+
+[[targets.packages]]
 package = "callr"
 version = "3.8.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "R6",
     "otel",
@@ -7812,7 +7812,7 @@ metadata = { RemoteHash = "a16b50e41ddbbf2bac236572e3e68c4ef9c76b88faf5cf840c795
 package = "googledrive"
 version = "2.2.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "uuid",
     "glue",
@@ -7838,7 +7838,7 @@ metadata = { RemoteHash = "5007d1977e6e43d7d4eee8b1fd84352f0fb557fabe87ccb9561d6
 package = "viridisLite"
 version = "0.4.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-02-05/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/viridisLite_0.4.3.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/viridisLite_0.4.3-f3c86f94.tar.gz"
@@ -7849,7 +7849,7 @@ metadata = { RemoteHash = "433be9bde66234dc76301fb4ffbbc9fc74bab5c14f4548d8ef2fc
 package = "commonmark"
 version = "2.0.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-07-08/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/commonmark_2.0.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/commonmark_2.0.0-0388f93a.tar.gz"
@@ -7860,7 +7860,7 @@ metadata = { RemoteHash = "7f47d7f9f4ff5d1e2a73a69f6e233d2ddbafae97944ddf664a600
 package = "rappdirs"
 version = "0.3.4"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-01-18/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/rappdirs_0.3.4.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/rappdirs_0.3.4-e4553203.tar.gz"
@@ -7871,7 +7871,7 @@ metadata = { RemoteHash = "2320ebc9ef3b1a32a1e63f94a6ce2c1c34d66782221a6531e7868
 package = "readxl"
 version = "1.6.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "tibble",
     "cli",
@@ -7889,7 +7889,7 @@ metadata = { RemoteHash = "16077587d5188449819a465c7b2065934653f80e36710da911ae2
 package = "base64enc"
 version = "0.1-6"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-02-03/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/base64enc_0.1-6.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/base64enc_0.1-6-d0a48809.tar.gz"
@@ -7900,7 +7900,7 @@ metadata = { RemoteHash = "3c7e9d22f7409fa2989008fa6e980c3dd8e2693eb20676acf2470
 package = "reactR"
 version = "0.6.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["htmltools"]
 sources = ["https://p3m.dev/cran/2024-09-15/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/reactR_0.6.1.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/reactR_0.6.1-be564d85.tar.gz"
@@ -7911,7 +7911,7 @@ metadata = { RemoteHash = "9b690d7d4de54cbecca16deea9684f1d4aba91b2b280b38ea13c6
 package = "xtable"
 version = "1.8-8"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-02-23/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/xtable_1.8-8.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/xtable_1.8-8-8bb5caa8.tar.gz"
@@ -7922,7 +7922,7 @@ metadata = { RemoteHash = "b999c031b91255fb92134b0e70e5f84c5609e9312c0518393b9d0
 package = "pkgconfig"
 version = "2.0.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2019-09-23/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/pkgconfig_2.0.3.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/pkgconfig_2.0.3-279c7882.tar.gz"
@@ -7933,7 +7933,7 @@ metadata = { RemoteHash = "330fef440ffeb842a7dcfffc8303743f1feae83e8d6131078b5a4
 package = "juicyjuice"
 version = "0.1.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["V8"]
 sources = ["https://p3m.dev/cran/2022-11-11/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/juicyjuice_0.1.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/juicyjuice_0.1.0-2525fc21.tar.gz"
@@ -7944,7 +7944,7 @@ metadata = { RemoteHash = "64f5418b2a4794b47f0525baaf101beb4f1374ea22f38d7d604f5
 package = "downlit"
 version = "0.4.5"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "evaluate",
     "memoise",
@@ -7966,7 +7966,7 @@ metadata = { RemoteHash = "b696ce388a804738b44eb1ceb0e3f0531b309ea91408f40a0cb43
 package = "labeling"
 version = "0.4.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2023-08-30/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/labeling_0.4.3.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/labeling_0.4.3-578161a0.tar.gz"
@@ -7977,7 +7977,7 @@ metadata = { RemoteHash = "c62f4fc2cc74377d7055903c5f1913b7295f7587456fe46859273
 package = "xfun"
 version = "0.60"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-07-09/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/xfun_0.60.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/xfun_0.60-6179ad16.tar.gz"
@@ -7988,7 +7988,7 @@ metadata = { RemoteHash = "6f5d4fe2067bade6d7b33916f86d756a017c068296c885a6e22c3
 package = "fontBitstreamVera"
 version = "0.1.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2017-10-10/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/fontBitstreamVera_0.1.1.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/fontBitstreamVera_0.1.1-8c594126.tar.gz"
@@ -7999,7 +7999,7 @@ metadata = { RemoteHash = "3298b3dd95605bdda0c5fce5594c9bedde6aa63d89b216d5c83c6
 package = "officer"
 version = "0.7.7"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "zip",
     "openssl",
@@ -8020,7 +8020,7 @@ metadata = { RemoteHash = "e4930a8348a9b3eae2f9a88bf47fa2928ed7aa64b72ccab3e23f8
 package = "cpp11"
 version = "0.5.5"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-05-07/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/cpp11_0.5.5.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/cpp11_0.5.5-73034f81.tar.gz"
@@ -8031,7 +8031,7 @@ metadata = { RemoteHash = "72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f
 package = "DT"
 version = "0.34.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "htmlwidgets",
     "magrittr",
@@ -8050,7 +8050,7 @@ metadata = { RemoteHash = "8862025ef26af65b53f072adb1d133c25c5f96a812e7ae0aa822b
 package = "tidyverse"
 version = "2.0.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "readxl",
     "readr",
@@ -8092,7 +8092,7 @@ metadata = { RemoteHash = "3d3c2d135056333247d309d1c2cc98cc0d87e2c781f4c6fbceab2
 package = "vctrs"
 version = "0.7.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "cli",
     "glue",
@@ -8108,7 +8108,7 @@ metadata = { RemoteHash = "b45078413e06ac624dddb7221a3a43908b405c8abec09822cb866
 package = "otel"
 version = "0.2.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-08-30/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/otel_0.2.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/otel_0.2.0-654a63cd.tar.gz"
@@ -8119,7 +8119,7 @@ metadata = { RemoteHash = "ef8afe5a1bc8074bbeb8a84134699ef348a1f8ac629ffba25ee43
 package = "shinyjs"
 version = "2.1.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "digest",
     "jsonlite",
@@ -8134,7 +8134,7 @@ metadata = { RemoteHash = "8f0b12f7434275d014599470f0dbf0ebd7fb65e8bd3c0ba75d0e2
 package = "tidyr"
 version = "1.3.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "glue",
     "purrr",
@@ -8158,7 +8158,7 @@ metadata = { RemoteHash = "04c0e6daf0af682af73763a42c027d7171761cdbdbf9ff7a77a0e
 package = "websocket"
 version = "1.4.4"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "R6",
     "later",
@@ -8174,7 +8174,7 @@ metadata = { RemoteHash = "9fcd00271e461ec9deda4aef83155f9f8c9125490123fc11121df
 package = "ggplot2"
 version = "4.0.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "S7",
     "lifecycle",
@@ -8195,7 +8195,7 @@ metadata = { RemoteHash = "690224bd61642b6222adb109470988e87f786e193cca77a15c092
 package = "broom"
 version = "1.0.13"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "tibble",
     "glue",
@@ -8218,7 +8218,7 @@ metadata = { RemoteHash = "f946601f57b4d90e7d2ea88c55c1516dacb8220cb12a980ba1e0f
 package = "bsicons"
 version = "0.1.2"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "cli",
     "htmltools",
@@ -8233,7 +8233,7 @@ metadata = { RemoteHash = "ea900e3ee9339a41db97e760b9feaf634c26dc50fc12912c11a89
 package = "sass"
 version = "0.4.10"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "rappdirs",
     "R6",
@@ -8250,7 +8250,7 @@ metadata = { RemoteHash = "4adb4c243f74d811276529e346deaa064bce28dbfbb837208fc85
 package = "tibble"
 version = "3.3.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "vctrs",
     "lifecycle",
@@ -8267,25 +8267,25 @@ metadata = { RemoteHash = "fb309f8a1939021b237c7e85ff7ad6e8ff5acd57a6230d220a452
 
 [[targets.packages]]
 package = "textshaping"
-version = "1.0.5"
+version = "1.1.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "stringi",
     "lifecycle",
     "cpp11",
     "systemfonts",
 ]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/textshaping_1.0.5.tar.gz"]
-target = "bin/linux/manylinux_2_28-x86_64/4.6/textshaping_1.0.5-eac9930f.tar.gz"
+sources = ["https://p3m.dev/cran/2026-12-04/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/textshaping_1.1.0.tar.gz"]
+target = "bin/linux/manylinux_2_28-x86_64/4.6/textshaping_1.1.0-08e016e4.tar.gz"
 groups = ["main"]
-metadata = { RemoteHash = "12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135" }
+metadata = { RemoteHash = "2ad296fe15b3ae939c01052a1a43fde19b12091e6ae81bd0413e3d6c73c9f9c7", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.5=7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e" }
 
 [[targets.packages]]
 package = "fontawesome"
 version = "0.5.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "htmltools",
     "rlang",
@@ -8299,7 +8299,7 @@ metadata = { RemoteHash = "1b1909d0fad5ec4c658f5c628a195b9bd93d544afa957e68e8972
 package = "dtplyr"
 version = "1.3.3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "vctrs",
     "tibble",
@@ -8320,7 +8320,7 @@ metadata = { RemoteHash = "cbcf0671dd551a0ceacc8f88d83c0bb6cdc967d0f817dc4c211f7
 package = "ggExtra"
 version = "0.11.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "shinyjs",
     "gtable",
@@ -8340,7 +8340,7 @@ metadata = { RemoteHash = "040c0b763df4aaa5e63be1ab5c76e046e23e1c8ccb8924b6e3004
 package = "fontLiberation"
 version = "0.1.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2017-10-10/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/fontLiberation_0.1.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/fontLiberation_0.1.0-ba3ee637.tar.gz"
@@ -8351,7 +8351,7 @@ metadata = { RemoteHash = "acdea423e005873aa509e280074a3cef4796e4f7e9d77b3945d77
 package = "timechange"
 version = "0.4.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = ["cpp11"]
 sources = ["https://p3m.dev/cran/2026-05-07/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/timechange_0.4.0.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/timechange_0.4.0-9778888d.tar.gz"
@@ -8362,7 +8362,7 @@ metadata = { RemoteHash = "6dc8ff9d339d3c4cff7ddf3800383f3e94f41c021f6c7bacccf97
 package = "htmlwidgets"
 version = "1.6.4"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "rmarkdown",
     "yaml",
@@ -8379,7 +8379,7 @@ metadata = { RemoteHash = "7cb08f0b30485dac26f72e4056ec4ed8825d1398e8b9f25ed63db
 package = "RColorBrewer"
 version = "1.1-3"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2022-04-04/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/RColorBrewer_1.1-3.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/RColorBrewer_1.1-3-ac5cd787.tar.gz"
@@ -8390,7 +8390,7 @@ metadata = { RemoteHash = "4f42f5423c45688b39f492c7892d93f37b4541831c8ffb140364d
 package = "R6"
 version = "2.6.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2025-02-15/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/R6_2.6.1.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/R6_2.6.1-6a2d2539.tar.gz"
@@ -8401,7 +8401,7 @@ metadata = { RemoteHash = "59c6eba8b1b912eb7e104f65053235604be853425ee67c152ac4e
 package = "clipr"
 version = "0.8.1"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = []
 sources = ["https://p3m.dev/cran/2026-05-26/bin/linux/manylinux_2_28-x86_64/4.6/src/contrib/clipr_0.8.1.tar.gz"]
 target = "bin/linux/manylinux_2_28-x86_64/4.6/clipr_0.8.1-4322ae0a.tar.gz"
@@ -8412,7 +8412,7 @@ metadata = { RemoteHash = "06e87a9c387da33f4ce8de91d037c090b924689b5ff487d3c0c75
 package = "blob"
 version = "1.3.0"
 binary = true
-platform = "x86_64-unknown-linux-gnu"
+platform = "x86_64-unknown-linux-gnu-manylinux_2_28"
 dependencies = [
     "rlang",
     "vctrs",
@@ -9389,10 +9389,10 @@ dependencies = [
     "cpp11",
     "systemfonts",
 ]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/windows/contrib/4.6/svglite_2.2.2.zip"]
-target = "bin/windows/4.6/svglite_2.2.2-f3a9381c.zip"
+sources = ["https://p3m.dev/cran/2026-12-04/bin/windows/contrib/4.6/svglite_2.2.2.zip"]
+target = "bin/windows/4.6/svglite_2.2.2-f8181798.zip"
 groups = ["main"]
-metadata = { RemoteHash = "5bf884ee031fbf3f5c60bcedc0532e4b77763e924a1508f584329aae9686187c", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135, textshaping@1.0.5=12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd" }
+metadata = { RemoteHash = "5bf884ee031fbf3f5c60bcedc0532e4b77763e924a1508f584329aae9686187c", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.5=7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e, textshaping@1.1.0=2ad296fe15b3ae939c01052a1a43fde19b12091e6ae81bd0413e3d6c73c9f9c7" }
 
 [[targets.packages]]
 package = "DBI"
@@ -9517,31 +9517,6 @@ groups = ["main"]
 metadata = { RemoteHash = "1e7c34a0b4467887195b1cd66388919989e82ca096d08df283c675d87e53bc00" }
 
 [[targets.packages]]
-package = "ragg"
-version = "1.5.2"
-binary = true
-platform = "x86_64-w64-mingw32"
-dependencies = [
-    "textshaping",
-    "systemfonts",
-]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/windows/contrib/4.6/ragg_1.5.2.zip"]
-target = "bin/windows/4.6/ragg_1.5.2-21888d5b.zip"
-groups = ["main"]
-metadata = { RemoteHash = "1dad21034a403e84a835c90260a1d9d8dc43c8d100f7fe63dd01d5e928b28f16", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135, textshaping@1.0.5=12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd" }
-
-[[targets.packages]]
-package = "sourcetools"
-version = "0.1.7-2"
-binary = true
-platform = "x86_64-w64-mingw32"
-dependencies = []
-sources = ["https://p3m.dev/cran/2026-03-30/bin/windows/contrib/4.6/sourcetools_0.1.7-2.zip"]
-target = "bin/windows/4.6/sourcetools_0.1.7-2-1b68b60b.zip"
-groups = ["main"]
-metadata = { RemoteHash = "07e584b780d7fcdfa5b527214361fface49350ab49cf901bd3d5c15950e4f1a7" }
-
-[[targets.packages]]
 package = "googlesheets4"
 version = "1.1.3"
 binary = true
@@ -9567,6 +9542,31 @@ sources = ["https://p3m.dev/cran/2026-10-30/bin/windows/contrib/4.6/googlesheets
 target = "bin/windows/4.6/googlesheets4_1.1.3-2601349b.zip"
 groups = ["main"]
 metadata = { RemoteHash = "fe31b35031020d8c0b4c7bc18770feefc0100618dd4a38da9be126bb6439361e" }
+
+[[targets.packages]]
+package = "sourcetools"
+version = "0.1.7-2"
+binary = true
+platform = "x86_64-w64-mingw32"
+dependencies = []
+sources = ["https://p3m.dev/cran/2026-03-30/bin/windows/contrib/4.6/sourcetools_0.1.7-2.zip"]
+target = "bin/windows/4.6/sourcetools_0.1.7-2-1b68b60b.zip"
+groups = ["main"]
+metadata = { RemoteHash = "07e584b780d7fcdfa5b527214361fface49350ab49cf901bd3d5c15950e4f1a7" }
+
+[[targets.packages]]
+package = "ragg"
+version = "1.5.2"
+binary = true
+platform = "x86_64-w64-mingw32"
+dependencies = [
+    "textshaping",
+    "systemfonts",
+]
+sources = ["https://p3m.dev/cran/2026-12-04/bin/windows/contrib/4.6/ragg_1.5.2.zip"]
+target = "bin/windows/4.6/ragg_1.5.2-fbdd74af.zip"
+groups = ["main"]
+metadata = { RemoteHash = "1dad21034a403e84a835c90260a1d9d8dc43c8d100f7fe63dd01d5e928b28f16", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.5=7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e, textshaping@1.1.0=2ad296fe15b3ae939c01052a1a43fde19b12091e6ae81bd0413e3d6c73c9f9c7" }
 
 [[targets.packages]]
 package = "S7"
@@ -10208,22 +10208,6 @@ groups = ["main"]
 metadata = { RemoteHash = "95871814c2d55c03ee15a54e29aadfb840c791e1430f94127d9e1dc8608a6363" }
 
 [[targets.packages]]
-package = "systemfonts"
-version = "1.3.2"
-binary = true
-platform = "x86_64-w64-mingw32"
-dependencies = [
-    "lifecycle",
-    "base64enc",
-    "jsonlite",
-    "cpp11",
-]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/windows/contrib/4.6/systemfonts_1.3.2.zip"]
-target = "bin/windows/4.6/systemfonts_1.3.2-1cc3009d.zip"
-groups = ["main"]
-metadata = { RemoteHash = "828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4" }
-
-[[targets.packages]]
 package = "markdown"
 version = "2.1"
 binary = true
@@ -10236,6 +10220,22 @@ sources = ["https://p3m.dev/cran/2026-10-28/bin/windows/contrib/4.6/markdown_2.1
 target = "bin/windows/4.6/markdown_2.1-92d286fb.zip"
 groups = ["main"]
 metadata = { RemoteHash = "dbac75f985c945a70981ad1bfb4640bd4b765af83365643dbf7774357026a6cb" }
+
+[[targets.packages]]
+package = "systemfonts"
+version = "1.3.5"
+binary = true
+platform = "x86_64-w64-mingw32"
+dependencies = [
+    "lifecycle",
+    "base64enc",
+    "jsonlite",
+    "cpp11",
+]
+sources = ["https://p3m.dev/cran/2026-12-04/bin/windows/contrib/4.6/systemfonts_1.3.5.zip"]
+target = "bin/windows/4.6/systemfonts_1.3.5-b86107b7.zip"
+groups = ["main"]
+metadata = { RemoteHash = "7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4" }
 
 [[targets.packages]]
 package = "ps"
@@ -10260,20 +10260,6 @@ groups = ["main"]
 metadata = { RemoteHash = "80ccf3dde851133ef3e333b818a817c296c6ccdacfc4709cd466995289cd556c" }
 
 [[targets.packages]]
-package = "processx"
-version = "3.9.0"
-binary = true
-platform = "x86_64-w64-mingw32"
-dependencies = [
-    "ps",
-    "R6",
-]
-sources = ["https://p3m.dev/cran/2026-04-23/bin/windows/contrib/4.6/processx_3.9.0.zip"]
-target = "bin/windows/4.6/processx_3.9.0-aa680842.zip"
-groups = ["main"]
-metadata = { RemoteHash = "cdfef9035405891d8b104b258a40f62656f215aba7dcdc9f3226203c4c8fb354" }
-
-[[targets.packages]]
 package = "zip"
 version = "3.0.2"
 binary = true
@@ -10283,6 +10269,29 @@ sources = ["https://p3m.dev/cran/2026-08-05/bin/windows/contrib/4.6/zip_3.0.2.zi
 target = "bin/windows/4.6/zip_3.0.2-ba019b27.zip"
 groups = ["main"]
 metadata = { RemoteHash = "5bf37e5ad4cf4cc3d191b4479e7b53336afd9250e5b9f10272e7b4a4b5cc88b7", RemoteLinkingToHashes = "cli@3.6.6=b2b58d6dd82f5798b335e39c00591686a01fd3e94399ef898e146173e36f18f9" }
+
+[[targets.packages]]
+package = "gargle"
+version = "1.7.0"
+binary = true
+platform = "x86_64-w64-mingw32"
+dependencies = [
+    "openssl",
+    "rappdirs",
+    "glue",
+    "lifecycle",
+    "jsonlite",
+    "withr",
+    "cli",
+    "fs",
+    "httr",
+    "R6",
+    "rlang",
+]
+sources = ["https://p3m.dev/cran/2026-10-29/bin/windows/contrib/4.6/gargle_1.7.0.zip"]
+target = "bin/windows/4.6/gargle_1.7.0-58fb05f3.zip"
+groups = ["main"]
+metadata = { RemoteHash = "41f3d61cc735299fdf128a9f8380cf9fdd5597ec3eb259ed067613e8854272c8" }
 
 [[targets.packages]]
 package = "generics"
@@ -10354,27 +10363,18 @@ groups = ["main"]
 metadata = { RemoteHash = "7132834cf3c3388eff12bad376d69fbcf8275acc37d36c290e59174fe3c7f3eb" }
 
 [[targets.packages]]
-package = "gargle"
-version = "1.7.0"
+package = "processx"
+version = "3.9.0"
 binary = true
 platform = "x86_64-w64-mingw32"
 dependencies = [
-    "openssl",
-    "rappdirs",
-    "glue",
-    "lifecycle",
-    "jsonlite",
-    "withr",
-    "cli",
-    "fs",
-    "httr",
+    "ps",
     "R6",
-    "rlang",
 ]
-sources = ["https://p3m.dev/cran/2026-10-29/bin/windows/contrib/4.6/gargle_1.7.0.zip"]
-target = "bin/windows/4.6/gargle_1.7.0-58fb05f3.zip"
+sources = ["https://p3m.dev/cran/2026-04-23/bin/windows/contrib/4.6/processx_3.9.0.zip"]
+target = "bin/windows/4.6/processx_3.9.0-aa680842.zip"
 groups = ["main"]
-metadata = { RemoteHash = "41f3d61cc735299fdf128a9f8380cf9fdd5597ec3eb259ed067613e8854272c8" }
+metadata = { RemoteHash = "cdfef9035405891d8b104b258a40f62656f215aba7dcdc9f3226203c4c8fb354" }
 
 [[targets.packages]]
 package = "flextable"
@@ -10546,21 +10546,6 @@ groups = ["main"]
 metadata = { RemoteHash = "19308618da485818f69dcfeeadd2ddc81d43a736a74519df7b3fd98e13128afd" }
 
 [[targets.packages]]
-package = "conflicted"
-version = "1.2.0"
-binary = true
-platform = "x86_64-w64-mingw32"
-dependencies = [
-    "cli",
-    "memoise",
-    "rlang",
-]
-sources = ["https://p3m.dev/cran/2023-02-02/bin/windows/contrib/4.6/conflicted_1.2.0.zip"]
-target = "bin/windows/4.6/conflicted_1.2.0-8c77fe93.zip"
-groups = ["main"]
-metadata = { RemoteHash = "c99b86bb52da3e7d1f4d96d70c77304d0434db5bd906edd8d743e89ac9223088" }
-
-[[targets.packages]]
 package = "stringr"
 version = "1.6.0"
 binary = true
@@ -10589,6 +10574,21 @@ sources = ["https://p3m.dev/cran/2026-10-09/bin/windows/contrib/4.6/colorspace_2
 target = "bin/windows/4.6/colorspace_2.1-4-e894bd83.zip"
 groups = ["main"]
 metadata = { RemoteHash = "3bb168c19772bc3f11d15933da008d96505376eab31cb5b3106392a322e9c62c" }
+
+[[targets.packages]]
+package = "conflicted"
+version = "1.2.0"
+binary = true
+platform = "x86_64-w64-mingw32"
+dependencies = [
+    "cli",
+    "memoise",
+    "rlang",
+]
+sources = ["https://p3m.dev/cran/2023-02-02/bin/windows/contrib/4.6/conflicted_1.2.0.zip"]
+target = "bin/windows/4.6/conflicted_1.2.0-8c77fe93.zip"
+groups = ["main"]
+metadata = { RemoteHash = "c99b86bb52da3e7d1f4d96d70c77304d0434db5bd906edd8d743e89ac9223088" }
 
 [[targets.packages]]
 package = "callr"
@@ -11064,7 +11064,7 @@ metadata = { RemoteHash = "fb309f8a1939021b237c7e85ff7ad6e8ff5acd57a6230d220a452
 
 [[targets.packages]]
 package = "textshaping"
-version = "1.0.5"
+version = "1.1.0"
 binary = true
 platform = "x86_64-w64-mingw32"
 dependencies = [
@@ -11073,10 +11073,10 @@ dependencies = [
     "cpp11",
     "systemfonts",
 ]
-sources = ["https://p3m.dev/cran/2026-05-07/bin/windows/contrib/4.6/textshaping_1.0.5.zip"]
-target = "bin/windows/4.6/textshaping_1.0.5-eac9930f.zip"
+sources = ["https://p3m.dev/cran/2026-12-04/bin/windows/contrib/4.6/textshaping_1.1.0.zip"]
+target = "bin/windows/4.6/textshaping_1.1.0-08e016e4.zip"
 groups = ["main"]
-metadata = { RemoteHash = "12209d5535884b8b49bb56de10996cd797f806f44c691eefae2e8eb9786443dd", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.2=828a1780e540bd05107cd0a1ddfac6727de8aef1d6d82b43591dabaf753dd135" }
+metadata = { RemoteHash = "2ad296fe15b3ae939c01052a1a43fde19b12091e6ae81bd0413e3d6c73c9f9c7", RemoteLinkingToHashes = "cpp11@0.5.5=72486beb0605c1229bf3d422cd536224af8dc09bd389a3116f62f4c7705c62f4, systemfonts@1.3.5=7b140ba53bb16433bc93910e3de648ccc960667a4d2ae5f42c88f7dd5ecd332e" }
 
 [[targets.packages]]
 package = "fontawesome"
