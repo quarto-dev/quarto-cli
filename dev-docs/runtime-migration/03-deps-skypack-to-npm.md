@@ -539,16 +539,18 @@ The dev-mode tests above run on Deno's own interop, not on the bundle, so this t
 
 `quarto-bld prepare-dist` deletes `package/dist/config`, and the dev launcher then fails with "Quarto requires reconfiguration"; save the directory and put it back, as `.github/workflows/test-bundle.yml` does (steps "Save the dev configuration" and "Restore the dev configuration for quarto run --dev").
 The launchers run the dev sources while `src/quarto.ts` exists, so it is moved aside for the renders and restored whatever their exit status.
+A failed build or externals scan makes the renders exit non-zero without running, so a stale `package/pkg-working/bin/quarto.js` from an earlier build is never rendered with.
 
 Run (Linux; on macOS replace the `XDG_CACHE_HOME` export by `rm -rf ~/Library/Caches/quarto/sass`; on Windows in Git Bash, where the Sass cache lives under `LOCALAPPDATA`, add `LOCALAPPDATA=$(cygpath -w "$(mktemp -d)")` to that export):
 ```bash
 SAVE=$(mktemp -d) && cp -R package/dist/config "$SAVE/dist-config"
-(cd package/src && ./quarto-bld prepare-dist --set-version $(cat ../../version.txt))
+(cd package/src && ./quarto-bld prepare-dist --set-version $(cat ../../version.txt)); build=$?
 rm -rf package/dist/config && cp -R "$SAVE/dist-config" package/dist/config
-package/dist/bin/quarto run --dev tools/check-bundle-externals.ts package/pkg-working/bin/quarto.js
+[ "$build" -eq 0 ] && package/dist/bin/quarto run --dev tools/check-bundle-externals.ts package/pkg-working/bin/quarto.js; checks=$?
 mv src/quarto.ts src/quarto1.ts
 (
   set -e
+  [ "$checks" -eq 0 ]
   export DENO_DIR=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d)
   package/pkg-working/bin/quarto render tests/docs/date/fr-compact.qmd --to html
   grep -cF "1 octobre 2022" tests/docs/date/fr-compact.html
