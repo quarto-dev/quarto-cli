@@ -82,8 +82,9 @@ Return separately:
 3. COMPARISON: the smallest difference or equivalence that settles the
    relevant behavior for each format or operation. When q2 reads Quarto 1
    input differently, say whether q2 marks the difference as intended: a
-   "Differences from Quarto 1" docs section, a Q-x-y diagnostic, or a
-   qmd-syntax-helper conversion rule.
+   "Differences from Quarto 1" docs section, a Q-x-y diagnostic, a
+   qmd-syntax-helper conversion rule, or a q2 issue or strand that decides
+   it. Cite the one that applies.
 4. PROPOSED AREA STATUS: gap, handled, or unclear for each assigned area, with
    concise evidence suitable for set-verdict.
 5. SIDE FINDINGS: any q2-only problem that is independent of the source PR.
@@ -146,7 +147,7 @@ Throughout, put code, attributes, selectors, class names, options, warnings and 
 
 ### Migration differences
 
-A migration difference is Quarto 1 authoring input (syntax, attributes, cell forms) that q2 rejects, ignores, or reads differently, where q2 marks the difference as intended: a "Differences from Quarto 1" section in q2's `docs/`, a diagnostic page under `docs/errors/`, a `qmd-syntax-helper` conversion rule for a sibling construct, or a q2 issue or strand deciding it. q2 may be stricter than Quarto 1, but a Quarto 1 document must never render silently into something else. q2 can match Quarto 1, give a diagnostic that names the construct, or convert it with a `qmd-syntax-helper` rule; several q2 diagnostic pages already point to `qmd-syntax-helper check|convert -r <rule>`. Choosing among these is a q2 maintainer decision, so the issue frames the finding as a noticed difference, lists the three options, and recommends one only when q2 has already decided a sibling case. Its `## Expected behavior` states the floor every option meets: a Quarto 1 document using the construct either renders as in Quarto 1 or gets a message naming the change and how to update. Add who is affected: the quarto.org page documenting the Quarto 1 syntax, when there is one. If q2 already gives such a message, nothing needs filing; report it to the user.
+A migration difference is Quarto 1 authoring input (syntax, attributes, cell forms) that q2 rejects, ignores, or reads differently, where q2 marks the difference as intended: a "Differences from Quarto 1" section in q2's `docs/`, a diagnostic page under `docs/errors/`, a `qmd-syntax-helper` conversion rule for a sibling construct, or a q2 issue or strand deciding it. q2 may be stricter than Quarto 1, but a Quarto 1 document must never render silently into something else. q2 can match Quarto 1, give a diagnostic that names the construct, or convert it with a `qmd-syntax-helper` rule (a rule run on request meets the floor below only when q2 also detects the construct while rendering and points to the rule); several q2 diagnostic pages already point to `qmd-syntax-helper check|convert -r <rule>`. Choosing among these is a q2 maintainer decision, so the issue frames the finding as a noticed difference, lists the three options, and recommends one only when q2 has already decided a sibling case. Its `## Expected behavior` states the floor every option meets: a Quarto 1 document using the construct either renders as in Quarto 1 or gets a message naming the change and how to update. Add who is affected: the quarto.org page documenting the Quarto 1 syntax, when there is one. If q2 already gives such a message for a side finding, nothing needs filing; report it to the user. For a PR's own gap, cite the message in the evidence and continue with the issue body and dedupe as usual.
 
 This framing changes the issue text only. The verdict rules in [verdicts.md](verdicts.md) are unchanged, and without a sign of intent the finding stays an ordinary port or bug issue. That includes missing or wrong output for valid input, such as a dropped HTML attribute.
 
