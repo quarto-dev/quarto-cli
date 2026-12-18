@@ -960,7 +960,7 @@ pre.sourceCode {
   @if $code-block-bg {
     padding: $code-block-bg-padding;
   }
-  &:not(.visually-hidden) {
+  &:where(:not(.visually-hidden)) {
     overflow-y: visible !important;
   }
 }
@@ -1004,9 +1004,9 @@ pre {
   border: initial;
 }
 
-p code.sourceCode:not(pre > code),
-li code.sourceCode:not(pre > code),
-td code.sourceCode:not(pre > code) {
+p code.sourceCode:where(:not(pre > code)),
+li code.sourceCode:where(:not(pre > code)),
+td code.sourceCode:where(:not(pre > code)) {
   $calculated-bg: if(
     variable-exists(code-bg),
     if(

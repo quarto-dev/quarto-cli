@@ -55,7 +55,7 @@ All changes included in 1.12:
 
 - ([#9606](https://github.com/quarto-dev/quarto-cli/issues/9606)): Fix `format-links` entries written as `{format, text}` adding a second, default link for the same format instead of renaming its link.
 - ([#13390](https://github.com/quarto-dev/quarto-cli/issues/13390)): Fix code blocks inside list items and table cells showing a second background colour around the code. (author: @mcanouil)
-- ([#15058](https://github.com/quarto-dev/quarto-cli/issues/15058)): Fix code blocks inside callouts losing their left padding. (author: @mcanouil)
+- ([#15058](https://github.com/quarto-dev/quarto-cli/issues/15058)): Fix code blocks inside callouts having no left padding: they now get the same left padding as code blocks outside callouts. (author: @mcanouil)
 - ([#15059](https://github.com/quarto-dev/quarto-cli/issues/15059)): Fix the code annotation gutter keeping a grey background when `code-block-bg` is `false`. (author: @mcanouil)
 - ([#15179](https://github.com/quarto-dev/quarto-cli/issues/15179)): Fix the color scheme toggle icon drawing larger than the other tools in the docked sidebar tools row. The color scheme and reader mode toggle icons now follow the font size of their container. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix `link-external-newwindow` overriding a `target` set explicitly on a link. (author: @mcanouil)
