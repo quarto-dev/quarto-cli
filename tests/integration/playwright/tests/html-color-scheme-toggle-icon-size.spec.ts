@@ -7,6 +7,7 @@ const beforeSize = (locator: Locator) =>
     return {
       width: parseFloat(style.width),
       height: parseFloat(style.height),
+      backgroundSize: style.backgroundSize.split(" ").map(parseFloat),
       fontSize: parseFloat(getComputedStyle(el).fontSize),
     };
   });
@@ -29,6 +30,10 @@ test("colour scheme toggle icon matches the sidebar tool icons", async ({
   const link = await beforeSize(linkIcon);
   expectCloseTo(toggle.width, link.width, 0.5);
   expectCloseTo(toggle.height, link.height, 0.5);
+  // The background image must scale with the box, or the icon is clipped or
+  // drawn at its old size inside the new box.
+  expectCloseTo(toggle.backgroundSize[0], toggle.width, 0.5);
+  expectCloseTo(toggle.backgroundSize[1], toggle.height, 0.5);
 });
 
 test("colour scheme toggle icon is 1em of its container in the navbar", async ({
@@ -52,4 +57,6 @@ test("colour scheme toggle icon is 1em of its container in the navbar", async ({
   expectCloseTo(size.fontSize, 24);
   expectCloseTo(size.width, 24);
   expectCloseTo(size.height, 24);
+  expectCloseTo(size.backgroundSize[0], 24);
+  expectCloseTo(size.backgroundSize[1], 24);
 });
