@@ -65,14 +65,27 @@ testQuartoCmd(
 // project context) must fail the render without leaking the re-created context.
 const failingPostRenderDir = docs("project/prepost/failing-postrender");
 const failingPostRenderOutDir = join(cwd(), failingPostRenderDir, "_output");
+// The scripts write these, so the test fails if the render stops before the
+// post-render script runs.
+const failingPostRenderMarkers = ["pre-render-ran.txt", "post-render-ran.txt"]
+  .map((file) => join(failingPostRenderDir, file));
 
 testQuartoCmd(
   "render",
   [failingPostRenderDir],
-  [printsMessage({level: "ERROR", regex: /./gm})],
+  [printsMessage({level: "ERROR", regex: /./gm}), {
+    name: "pre-render and post-render scripts both ran",
+    verify: async () => {
+      failingPostRenderMarkers.forEach((marker) => verifyPath(marker));
+    },
+  }],
   {
+    setup: async () => {
+      failingPostRenderMarkers.forEach((marker) => safeRemoveIfExists(marker));
+    },
     teardown: async () => {
       safeRemoveIfExists(failingPostRenderOutDir);
+      failingPostRenderMarkers.forEach((marker) => safeRemoveIfExists(marker));
     },
   },
 );

@@ -22,12 +22,17 @@ unitTest(
   "execProcess - a child that exits without reading its stdin reports its exit status",
   async () => {
     const cmd = isWindows ? "cmd" : "sh";
-    const args = isWindows ? ["/c", "exit 1"] : ["-c", "exit 1"];
+    const script = "echo child-stdout&& echo child-stderr 1>&2&& exit 1";
+    const args = isWindows
+      ? ["/c", script]
+      : ["-c", "echo child-stdout; echo child-stderr 1>&2; exit 1"];
     const result = await execProcess(
       { cmd, args, stdout: "piped", stderr: "piped" },
       "x".repeat(1 << 20),
     );
     assertEquals(result.success, false);
     assertEquals(result.code, 1);
+    assertEquals(result.stdout?.trim(), "child-stdout");
+    assertEquals(result.stderr?.trim(), "child-stderr");
   },
 );

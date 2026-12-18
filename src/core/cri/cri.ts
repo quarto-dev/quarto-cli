@@ -31,8 +31,8 @@ async function closeClient(client: any) {
     return;
   }
   try {
-    // The catch is attached before racing: if the timeout wins and close()
-    // rejects later, nothing else would observe the rejection.
+    // The catch is attached before racing so that a close() failure that
+    // arrives after the timeout won still reaches the debug log.
     const closing = Promise.resolve(client.close()).catch((e: unknown) => {
       debug(`[CRI] closing the DevTools connection failed: ${e}`);
     });
