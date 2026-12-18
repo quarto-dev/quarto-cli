@@ -907,8 +907,8 @@ One entry per task: the commands run and their quoted output.
 
 ### Wrap-up
 
-- Verification ran in full on Windows before the rebase onto `upstream/main`: `deno_cache` deleted and `configure.cmd` rebuilt it from the frozen lock (exit 0, `git status --short` empty); `quarto --version` printed `99.9.9`; `quarto check` all OK; the unit and smoke set gave 91 passed and 1 failed (`with-julia.qmd`, the shared Julia environment failure recorded in Task 3); the smoke-all set gave 5 passed.
-- After the rebase, the branch's only change outside `dev-docs/` is the Sass render and CSS grep in `.github/workflows/test-bundle.yml`; `src/` and `tests/` are unchanged. Reruns at `819c408d9`:
+- Verification ran in full on Windows at `c88d6d399`, before the rebase onto `upstream/main`: `deno_cache` deleted and `configure.cmd` rebuilt it from the frozen lock (exit 0, `git status --short` empty); `quarto --version` printed `99.9.9`; `quarto check` all OK; the unit and smoke set gave 91 passed and 1 failed (`with-julia.qmd`, the shared Julia environment failure recorded in Task 3); the smoke-all set gave 5 passed.
+- `git range-diff 9f63ae208..c88d6d399 upstream/main..b92e79a6d` shows every rebased commit unchanged (`=`). The commits after `b92e79a6d` change nothing outside `dev-docs/` except the Sass render and CSS grep in `.github/workflows/test-bundle.yml` (`git diff --stat b92e79a6d 819c408d9 -- . ':!dev-docs'`), so the branch's `src/` and `tests/` changes are the ones verified at `c88d6d399`. Reruns at `819c408d9`:
   ```text
   99.9.9
   OK: every remote module the tests reach is in the locked graph (714 remote modules, 373 test files)
