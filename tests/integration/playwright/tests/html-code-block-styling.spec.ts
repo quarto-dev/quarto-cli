@@ -56,3 +56,13 @@ test("the annotation gutter has no background when code blocks have none", async
   await expect(gutter).toBeAttached();
   await expect(gutter).toHaveCSS("background-color", transparent);
 });
+
+test("theme rules override the code block rules", async ({ page }) => {
+  await page.goto(getUrl("/html/code-block-theme-override.html"));
+  await expect(page.locator("pre.sourceCode")).toHaveCSS("overflow-y", "scroll");
+  for (const container of ["p", "li", "td"]) {
+    const code = page.locator(`${container} code.sourceCode:not(pre > code)`).first();
+    await expect(code, container).toBeVisible();
+    await expect(code, container).toHaveCSS("background-color", "rgb(255, 0, 0)");
+  }
+});
