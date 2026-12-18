@@ -14,7 +14,7 @@ bash .claude/skills/triage-ci-failures/scripts/ci-failures.sh <pr-number>
 bash .claude/skills/triage-ci-failures/scripts/ci-failures.sh --run <run-id>   # one run, e.g. a scheduled run on main
 ```
 
-The PR form takes every failing run on the PR's head commit. Logs are cached per job id under `$CI_FAILURES_DIR` (default `${TMPDIR:-/tmp}/quarto-ci-failures`), so re-running after a new push only fetches the new jobs.
+The PR form takes every failing or still-running run on the PR's head commit. A run still in progress contributes only the jobs that have already failed, and the script names it: the digest is partial until that run finishes, so re-run the script then. Logs are cached per job id under `$CI_FAILURES_DIR` (default `${TMPDIR:-/tmp}/quarto-ci-failures`), so re-running after a new push only fetches the new jobs.
 
 The output has up to three sections:
 
