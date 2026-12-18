@@ -68,7 +68,10 @@ import {
   ProjectContext,
   ProjectPreview,
 } from "../../project/types.ts";
-import { projectOutputDir } from "../../project/project-shared.ts";
+import {
+  cleanupFileInformationCache,
+  projectOutputDir,
+} from "../../project/project-shared.ts";
 import { projectContext } from "../../project/project-context.ts";
 import {
   normalizePath,
@@ -199,7 +202,8 @@ export async function preview(
       }
     }
     const renderFlags = { ...flags, to: to || flags.to };
-    const services = renderServices(nbContext);
+    // a reused notebook context has stale outputs (#13464)
+    const services = renderServices(notebookContext());
     try {
       HttpDevServerRenderMonitor.onRenderStart();
       isRendering = true;
@@ -498,13 +502,11 @@ export async function renderForPreview(
   pandocArgs: string[],
   project?: ProjectContext,
 ): Promise<RenderForPreviewResult> {
-  // Invalidate file cache for the file being rendered so changes are picked up.
-  // The project context persists across re-renders in preview mode, but the
-  // fileInformationCache contains file content that needs to be refreshed.
-  // Uses invalidateForFile() to also clean up transient notebook files
-  // (.quarto_ipynb) from disk before removing the cache entry (#14281).
-  if (project?.fileInformationCache) {
-    project.fileInformationCache.invalidateForFile(file);
+  // The project context persists across re-renders, so drop its cached file
+  // contents, including embedded notebooks (#13464), and transient
+  // .quarto_ipynb files (#14281).
+  if (project) {
+    cleanupFileInformationCache(project);
   }
 
   // render
