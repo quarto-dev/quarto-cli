@@ -197,7 +197,11 @@ unitTest(
           JSON.stringify(cases)
         }\n---\n${combined}`,
       );
-      assertEquals(healthyCase!.failed, false);
+      assertEquals(
+        healthyCase!.failed,
+        false,
+        `healthy-canary.qmd failed in the child run\n---\n${combined}`,
+      );
 
       // Exactly one synthetic failure is reported for the broken project,
       // even though two files request its pre-render.

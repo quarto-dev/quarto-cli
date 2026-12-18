@@ -65,6 +65,7 @@ unitTest(
       );
     } finally {
       services.cleanup?.();
+      project.cleanup();
       try {
         Deno.removeSync(tempBase, { recursive: true });
       } catch {

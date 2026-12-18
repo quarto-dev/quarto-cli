@@ -69,14 +69,21 @@ export async function execProcess(
   timeout?: number,
 ): Promise<ProcessResult> {
   const withTimeout = <T>(promise: Promise<T>): Promise<T> => {
-    return timeout
-      ? Promise.race([
-        promise,
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Process timed out")), timeout)
-        ),
-      ]) as Promise<T>
-      : promise;
+    if (!timeout) {
+      return promise;
+    }
+    // Clear the timer once the race settles: a process that wins must not
+    // leave it armed for the rest of `timeout`.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Process timed out")),
+          timeout,
+        );
+      }),
+    ]).finally(() => clearTimeout(timer));
   };
   ensureCleanup();
   // define process
@@ -107,13 +114,22 @@ export async function execProcess(
       const kWindowSize = 4096;
       const buffer = new TextEncoder().encode(stdin);
       let offset = 0;
-      while (offset < buffer.length) {
-        const end = Math.min(offset + kWindowSize, buffer.length);
-        const window = buffer.subarray(offset, end);
-        await stdinWriter.write(window);
-        offset += window.byteLength;
+      try {
+        while (offset < buffer.length) {
+          const end = Math.min(offset + kWindowSize, buffer.length);
+          const window = buffer.subarray(offset, end);
+          await stdinWriter.write(window);
+          offset += window.byteLength;
+        }
+      } catch (e) {
+        // The child exited (or closed stdin) before reading all of its input:
+        // a broken pipe. Its exit status reports any real problem, and its
+        // output still has to be read, or both pipes stay open and the
+        // child's own error is replaced by the pipe error.
+        debug(`[execProcess] stdin.write() rejected: ${e}`);
+      } finally {
+        stdinWriter.releaseLock();
       }
-      stdinWriter.releaseLock();
       try {
         await process.stdin.close();
       } catch (e) {

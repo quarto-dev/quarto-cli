@@ -152,6 +152,9 @@ class SassCache implements Cloneable<SassCache> {
     const registerCleanup = temp ? temp.onCleanup : onCleanup;
     const cachePath = this.path;
     registerCleanup(() => {
+      // closeSassCaches() already closed this instance; the registry entry may
+      // now hold a newer one with its own cleanup.
+      if (_sassCache[registryKey] !== this) return;
       log.debug(`SassCache cleanup executing for ${cachePath}`);
       try {
         this.kv.close();
@@ -227,4 +230,14 @@ export async function sassCache(
   log.debug(`Returning SassCache at ${path}`);
   const result = _sassCache[path];
   return result;
+}
+
+// Closes every open Sass cache store before the process exits; the next
+// sassCache() call for a path opens it again. The test harness calls this after
+// each test, because the stores otherwise stay open for the whole process.
+export function closeSassCaches() {
+  for (const [key, cache] of Object.entries(_sassCache)) {
+    delete _sassCache[key];
+    cache.kv.close();
+  }
 }

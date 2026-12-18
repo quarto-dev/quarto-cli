@@ -8,6 +8,7 @@ import { render } from "../render/render-shared.ts";
 import type { RenderServiceWithLifetime } from "../render/types.ts";
 import { notebookContext } from "../../render/notebook/notebook-context.ts";
 import { singleFileProjectContext } from "../../project/types/single-file/single-file.ts";
+import { withProjectCleanup } from "../../project/project-shared.ts";
 import { writeTextFileSync } from "../../deno_ral/fs.ts";
 
 /**
@@ -54,10 +55,16 @@ export async function checkRender(
   // Single-file context: the temp dir can sit beneath a project root, whose
   // config and input files have no bearing on the check render.
   const renderOptions = { services, flags: { quiet: true, executeDaemon: 0 } };
-  const result = await render(
+  const context = await singleFileProjectContext(
     tempFile,
+    notebookContext(),
     renderOptions,
-    await singleFileProjectContext(tempFile, notebookContext(), renderOptions),
+  );
+  // We built the context, so we close it (render() does not close a context
+  // it was given).
+  const result = await withProjectCleanup(
+    context,
+    (context) => render(tempFile, renderOptions, context),
   );
 
   // Return simplified result

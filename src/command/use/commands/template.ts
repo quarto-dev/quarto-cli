@@ -79,6 +79,26 @@ async function useTemplate(
     );
     return;
   }
+  try {
+    await useTemplateFromSource(options, source, tempContext);
+  } finally {
+    // Early exits (untrusted source, non-empty directory with --no-prompt)
+    // leave the fetched response unread. Release it. Successful downloads
+    // have already consumed the body (bodyUsed).
+    if (
+      typeof source.resolvedTarget !== "string" &&
+      !source.resolvedTarget.bodyUsed
+    ) {
+      await source.resolvedTarget.body?.cancel();
+    }
+  }
+}
+
+async function useTemplateFromSource(
+  options: { prompt?: boolean },
+  source: ExtensionSource,
+  tempContext: TempContext,
+) {
   const trusted = await isTrusted(source, options.prompt !== false);
   if (trusted) {
     // Resolve target directory

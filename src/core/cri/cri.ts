@@ -11,11 +11,46 @@ import cdp from "./deno-cri/index.js";
 import { connectCdp, launchChrome } from "./launch.ts";
 import { Semaphore } from "../lib/semaphore.ts";
 import { findOpenPort } from "../port.ts";
+import { raceTimeout } from "../async.ts";
 import { getNamedLifetime, ObjectWithLifetime } from "../lifetimes.ts";
 import { InternalError } from "../lib/error.ts";
 import { kRenderFileLifetime } from "../../config/constants.ts";
+import { debug } from "../../deno_ral/log.ts";
 
 const criSemaphore = new Semaphore(1);
+
+// How long closing the DevTools WebSocket may take before Chrome is killed
+// regardless. A normal close takes a few milliseconds.
+const kClientCloseTimeoutMs = 2000;
+
+// Closes a deno-cri client, giving up after kClientCloseTimeoutMs. Never
+// throws: the caller kills Chrome next, which ends the connection anyway.
+// deno-lint-ignore no-explicit-any
+async function closeClient(client: any) {
+  if (!client) {
+    return;
+  }
+  try {
+    // The catch is attached before racing so that a close() failure that
+    // arrives after the timeout won still reaches the debug log.
+    const closing = Promise.resolve(client.close()).catch((e: unknown) => {
+      debug(`[CRI] closing the DevTools connection failed: ${e}`);
+    });
+    const outcome = await raceTimeout(
+      closing,
+      kClientCloseTimeoutMs,
+      "timeout" as const,
+    );
+    if (outcome === "timeout") {
+      debug(
+        `[CRI] DevTools connection did not close within ${kClientCloseTimeoutMs} ms`,
+      );
+    }
+  } catch (e) {
+    // client.close() threw synchronously
+    debug(`[CRI] closing the DevTools connection failed: ${e}`);
+  }
+}
 
 export type CriClient = Awaited<ReturnType<typeof criClient>>;
 
@@ -81,18 +116,22 @@ export async function criClient(appPath?: string, port?: number) {
   let client: any;
 
   const result = {
+    // Kills Chrome even when the DevTools WebSocket close never completes:
+    // the socket close is bounded, and Chrome's exit closes it anyway.
     close: async () => {
-      await client.close();
-      // FIXME: 2024-10
-      // We have a bug where `client.close()` doesn't return properly and we don't go below
-      // meaning the `browser` process is not killed here, and it will be handled in exitWithCleanup().
-
-      await browser.close();
+      try {
+        await closeClient(client);
+      } finally {
+        client = undefined;
+        await browser.close();
+      }
     },
 
     rawClient: () => client,
 
     open: async (url: string) => {
+      // a second open() would otherwise leave the first WebSocket open
+      await closeClient(client);
       client = await connectCdp(port, async (p) => await cdp({ port: p }));
       const { Network, Page } = client;
       await Network.enable();

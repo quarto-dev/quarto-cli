@@ -219,6 +219,11 @@ export class LogFileHandler extends FileHandler {
     this.logger.flush();
   }
 
+  override destroy(): void {
+    this.logger.destroy();
+    super.destroy();
+  }
+
   override format(logRecord: LogRecord): string {
     // Messages that start with a carriage return are progress messages
     // that rewrite a line, so just ignore these

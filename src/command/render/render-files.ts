@@ -344,7 +344,7 @@ export async function renderFiles(
           notebookContext,
         );
       } finally {
-        fileLifetime.cleanup();
+        await fileLifetime.cleanup();
       }
     }
 
@@ -408,7 +408,7 @@ export async function renderFile(
         enforceProjectFormats,
       );
     } finally {
-      fileLifetime.cleanup();
+      await fileLifetime.cleanup();
     }
     return await pandocRenderer.onComplete(false, options.flags?.quiet);
   } catch (error) {
