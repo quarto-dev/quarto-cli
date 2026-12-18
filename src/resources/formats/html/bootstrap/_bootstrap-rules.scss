@@ -956,10 +956,12 @@ pre.sourceCode {
     border: none;
   }
   font-size: $code-block-font-size;
-  overflow-y: visible !important;
   // overflow-y: auto !important;
   @if $code-block-bg {
     padding: $code-block-bg-padding;
+  }
+  &:where(:not(.visually-hidden)) {
+    overflow-y: visible !important;
   }
 }
 
@@ -1002,9 +1004,9 @@ pre {
   border: initial;
 }
 
-p code.sourceCode,
-li code.sourceCode,
-td code.sourceCode {
+p code.sourceCode:where(:not(pre > code)),
+li code.sourceCode:where(:not(pre > code)),
+td code.sourceCode:where(:not(pre > code)) {
   $calculated-bg: if(
     variable-exists(code-bg),
     if(
@@ -2135,7 +2137,9 @@ textarea {
 }
 
 .code-annotation-gutter {
-  background-color: $code-block-bg-color;
+  @if $code-block-bg {
+    background-color: $code-block-bg-color;
+  }
 }
 
 .code-annotation-gutter,

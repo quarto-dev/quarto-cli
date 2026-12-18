@@ -1,0 +1,23 @@
+---
+title: Code block theme override
+format:
+  html:
+    theme: [default, code-block-theme-override.scss]
+---
+
+Fixture for theme rules that override Quarto's code block rules. The theme
+sets `overflow-y` on `pre.sourceCode` and a background on inline
+`code.sourceCode` in paragraphs, list items and table cells, with the same
+base specificity as Quarto's rules. The theme rules must win.
+
+```python
+x = 1
+```
+
+Inline code in a paragraph: `y = 2`{.python}.
+
+- Inline code in a list item: `y = 2`{.python}.
+
+| Cell                          |
+|-------------------------------|
+| Inline code: `y = 2`{.python} |

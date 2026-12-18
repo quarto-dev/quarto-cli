@@ -32,6 +32,7 @@ All changes included in 1.12:
 - ([#14969](https://github.com/quarto-dev/quarto-cli/issues/14969)): Fix the collapsed table of contents and sidebar menus, shown in reader mode or when wide content overlaps them: their toggles can now be opened with the keyboard and tell screen readers whether they are expanded, and links hidden behind or inside a closed menu no longer take focus.
 - ([#15170](https://github.com/quarto-dev/quarto-cli/issues/15170)): Fix the lightbox link of an off-theme `.light-content` or `.dark-content` image staying in the tab order and opening the hidden image. The link is now hidden together with its image. (author: @mcanouil)
 - ([#15173](https://github.com/quarto-dev/quarto-cli/issues/15173)): Fix inline links in the cells of table listings having no underline, so they are no longer marked by color alone. Links that fill a whole cell stay plain. (author: @mcanouil)
+- ([#15174](https://github.com/quarto-dev/quarto-cli/issues/15174)): Fix code blocks with the `.visually-hidden` class being reported by axe as a scrollable region without keyboard access. (author: @mcanouil)
 - ([#15187](https://github.com/quarto-dev/quarto-cli/issues/15187)): Fix keyboard access to the "Back to top" button (`back-to-top-navigation`): it now appears when focused and returns focus to the top of the page when activated. (author: @mcanouil)
 - ([#15166](https://github.com/quarto-dev/quarto-cli/issues/15166)): Fix the author email link in the HTML title block having no accessible name. A custom `_title-meta-author.html` partial set with `template-partials` that copied the icon-only email link needs the same change: an `aria-label` on the link and `aria-hidden="true"` on its icon. (author: @mcanouil)
 - ([#15188](https://github.com/quarto-dev/quarto-cli/issues/15188)): Fix navbar menu toggles being announced as links by screen readers. (author: @mcanouil)
@@ -57,6 +58,9 @@ All changes included in 1.12:
 ### `html`
 
 - ([#9606](https://github.com/quarto-dev/quarto-cli/issues/9606)): Fix `format-links` entries written as `{format, text}` adding a second, default link for the same format instead of renaming its link.
+- ([#13390](https://github.com/quarto-dev/quarto-cli/issues/13390)): Fix code blocks inside list items and table cells showing a second background colour around the code. (author: @mcanouil)
+- ([#15058](https://github.com/quarto-dev/quarto-cli/issues/15058)): Fix code blocks inside callouts having no left padding: they now get the same left padding as code blocks outside callouts. (author: @mcanouil)
+- ([#15059](https://github.com/quarto-dev/quarto-cli/issues/15059)): Fix the code annotation gutter keeping a grey background when `code-block-bg` is `false`. (author: @mcanouil)
 - ([#15179](https://github.com/quarto-dev/quarto-cli/issues/15179)): Fix the color scheme toggle icon drawing larger than the other tools in the docked sidebar tools row. The color scheme and reader mode toggle icons now follow the font size of their container. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix `link-external-newwindow` overriding a `target` set explicitly on a link. (author: @mcanouil)
 - ([#15296](https://github.com/quarto-dev/quarto-cli/issues/15296)): Fix pages failing to work when the browser blocks site storage: the announcement now shows, and colour scheme, tabset and reader mode choices last for the page view. (author: @mcanouil)
