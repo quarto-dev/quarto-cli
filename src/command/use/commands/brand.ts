@@ -639,6 +639,8 @@ async function ensureBrandDirectory(force: boolean, dryRun: boolean) {
   // Use project directory if available, otherwise fall back to current directory
   // (single-file mode without _quarto.yml)
   const baseDir = project?.dir ?? currentDir;
+  // The context is only needed for the lookup above: close its disk cache.
+  project?.cleanup();
   const brandDir = join(baseDir, "_brand");
   if (!existsSync(brandDir)) {
     if (dryRun) {

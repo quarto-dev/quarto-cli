@@ -36,6 +36,7 @@ import { detectBrowser } from "../../core/puppeteer.ts";
 import { executionEngines } from "../../execute/engine.ts";
 import type { ProjectConfigResolution } from "../../project/project-context.ts";
 import { singleFileProjectContext } from "../../project/types/single-file/single-file.ts";
+import { withProjectCleanup } from "../../project/project-shared.ts";
 import { writeTextFile, writeTextFileSync } from "../../deno_ral/fs.ts";
 import { env } from "../../deno_ral/env.ts";
 
@@ -557,10 +558,16 @@ title: "Title"
 `,
     );
     const options = { services, flags: { quiet: true } };
-    const result = await render(
+    const context = await singleFileProjectContext(
       mdPath,
+      notebookContext(),
       options,
-      await singleFileProjectContext(mdPath, notebookContext(), options),
+    );
+    // We built the context, so we close it (render() does not close a
+    // context it was given).
+    const result = await withProjectCleanup(
+      context,
+      (context) => render(mdPath, options, context),
     );
     if (result.error) {
       if (!conf.jsonResult) {
