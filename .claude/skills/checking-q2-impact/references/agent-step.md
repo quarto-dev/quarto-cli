@@ -80,7 +80,11 @@ Return separately:
    including the Quarto 1 version, build commit, and merge-commit containment.
 2. READ: every cited q2 file:line and what it establishes.
 3. COMPARISON: the smallest difference or equivalence that settles the
-   relevant behavior for each format or operation.
+   relevant behavior for each format or operation. When q2 reads Quarto 1
+   input differently, say whether q2 marks the difference as intended: a
+   "Differences from Quarto 1" docs section, a Q-x-y diagnostic, a
+   qmd-syntax-helper conversion rule, or a q2 issue or strand that decides
+   it. Cite the one that applies.
 4. PROPOSED AREA STATUS: gap, handled, or unclear for each assigned area, with
    concise evidence suitable for set-verdict.
 5. SIDE FINDINGS: any q2-only problem that is independent of the source PR.
@@ -141,6 +145,12 @@ For every PR left `gap`, or `unclear` with a prerequisite, write the q2 issue bo
 
 Throughout, put code, attributes, selectors, class names, options, warnings and paths in code spans, and write cross-repo references in full (`quarto-dev/quarto-cli#N`, `quarto-dev/quarto-cli@<sha>`): inside q2, `#N` and a bare SHA link to q2's own issues and commits. Quarto 1 issue numbers count too, so cite the PR's linked issue the same way.
 
+### Migration differences
+
+A migration difference is Quarto 1 authoring input (syntax, attributes, cell forms) that q2 rejects, ignores, or reads differently, where q2 marks the difference as intended: a "Differences from Quarto 1" section in q2's `docs/`, a diagnostic page under `docs/errors/`, a `qmd-syntax-helper` conversion rule for a sibling construct, or a q2 issue or strand deciding it. q2 may be stricter than Quarto 1, but a Quarto 1 document must never render silently into something else. q2 can match Quarto 1, give a diagnostic that names the construct, or convert it with a `qmd-syntax-helper` rule (a rule run on request meets the floor below only when q2 also detects the construct while rendering and points to the rule); several q2 diagnostic pages already point to `qmd-syntax-helper check|convert -r <rule>`. Choosing among these is a q2 maintainer decision, so the issue frames the finding as a noticed difference, lists the three options, and recommends one only when q2 has already decided a sibling case. Its `## Expected behavior` states the floor every option meets: a Quarto 1 document using the construct either renders as in Quarto 1 or gets a message naming the change and how to update. Add who is affected: the quarto.org page documenting the Quarto 1 syntax, when there is one. If q2 already gives such a message for a side finding, nothing needs filing; report it to the user. For a PR's own gap, cite the message in the evidence and continue with the issue body and dedupe as usual.
+
+This framing changes the issue text only. The verdict rules in [verdicts.md](verdicts.md) are unchanged, and without a sign of intent the finding stays an ordinary port or bug issue. That includes missing or wrong output for valid input, such as a dropped HTML attribute.
+
 ## Side findings
 
 A q2-only bug found during investigation is separate from the source PR's gap verdict. Draft a separate q2 issue with its own minimal repro and evidence, show that draft to the user, and file it only after explicit approval. Do not attach it automatically to the source PR's planned issue or label write.
@@ -148,6 +158,7 @@ A q2-only bug found during investigation is separate from the source PR's gap ve
 `record` neither dedupes nor files side findings, so the agent does both by hand:
 
 - Write each draft to `drafts/side-<pr>-<slug>.md` beside the report, where `<pr>` is the PR whose investigation found it and `<slug>` names the problem in a few words. One draft per problem: when another PR shows the same problem, mention it in the existing draft. Cite public references only and follow the Markdown conventions of "Write the q2 issue body".
-- Before showing the draft, search open and closed `quarto-dev/q2` issues and the q2 strands (`braid search` in a q2 checkout, or `.braid/snapshot.jsonl` at the report's q2 ref) for the problem's terms.
+- Before showing the draft, search open and closed `quarto-dev/q2` issues and the q2 strands (`braid search` in a q2 checkout, or `.braid/snapshot.jsonl` at the report's q2 ref) for the problem's terms. For a migration difference, also search q2's `docs/errors/` pages, its "Differences from Quarto 1" sections, and its `error-messages` issues for the construct.
+- Frame a migration difference as described under "Migration differences", with a title that names the difference rather than asking for a port.
 - End the draft with a `## Dedupe notes (for the reviewer, remove before filing)` section listing the searches, any candidate matches, and the PRs that revealed the problem.
 - `--file-anyway` applies only to issues `record` plans, not to these drafts. When the user confirms a candidate, reuse it and file nothing new; otherwise file the draft only after the user dismisses every candidate and approves the draft text.
