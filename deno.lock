@@ -72,10 +72,22 @@
     "jsr:@std/uuid@0.224.3": "0.224.3",
     "jsr:@std/yaml@0.224.3": "0.224.3",
     "jsr:@std/yaml@^1.0.0-rc.1": "1.3.0",
-    "npm:acorn-class-fields@1.0.0": "1.0.0_acorn@8.19.0",
+    "npm:@observablehq/parser@4.5.0": "4.5.0",
+    "npm:acorn-class-fields@1.0.0": "1.0.0_acorn@8.4.0",
+    "npm:acorn-walk@8.2.0": "8.2.0",
+    "npm:acorn@8.4.0": "8.4.0",
+    "npm:ansi_up@6.0.2": "6.0.2",
+    "npm:binary-search-bounds@2.0.5": "2.0.5",
+    "npm:blueimp-md5@2.19.0": "2.19.0",
+    "npm:dayjs@1.8.21": "1.8.21",
     "npm:esbuild@0.27.1": "0.27.1",
+    "npm:fontoxpath@3.29.1": "3.29.1",
+    "npm:js-yaml@4.1.1": "4.1.1",
     "npm:lodash@4.17.21": "4.17.21",
+    "npm:moment-guess@1.2.4": "1.2.4",
     "npm:pdfjs-dist@4.9.155": "4.9.155",
+    "npm:scss-parser@1.0.6": "1.0.6",
+    "npm:slimdom@4.2.0": "4.2.0",
     "npm:zod@3.24.4": "3.24.4"
   },
   "jsr": {
@@ -525,22 +537,79 @@
         "@napi-rs/canvas-win32-x64-msvc"
       ]
     },
-    "acorn-class-fields@1.0.0_acorn@8.19.0": {
+    "@observablehq/parser@4.5.0": {
+      "integrity": "sha512-mlmfCogelLRsqWih4XqndLVFiNfJjyhXNnDweQ6Xe9BQxkMfyAUWkDZzELu8JJ9rbQggFeGdVlt4OvKtNk0O7g==",
+      "dependencies": [
+        "acorn@7.4.1",
+        "acorn-walk@7.2.0"
+      ]
+    },
+    "acorn-class-fields@1.0.0_acorn@8.4.0": {
       "integrity": "sha512-l+1FokF34AeCXGBHkrXFmml9nOIRI+2yBnBpO5MaVAaTIJ96irWLtcCxX+7hAp6USHFCe+iyyBB4ZhxV807wmA==",
       "dependencies": [
-        "acorn",
+        "acorn@8.4.0",
         "acorn-private-class-elements"
       ]
     },
-    "acorn-private-class-elements@1.0.0_acorn@8.19.0": {
+    "acorn-private-class-elements@1.0.0_acorn@8.4.0": {
       "integrity": "sha512-zYNcZtxKgVCg1brS39BEou86mIao1EV7eeREG+6WMwKbuYTeivRRs6S2XdWnboRde6G9wKh2w+WBydEyJsJ6mg==",
       "dependencies": [
-        "acorn"
+        "acorn@8.4.0"
       ]
     },
-    "acorn@8.19.0": {
-      "integrity": "sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==",
+    "acorn-walk@7.2.0": {
+      "integrity": "sha512-OPdCF6GsMIP+Az+aWfAAOEt2/+iVDKE7oy6lJ098aoe59oAmK76qV6Gw60SbZ8jHuG2wH058GF4pLFbYamYrVA=="
+    },
+    "acorn-walk@8.2.0": {
+      "integrity": "sha512-k+iyHEuPgSw6SbuDpGQM+06HQUa04DZ3o+F6CSzXMvvI5KMvnaEqXe+YVe555R9nn6GPt404fos4wcgpw12SDA=="
+    },
+    "acorn@7.4.1": {
+      "integrity": "sha512-nQyp0o1/mNdbTO1PO6kHkwSrmgZ0MT/jCCpNiwbUjGoRN4dlBhqJtoQuCnEOKzgTVwg0ZWiCoQy6SxMebQVh8A==",
       "bin": true
+    },
+    "acorn@8.4.0": {
+      "integrity": "sha512-ULr0LDaEqQrMFGyQ3bhJkLsbtrQ8QibAseGZeaSUiT/6zb9IvIkomWHJIvgvwad+hinRAgsI51JcWk2yvwyL+w==",
+      "bin": true
+    },
+    "ansi-styles@4.3.0": {
+      "integrity": "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==",
+      "dependencies": [
+        "color-convert"
+      ]
+    },
+    "ansi_up@6.0.2": {
+      "integrity": "sha512-3G3vKvl1ilEp7J1u6BmULpMA0xVoW/f4Ekqhl8RTrJrhEBkonKn5k3bUc5Xt+qDayA6iDX0jyUh3AbZjB/l0tw=="
+    },
+    "arg@4.1.3": {
+      "integrity": "sha512-58S9QDqG0Xx27YwPSt9fJxivjYl432YCwfDMfZ+71RAqUrZef7LrKQZ3LHLOwCS4FLNBplP533Zx895SeOCHvA=="
+    },
+    "argparse@2.0.1": {
+      "integrity": "sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q=="
+    },
+    "binary-search-bounds@2.0.5": {
+      "integrity": "sha512-H0ea4Fd3lS1+sTEB2TgcLoK21lLhwEJzlQv3IN47pJS976Gx4zoWe0ak3q+uYh60ppQxg9F16Ri4tS1sfD4+jA=="
+    },
+    "blueimp-md5@2.19.0": {
+      "integrity": "sha512-DRQrD6gJyy8FbiE4s+bDoXS9hiW3Vbx5uCdwvcCf3zLHL+Iv7LtGHLpr+GZV8rHG8tK766FGYBwRbu8pELTt+w=="
+    },
+    "chalk@4.1.2": {
+      "integrity": "sha512-oKnbhFyRIXpUuez8iBMmyEa4nbj4IOQyuhc/wy9kY7/WVPcwIO9VA668Pu8RkO7+0G76SLROeyw9CpQ061i4mA==",
+      "dependencies": [
+        "ansi-styles",
+        "supports-color"
+      ]
+    },
+    "color-convert@2.0.1": {
+      "integrity": "sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==",
+      "dependencies": [
+        "color-name"
+      ]
+    },
+    "color-name@1.1.4": {
+      "integrity": "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA=="
+    },
+    "dayjs@1.8.21": {
+      "integrity": "sha512-1kbWK0hziklUHkGgiKr7xm59KwAg/K3Tp7H/8X+f58DnNCwY3pKYjOCJpIlVs125FRBukGVZdKZojC073D0IeQ=="
     },
     "esbuild@0.27.1": {
       "integrity": "sha512-yY35KZckJJuVVPXpvjgxiCuVEJT67F6zDeVTv4rizyPrfGBUpZQsvmxnN+C371c2esD/hNMjj4tpBhuueLN7aA==",
@@ -575,13 +644,82 @@
       "scripts": true,
       "bin": true
     },
+    "fontoxpath@3.29.1": {
+      "integrity": "sha512-Ht1fm8v7vT52EoKWE+LIUH4fJhMICOYsDjUy0GZv1UgFcP3Mz0W6Xq9waCBNfOme70BgAxKrJPwLJhz2zlfIsw==",
+      "dependencies": [
+        "prsc",
+        "xspattern"
+      ]
+    },
+    "has-flag@4.0.0": {
+      "integrity": "sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ=="
+    },
+    "invariant@2.2.4": {
+      "integrity": "sha512-phJfQVBuaJM5raOpJjSfkiD6BpbCE4Ns//LaXl6wGYtUBY83nWS6Rf9tXm2e8VaK60JEjYldbPif/A2B1C2gNA==",
+      "dependencies": [
+        "loose-envify"
+      ]
+    },
+    "js-tokens@4.0.0": {
+      "integrity": "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="
+    },
+    "js-yaml@4.1.1": {
+      "integrity": "sha512-qQKT4zQxXl8lLwBtHMWwaTcGfFOZviOJet3Oy/xmGk2gZH677CJM9EvtfdSkgWcATZhj/55JZ0rmy3myCT5lsA==",
+      "dependencies": [
+        "argparse"
+      ],
+      "bin": true
+    },
     "lodash@4.17.21": {
       "integrity": "sha512-v2kDEe57lecTulaDIuNTPy3Ry4gLGJ6Z1O3vE1krgXZNrsQ+LFTGHVxVjcXPs17LhbZVGedAJv8XZ1tvj5FvSg=="
+    },
+    "loose-envify@1.4.0": {
+      "integrity": "sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==",
+      "dependencies": [
+        "js-tokens"
+      ],
+      "bin": true
+    },
+    "moment-guess@1.2.4": {
+      "integrity": "sha512-vbnJlN0jBE1aSPzQkoG3tCu+W6E0J8SoEoAl8l7scj3e2SnP/BKrFeD32DvFWgMZx9vdxni1L2yHhFWeCjXkHQ==",
+      "dependencies": [
+        "arg",
+        "chalk"
+      ],
+      "bin": true
     },
     "pdfjs-dist@4.9.155": {
       "integrity": "sha512-epRZn6DQQKCOEqbmFsxkiMBm1MHaNrnr6T4VBNP0bsDvdJdmrWcZbS5cgJXW68P0d3uJTlFhF6Wms2tlSgPYig==",
       "optionalDependencies": [
         "@napi-rs/canvas"
+      ]
+    },
+    "prsc@4.0.0": {
+      "integrity": "sha512-OmXQ2v76RlXNx/gqv7+oB6jyKnudJ/rsMfAIVexhbDFxXAJPoWKMxJkZU2ohlu4miCiSQCG+horf2DV4/kNc1Q=="
+    },
+    "scss-parser@1.0.6": {
+      "integrity": "sha512-SH3TaoaJFzfAtqs3eG1j5IuHJkeEW5rKUPIjIN+ZorLAyJLHItQGnsgwHk76v25GtLtpT9IqfAcqK4vFWdiw+w==",
+      "dependencies": [
+        "invariant",
+        "lodash"
+      ]
+    },
+    "slimdom@4.2.0": {
+      "integrity": "sha512-/1YQIUApqH7OmIoFSGhNDmPYqWfLWpdREbXSoHRvHmIG7b3rSi3bUr8Mo4YYiyKoeQCAGhHtWQe0XbErPRL1nA=="
+    },
+    "supports-color@7.2.0": {
+      "integrity": "sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==",
+      "dependencies": [
+        "has-flag"
+      ]
+    },
+    "whynot@5.0.0": {
+      "integrity": "sha512-cGGfDPYYqoHoMWqXVc3G+N74u1FhFhrBa+pOO906b9ktRc/JFUdwroTkfPqjKzyoCLVcKr6yy6bYIcWT7jTg2A=="
+    },
+    "xspattern@3.1.0": {
+      "integrity": "sha512-rxtOX8ORJizRqswIdZ72G3thKrHd0Q+TvyUCMByc5VdjDz1nkuZKfPXM3xGdrGi0fwEy+DDJN7DqtAZ06Re4bA==",
+      "dependencies": [
+        "whynot"
       ]
     },
     "zod@3.24.4": {
