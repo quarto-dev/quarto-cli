@@ -11,6 +11,7 @@ import cdp from "./deno-cri/index.js";
 import { connectCdp, launchChrome } from "./launch.ts";
 import { Semaphore } from "../lib/semaphore.ts";
 import { findOpenPort } from "../port.ts";
+import { raceTimeout } from "../async.ts";
 import { getNamedLifetime, ObjectWithLifetime } from "../lifetimes.ts";
 import { InternalError } from "../lib/error.ts";
 import { kRenderFileLifetime } from "../../config/constants.ts";
@@ -29,21 +30,25 @@ async function closeClient(client: any) {
   if (!client) {
     return;
   }
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<"timeout">((resolve) => {
-    timer = setTimeout(() => resolve("timeout"), kClientCloseTimeoutMs);
-  });
   try {
-    const outcome = await Promise.race([client.close(), timedOut]);
+    // The catch is attached before racing: if the timeout wins and close()
+    // rejects later, nothing else would observe the rejection.
+    const closing = Promise.resolve(client.close()).catch((e: unknown) => {
+      debug(`[CRI] closing the DevTools connection failed: ${e}`);
+    });
+    const outcome = await raceTimeout(
+      closing,
+      kClientCloseTimeoutMs,
+      "timeout" as const,
+    );
     if (outcome === "timeout") {
       debug(
         `[CRI] DevTools connection did not close within ${kClientCloseTimeoutMs} ms`,
       );
     }
   } catch (e) {
+    // client.close() threw synchronously
     debug(`[CRI] closing the DevTools connection failed: ${e}`);
-  } finally {
-    clearTimeout(timer);
   }
 }
 
