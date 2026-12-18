@@ -22,11 +22,11 @@ Both derive from the files here; the files are canonical.
 
 Earlier state, the per-merge log and the planning-era notes are in [HANDOFF-HISTORY.md](HANDOFF-HISTORY.md); nothing there is needed to resume.
 
-## State (2026-12-15)
+## State (2026-12-18)
 
 - The plans merged to `main` as #15133 on 2026-10-20. Quarto 1.11.9 shipped on Deno 2.9.8 on 2026-10-30; `main` targets 1.12.
 - Corrected release targets: boundary work and the script notice in 1.12 on Deno, Node in 1.13, bundled-Deno removal in 1.14. The release correction row of `OPEN-DECISIONS.md` governs old version promises, compatibility windows, rollback and changelog paths at plan step 0.
-- Merged, 16 of 45 PRs: 02 (#15135), 02c (#15153), 02d (#15218), 00a (#15186), 09 (#15223), 10 (#15418), 11 (#15423), 12 (#15426), 13 (#15427), 14 (#15429), 08 (#15435), 22 (#15448), 14b (#15453), 00c (#15490), 00b (#15509, after #15259 landed its lockfile half), 39 (#15518).
+- Merged, 17 of 45 PRs: 02 (#15135), 02c (#15153), 02d (#15218), 00a (#15186), 09 (#15223), 10 (#15418), 11 (#15423), 12 (#15426), 13 (#15427), 14 (#15429), 08 (#15435), 22 (#15448), 14b (#15453), 00c (#15490), 00b (#15509, after #15259 landed its lockfile half), 39 (#15518), 03 (#15535).
   PR 01 is closed without a PR (README row 01).
 - PR 00b (#15509, `adcd28293`): `quarto run`'s stdlib lock is frozen, `tools/check-test-imports.ts` keeps the unlocked tests inside the locked graph, and `Bundle Test` (one check per OS) builds the release bundle from an empty Deno cache with the frozen `deno.lock`, rejects external specifiers (`tools/check-bundle-externals.ts`) and renders HTML, a website, OJS, mermaid and a manuscript. A dependency change follows `dev-docs/add-typescript-dependency.md`.
 - PR 00c (#15490, `61b9d4e18`): `.ts`/`.js` scripts run by `quarto run`, project `pre-render`/`post-render` or `ipynb-filters` print a one-time notice that they move to Node in Quarto 1.13 (`src/core/run/deno-notice.ts`); `QUARTO_RUN_DENO_NOTICE=0` silences it, and the test runners and the VS Code "Run Quarto test" configuration set it. `--dev` runs and Quarto's own scripts under `resourcePath()` print nothing. The notice links to `https://quarto.org/docs/projects/scripts-deno-to-node.html`, which the quarto-web author must publish before 1.12 ships. PR 35 removes the notice (its step-0 row lists the files).
@@ -46,7 +46,7 @@ Earlier state, the per-merge log and the planning-era notes are in [HANDOFF-HIST
 1. Work from an up-to-date `main`: the plans are there.
 2. To run a plan: `AGENTS.md`, then the plan. To write or review one: `README.md`, then `00-assessment.md` sections 10 and 11, then `_TEMPLATE.md`.
 3. PR 00c is merged (#15490). Before 1.12 ships, the quarto-web author publishes the migration page its notice links to (`docs/projects/scripts-deno-to-node.qmd`).
-4. PR 00b is merged (#15509). PRs 03–06 and 07a can start; 07b waits for 03–06; PR 25 waits for 04 and 07, PR 26 for 03–07. Their bundle-scan steps need the config save and restore around `prepare-dist` (`OPEN-DECISIONS.md`, row "PRs 03, 05, 06 and 07, `quarto run --dev` after `prepare-dist`"), and every `update-lock.sh` step uses `QUARTO_UPDATE_DENO_LOCK=1` with `configure` instead.
+4. PR 00b (#15509) and PR 03 (#15535) are merged. PRs 04–06 and 07a can start; 07b waits for 04–06; PR 25 waits for 04 and 07, PR 26 for 04–07. Their bundle-scan steps need the config save and restore around `prepare-dist` (`OPEN-DECISIONS.md`, row "PRs 05, 06 and 07, `quarto run --dev` after `prepare-dist`"), and every `update-lock.sh` step uses `QUARTO_UPDATE_DENO_LOCK=1` with `configure` instead.
 5. The harness leak repair has a plan (`HL-test-harness-leak-repair.md`); PRs 15, 16, 23 and 31 wait for it.
 5b. PR 39 is merged (#15518); the `quarto-latexmk` lines in plans 06, 19 and 24 are `OPEN-DECISIONS.md` rows for their step 0.
 6. What else can start, and in what order, is the "Startable now" list at the top of README "The sequence".

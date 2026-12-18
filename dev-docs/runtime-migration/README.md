@@ -49,7 +49,7 @@ This README is the execution index.
    The Phase 0 critical path is 00a → 00b → 03–06 → 07b and never waits for a worktree slot; 07a can run after 00b. Other work can run alongside it once its prerequisites are met (see the sequence below).
 8. Shared files are never merged by hand (organisation review of 2026-10-17, `/mnt/project-files/revue-organisation/`).
    After a rebase: `tools/runtime-boundary-baseline.json` is regenerated with `quarto run --dev tools/check-runtime-boundary.ts --update-baseline` (`--accept-increase` when the plan says so) and the plan's expected delta is re-read against the new `main`; `deno.lock` (committed since #15259) is regenerated after taking `main`'s copy using the merged update procedure (`QUARTO_UPDATE_DENO_LOCK=1`, see `dev-docs/add-typescript-dependency.md`); `tools/node-bundle/deno-shim.mjs` and `known-failures.json` are re-checked with `node tools/node-bundle/build.mjs --check-shim` and `run-unit-on-node.mjs`; a table row added to `.claude/rules/typescript/deno-ral.md` or a changelog line is re-applied on top of `main`'s version.
-   Suggested merge order where the graph allows parallel work: 03 → 04 → 05 → 06 (simplest first); 20 before 23 and 24 (PR 20 edits `package/src` and `tests/` files those codemods rewrite; a codemod PR opened after 20 merged picks up its edits); 34 before 35 and 36 (34 creates `dev-docs/runtime-migration/docs-updates.md`; 35 and 36 create it if it is absent); 28, 29 and 30 may run in parallel and each re-runs the two shim checks after rebasing on the others.
+   Suggested merge order where the graph allows parallel work: 04 → 05 → 06 (03 merged as #15535) (simplest first); 20 before 23 and 24 (PR 20 edits `package/src` and `tests/` files those codemods rewrite; a codemod PR opened after 20 merged picks up its edits); 34 before 35 and 36 (34 creates `dev-docs/runtime-migration/docs-updates.md`; 35 and 36 create it if it is absent); 28, 29 and 30 may run in parallel and each re-runs the two shim checks after rebasing on the others.
 
 ## Decisions and conventions
 
@@ -140,6 +140,7 @@ Revisit these targets if the confirmed cut dates cannot accommodate the gates.
 
 Note of 2026-12-10: Phase 0 has six plan rows left (the 00b remainder, 03–07, with 07 landing as two PRs; 00c merged as #15490, 01 is closed) and 00b has not started, so "end of 2026" for Phase 0 is at risk.
 Note of 2026-12-14: 00b merged as #15509; 03–07 are left.
+Note of 2026-12-18: 03 merged as #15535; 04–07 are left.
 The cut dates are still to confirm.
 
 ### Open decisions with an owner (besides A9–A11 above)
@@ -228,9 +229,9 @@ record their progress in the plan file and commit it with the task.
 
 ## The sequence
 
-Startable now (2026-12-15; every dependency merged): 03, 04, 05, 06, 07a, 02b, HL, 17, 18, 19, 20b.
+Startable now (2026-12-18; every dependency merged): 04, 05, 06, 07a, 02b, HL, 17, 18, 19, 20b.
 
-- 03–06 and 07a are on the critical path (Phase 0 exit with 07b, which gates 25 and 26; 20 follows 05). Each edits `src/import_map.json` and `deno.lock`, so when one merges the others regenerate the lock on rebase (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`, `OPEN-DECISIONS.md` row "PRs 03, 04, 06, 07, 20 and 20b, every `update-lock.sh` step").
+- 04–06 and 07a are on the critical path (Phase 0 exit with 07b, which gates 25 and 26; 20 follows 05). Each edits `src/import_map.json` and `deno.lock`, so when one merges the others regenerate the lock on rebase (`QUARTO_UPDATE_DENO_LOCK=1` with `configure`, `OPEN-DECISIONS.md` row "PRs 04, 06, 07, 20 and 20b, every `update-lock.sh` step").
 - 20b can start now, but merge it after HL and 19. The plans overlap in `src/deno_ral/fs.ts`, `src/core/log.ts` and the `resources` count.
 - 17, 18 and 19 have disjoint code files and can run in parallel worktrees; each regenerates the ratchet baseline on rebase (rule 8).
 
@@ -252,7 +253,7 @@ Every PR that changes a count lands after 02c; preparing it earlier is fine.
 | 00b | [00b-lockfile-and-bundle-gate.md](00b-lockfile-and-bundle-gate.md) | Committed `deno.lock` with `--frozen` (six entrypoints); `tools/check-test-imports.ts` keeps the unlocked tests inside that graph; three-OS bundle gate (cold cache, external-specifier grep, five renders); the lockfile half landed via #15259 and the plan, rewritten on 2026-12-09, covers only the remainder (frozen `deno_std.lock`, the two checks, the gate); merged as #15509 | 02, 00a | hard | M | merged |
 | 00c | [00c-quarto-run-deprecation-notice.md](00c-quarto-run-deprecation-notice.md) | One-time notice when `quarto run` or a pre/post-render `.ts` script runs on Deno; `QUARTO_RUN_DENO_NOTICE=0`; merged as #15490 | 02 | standard | S | merged |
 | 01 | [01-quick-fixes-from-spike.md](01-quick-fixes-from-spike.md) | Closed, no PR: the `assert`→`with` half landed with PR 00a, the sorted bslib order with PR 12 (#15426), and `tests/unit/ral/fs.test.ts` ("readDirSync and readDir are sorted by name") pins the sorted `readDirSync` that `bslibComponentRules` calls | 02, 00a | standard | S | closed |
-| 03 | [03-deps-skypack-to-npm.md](03-deps-skypack-to-npm.md) | Replace every `cdn.skypack.dev` import-map entry with `npm:`; CommonJS bundling proof | 02, 00b | standard | M | planned |
+| 03 | [03-deps-skypack-to-npm.md](03-deps-skypack-to-npm.md) | Replace every `cdn.skypack.dev` import-map entry with `npm:`; CommonJS bundling proof; merged as #15535 | 02, 00b | standard | M | merged |
 | 04 | [04-deps-deno-land-x-small.md](04-deps-deno-land-x-small.md) | Replace semver, media_types, xmlp, xml, cache, events; cookie jar on tough-cookie | 02, 00b | hard | M | planned |
 | 05 | [05-deps-deno-dom-jsr.md](05-deps-deno-dom-jsr.md) | deno_dom from `deno.land/x` to `jsr:@b-fuze/deno-dom` 0.1.56; `parseHtml` timing baseline on the native plugin | 02, 00b | hard | M | planned |
 | 06 | [06-deps-cliffy-jsr.md](06-deps-cliffy-jsr.md) | Cliffy 1.0.0-rc.3 to `@cliffy/*` 1.3.1 (62 files) with a table-driven argv characterisation | 02, 00b | hard | L | planned |

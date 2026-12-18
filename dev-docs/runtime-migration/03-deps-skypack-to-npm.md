@@ -920,3 +920,4 @@ One entry per task: the commands run and their quoted output.
 - The three whole-branch checks of `AGENTS.md` against `upstream/main...HEAD` print nothing. Every commit that changes `src/import_map.json` (`6665011db`, `14aabb42b`, `229352338`, `c641a555e`) also changes `deno.lock`; `git diff --numstat upstream/main...HEAD -- deno.lock` gives `145 7`, and the 7 removed lines are the `acorn-class-fields` peer move of Task 3. No source file imports `diff` or `js-yaml`.
 - Task 7 Step 1: the branch is on `upstream` and the PR is quarto-dev/quarto-cli#15535.
 - Task 7 Step 2: all 51 checks on `819c408d9` passed (Bundle Test on three OSes, Smoke Tests, Runtime Boundary among them); the PR description carries the Task 6 Step 1 output.
+- Merged as quarto-dev/quarto-cli#15535 (9099ab4fb, 2026-12-18); final PR head 8b46deb09. Closeout ran the scan and a premise review; the ratchet baseline did not change.
