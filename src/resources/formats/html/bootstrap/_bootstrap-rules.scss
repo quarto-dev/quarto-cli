@@ -1423,7 +1423,7 @@ $indent: 1.2em;
 kbd,
 .kbd {
   color: $body-color;
-  @if (quarto-color.blackness($body-bg) > $code-block-theme-dark-threshhold) {
+  @if (quarto-color.channel($body-bg, "blackness", $space: hwb) > $code-block-theme-dark-threshhold) {
     background-color: shift-color($gray-100, 70%);
   } @else {
     background-color: $gray-100;
@@ -1768,7 +1768,7 @@ div.callout.callout-style-default > .callout-header {
   }
 
   div.callout-#{$name}.callout-style-default > .callout-header {
-    @if (quarto-color.blackness($body-bg) > $code-block-theme-dark-threshhold) {
+    @if (quarto-color.channel($body-bg, "blackness", $space: hwb) > $code-block-theme-dark-threshhold) {
       background-color: shift-color(quarto-map.get($info, "color"), 70%);
     } @else {
       background-color: shift-color(quarto-map.get($info, "color"), -90%);
@@ -2098,7 +2098,7 @@ code a:any-link {
 
 // This is a sentinel value that renderers can use to determine
 // whether the theme is dark or light
-@if (quarto-color.blackness($body-bg) > $code-block-theme-dark-threshhold) {
+@if (quarto-color.channel($body-bg, "blackness", $space: hwb) > $code-block-theme-dark-threshhold) {
   /*! dark */
 } @else {
   /*! light */
