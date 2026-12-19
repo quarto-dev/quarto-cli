@@ -97,7 +97,7 @@ $input-color:                       body-mix(100%) !default;
 $input-border-color:                rgba($contrast-fg, .6) !default;
 $input-group-addon-color:           $gray-500 !default;
 $input-group-addon-bg:              body-mix(33.3%) !default;
-$input-disabled-color:              body-mix(0) !default;
+$input-disabled-color:              body-mix(0%) !default;
 $input-disabled-bg:                 mix($contrast-bg, $contrast-fg, 80%) !default;
 
 $form-check-input-bg:                     $contrast-bg !default;
@@ -170,7 +170,7 @@ $modal-header-border-color:         rgba(0, 0, 0, .2) !default;
 // Progress bars
 
 $progress-bg:                       darken(body-mix(100%), 5%) !default;
-$progress-bar-color:                body-mix(0) !default;
+$progress-bar-color:                body-mix(0%) !default;
 
 // List group
 
