@@ -78,11 +78,18 @@ test.describe("Hidden code blocks", () => {
       for (const block of ["pre.visually-hidden", "div.sourceCode.hidden"]) {
         const wrapper = scaffold(page, block);
         await expect(wrapper, block).toHaveCount(1);
-        await expect(wrapper, block).toHaveCSS("display", "contents");
         await expect(wrapper.locator("> .code-copy-button"), block).toHaveCSS("display", "none");
+        // One box with no height: it takes no space, but it still separates the
+        // text around it.
+        const heights = await wrapper.evaluate((el) =>
+          Array.from(el.getClientRects(), (rect) => rect.height)
+        );
+        expect(heights, block).toEqual([0]);
       }
-      await expect(page.locator("div.sourceCode:has(> pre.visually-hidden)"))
-        .toHaveCSS("display", "contents");
+      // The block keeps a box, so a link to its id can scroll to it.
+      const frame = page.locator("div.sourceCode:has(> pre.visually-hidden)");
+      expect(await frame.evaluate((el) => el.getClientRects().length)).toBe(1);
+      await expect(frame).toHaveCSS("margin-top", "0px");
       await expect(scaffold(page, "#shown").locator("> .code-copy-button")).toBeVisible();
     });
   }

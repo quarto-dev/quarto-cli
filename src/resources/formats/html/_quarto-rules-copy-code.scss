@@ -14,8 +14,8 @@
 // Revealjs still shows a .visually-hidden code block, so its button stays.
 .code-copy-outer-scaffold:has(> .hidden),
 .code-copy-outer-scaffold:not(.reveal *):has(> div.sourceCode > .visually-hidden) {
-  // The wrapper must not take space, for example in a dashboard card.
-  display: contents;
+  // Dashboard cards stretch their children to fill the free space.
+  flex-grow: 0;
   > .code-copy-button {
     display: none;
   }
