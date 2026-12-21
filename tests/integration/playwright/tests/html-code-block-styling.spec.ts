@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { getUrl } from "../src/utils";
 
 const transparent = "rgba(0, 0, 0, 0)";
@@ -65,4 +65,33 @@ test("theme rules override the code block rules", async ({ page }) => {
     await expect(code, container).toBeVisible();
     await expect(code, container).toHaveCSS("background-color", "rgb(255, 0, 0)");
   }
+});
+
+// #15562
+test.describe("Hidden code blocks", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto(getUrl("/html/code-block-hidden.html"));
+  });
+
+  const scaffold = (page: Page, block: string) =>
+    page.locator(`.code-copy-outer-scaffold:has(${block})`);
+
+  test("a visually hidden code block leaves no frame and no gap", async ({ page }) => {
+    const block = scaffold(page, "pre.visually-hidden");
+    await expect(block).toHaveCount(1);
+    const frame = block.locator("> div.sourceCode");
+    await expect(frame).toHaveCSS("border-top-width", "0px");
+    await expect(frame).toHaveCSS("margin-top", "0px");
+    await expect(frame).toHaveCSS("margin-bottom", "0px");
+    expect(await block.evaluate((el) => el.getBoundingClientRect().height)).toBe(0);
+  });
+
+  test("a hidden code block has no copy button", async ({ page }) => {
+    for (const block of ["pre.visually-hidden", "div.sourceCode.hidden"]) {
+      const button = scaffold(page, block).locator("> .code-copy-button");
+      await expect(button, block).toBeAttached();
+      await expect(button, block).toBeHidden();
+    }
+    await expect(scaffold(page, "#shown").locator("> .code-copy-button")).toBeVisible();
+  });
 });
