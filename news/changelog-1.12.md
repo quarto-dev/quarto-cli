@@ -4,7 +4,7 @@ All changes included in 1.12:
 
 - ([#15394](https://github.com/quarto-dev/quarto-cli/issues/15394)): Fix Word callouts ending with an extra empty line when their content ends with text, a list or a code block (regression introduced in v1.8.1), and `simple` and `minimal` callouts ending with a table making Word refuse to open the document and LibreOffice show their content outside the callout box. (reported by @JoKeyser)
 - ([#15486](https://github.com/quarto-dev/quarto-cli/issues/15486)): Fix Quarto installing and starting on macOS older than 14 (Sonoma), where HTML renders and `quarto check` then failed with `Theme file compilation failed` (regression introduced in v1.10.18, whose bundled Dart Sass needs macOS 14). The macOS installer now refuses to install on older macOS, and `quarto` stops with an error explaining the requirement, which `QUARTO_SKIP_MACOS_VERSION_CHECK=1` bypasses. With `QUARTO_DART_SASS` pointing to an existing Sass, which replaces the bundled one, `quarto` requires macOS 12 instead, but the installer still requires macOS 14, so use the macOS tarball on macOS 12 and 13.
-- ([#NNNN](https://github.com/quarto-dev/quarto-cli/pull/NNNN)): Fix the `quarto preview` service for Python Shiny documents not listening on the port it reports, so IDE re-render and stop requests for those documents failed (regression introduced in v1.8.3).
+- ([#15551](https://github.com/quarto-dev/quarto-cli/pull/15551)): Fix the `quarto preview` service for Python Shiny documents not listening on the port it reports, so IDE re-render and stop requests for those documents failed (regression introduced in v1.8.3).
 
 ## Dependencies
 
@@ -125,8 +125,8 @@ All changes included in 1.12:
 
 - ([#14783](https://github.com/quarto-dev/quarto-cli/issues/14783)): Fix `quarto preview` ignoring project metadata contributed by an extension, such as `brand`. Contributed project metadata now applies to every command that builds a project context, `quarto inspect` included. (author: @mcanouil)
 - ([#15266](https://github.com/quarto-dev/quarto-cli/issues/15266)): Fix `quarto preview` keeping the project metadata an extension contributed at startup, such as `brand`, after its `_extension.yml` changes.
-- ([#NNNN](https://github.com/quarto-dev/quarto-cli/pull/NNNN)): Fix security issues in the `quarto preview` server.
-- ([#NNNN](https://github.com/quarto-dev/quarto-cli/pull/NNNN)): Remove the legacy re-render requests sent by RStudio 2022.07 and earlier. Re-render on save no longer works in those versions; preview and stop still do.
+- ([#15551](https://github.com/quarto-dev/quarto-cli/pull/15551)): Fix security issues in the `quarto preview` server.
+- ([#15551](https://github.com/quarto-dev/quarto-cli/pull/15551)): Remove the legacy re-render requests sent by RStudio 2022.07 and earlier. Re-render on save no longer works in those versions; preview and stop still do.
 
 ### `quarto render`
 
