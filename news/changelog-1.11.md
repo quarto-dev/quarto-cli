@@ -2,6 +2,8 @@
 
 ## In this release
 
+- ([#14907](https://github.com/quarto-dev/quarto-cli/issues/14907)): Fix the `vscode.svg` image shipped with `quarto use binder` making macOS Finder, Spotlight and QuickLook thumbnailing consume hundreds of gigabytes of memory.
+
 ## In previous releases
 
 - ([#15388](https://github.com/quarto-dev/quarto-cli/pull/15388)): Fix `quarto install tinytex` and `quarto update tinytex` failing with `403 - Forbidden` when many machines share an IP address, such as CI runners or corporate networks. The latest release is now found without the GitHub API unless a `GH_TOKEN` or `GITHUB_TOKEN` is set.
