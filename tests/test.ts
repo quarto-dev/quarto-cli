@@ -7,6 +7,7 @@ import { existsSync, safeRemoveSync } from "../src/deno_ral/fs.ts";
 import { assert, AssertionError, fail } from "testing/asserts";
 import { warning } from "../src/deno_ral/log.ts";
 import { initDenoDom } from "../src/core/deno-dom.ts";
+import { closeSassCaches } from "../src/core/sass/cache.ts";
 
 import {
   cleanupLogger,
@@ -295,8 +296,9 @@ export function unitTest(
         name: `${name}`,
         verify: async (_outputs: ExecuteOutput[]) => {
           const limit = context?.timeout ?? 120000;
-          const timeout = new Promise((_resolve, reject) => {
-            setTimeout(
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const timeout = new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(
               () =>
                 reject(
                   new AssertionError(
@@ -308,7 +310,11 @@ export function unitTest(
               limit,
             );
           });
-          await Promise.race([ver(), timeout]);
+          try {
+            await Promise.race([ver(), timeout]);
+          } finally {
+            clearTimeout(timer);
+          }
         },
       },
     ],
@@ -539,9 +545,9 @@ export function test(test: TestDescriptor) {
     ? `[${test.type}] > ${test.name} (${test.context.name})`
     : `[${test.type}] > ${test.name}`;
 
-  const sanitizeResources = test.context.sanitize?.resources;
-  const sanitizeOps = test.context.sanitize?.ops;
-  const sanitizeExit = test.context.sanitize?.exit;
+  const sanitizeResources = test.context.sanitize?.resources ?? true;
+  const sanitizeOps = test.context.sanitize?.ops ?? true;
+  const sanitizeExit = test.context.sanitize?.exit ?? true;
   const ignore = test.context.ignore ||
     (isBinaryMode() && test.context.requiresDevQuarto);
   const userSession = !runningInCI();
@@ -734,6 +740,13 @@ export function test(test: TestDescriptor) {
             }
             try {
               await cleanupLogOnce();
+            } catch (e) {
+              finallyFailure ??= { value: e, phase: "cleanup" };
+            }
+            // An in-process render keeps the Sass cache stores open for the
+            // process; close them so the resource sanitizer passes.
+            try {
+              closeSassCaches();
             } catch (e) {
               finallyFailure ??= { value: e, phase: "cleanup" };
             }

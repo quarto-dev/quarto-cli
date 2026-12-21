@@ -1,0 +1,7 @@
+---
+title: "failing-postrender"
+---
+
+A post-render script that exits non-zero, after a pre-render script ran.
+The pre-render step makes renderProject() build a replacement context; the
+post-render failure must not leak it.

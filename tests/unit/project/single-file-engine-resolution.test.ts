@@ -13,6 +13,7 @@ import { assert } from "testing/asserts";
 import { join } from "../../../src/deno_ral/path.ts";
 import { singleFileProjectContext } from "../../../src/project/types/single-file/single-file.ts";
 import { notebookContext } from "../../../src/render/notebook/notebook-context.ts";
+import { withProjectCleanup } from "../../../src/project/project-shared.ts";
 import { initYamlIntelligenceResourcesFromFilesystem } from "../../../src/core/schema/utils.ts";
 
 unitTest(
@@ -31,15 +32,18 @@ unitTest(
       const nbContext = notebookContext();
       const project = await singleFileProjectContext(file, nbContext);
 
-      assert(
-        project.config !== undefined,
-        "config should be initialized even without renderOptions",
-      );
-      assert(
-        Array.isArray(project.config?.engines) &&
-          project.config.engines.length > 0,
-        "engine extensions should be resolved (bundled engines discovered)",
-      );
+      // deno-lint-ignore require-await
+      await withProjectCleanup(project, async () => {
+        assert(
+          project.config !== undefined,
+          "config should be initialized even without renderOptions",
+        );
+        assert(
+          Array.isArray(project.config?.engines) &&
+            project.config.engines.length > 0,
+          "engine extensions should be resolved (bundled engines discovered)",
+        );
+      });
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }

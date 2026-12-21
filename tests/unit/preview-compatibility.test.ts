@@ -13,6 +13,7 @@ import { assertEquals, assertStrictEquals } from "testing/asserts";
 import { join } from "../../src/deno_ral/path.ts";
 import { previewRenderRequestIsCompatible } from "../../src/command/preview/preview.ts";
 import { singleFileProjectContext } from "../../src/project/types/single-file/single-file.ts";
+import { withProjectCleanup } from "../../src/project/project-shared.ts";
 import { fileExecutionEngineAndTarget } from "../../src/execute/engine.ts";
 import { notebookContext } from "../../src/render/notebook/notebook-context.ts";
 import { initYamlIntelligenceResourcesFromFilesystem } from "../../src/core/schema/utils.ts";
@@ -38,31 +39,33 @@ unitTest(
       const nbContext = notebookContext();
       const project = await singleFileProjectContext(file, nbContext);
 
-      // Prime fileInformationCache by resolving the file's current
-      // engine + target once — this is what the first render does
-      // before any compatibility check is exercised.
-      await fileExecutionEngineAndTarget(file, undefined, project);
+      await withProjectCleanup(project, async () => {
+        // Prime fileInformationCache by resolving the file's current
+        // engine + target once — this is what the first render does
+        // before any compatibility check is exercised.
+        await fileExecutionEngineAndTarget(file, undefined, project);
 
-      // User edits frontmatter to a new format.
-      Deno.writeTextFileSync(
-        file,
-        "---\ntitle: test\nformat: typst\n---\n",
-      );
+        // User edits frontmatter to a new format.
+        Deno.writeTextFileSync(
+          file,
+          "---\ntitle: test\nformat: typst\n---\n",
+        );
 
-      // Compatibility check from the Positron path: request.format is
-      // undefined, the preview process was started with flags.to = "html".
-      // The check must return false so the IDE restarts the process.
-      const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: undefined },
-        project,
-        "html",
-      );
+        // Compatibility check from the Positron path: request.format is
+        // undefined, the preview process was started with flags.to = "html".
+        // The check must return false so the IDE restarts the process.
+        const compatible = await previewRenderRequestIsCompatible(
+          { version: 2, path: file, format: undefined },
+          project,
+          "html",
+        );
 
-      assertEquals(
-        compatible,
-        false,
-        "Compatibility check must detect format change on first request",
-      );
+        assertEquals(
+          compatible,
+          false,
+          "Compatibility check must detect format change on first request",
+        );
+      });
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
@@ -86,21 +89,23 @@ unitTest(
       const nbContext = notebookContext();
       const project = await singleFileProjectContext(file, nbContext);
 
-      // Prime cache.
-      await fileExecutionEngineAndTarget(file, undefined, project);
+      await withProjectCleanup(project, async () => {
+        // Prime cache.
+        await fileExecutionEngineAndTarget(file, undefined, project);
 
-      // No frontmatter edit — still html, process locked to html.
-      const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: undefined },
-        project,
-        "html",
-      );
+        // No frontmatter edit — still html, process locked to html.
+        const compatible = await previewRenderRequestIsCompatible(
+          { version: 2, path: file, format: undefined },
+          project,
+          "html",
+        );
 
-      assertEquals(
-        compatible,
-        true,
-        "Compatibility check must not trigger spurious restart when format unchanged",
-      );
+        assertEquals(
+          compatible,
+          true,
+          "Compatibility check must not trigger spurious restart when format unchanged",
+        );
+      });
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
@@ -124,24 +129,26 @@ unitTest(
       const nbContext = notebookContext();
       const project = await singleFileProjectContext(file, nbContext);
 
-      await fileExecutionEngineAndTarget(file, undefined, project);
+      await withProjectCleanup(project, async () => {
+        await fileExecutionEngineAndTarget(file, undefined, project);
 
-      Deno.writeTextFileSync(
-        file,
-        "---\ntitle: test\nformat: html\n---\n",
-      );
+        Deno.writeTextFileSync(
+          file,
+          "---\ntitle: test\nformat: html\n---\n",
+        );
 
-      const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: undefined },
-        project,
-        "typst",
-      );
+        const compatible = await previewRenderRequestIsCompatible(
+          { version: 2, path: file, format: undefined },
+          project,
+          "typst",
+        );
 
-      assertEquals(
-        compatible,
-        false,
-        "Compatibility check must detect format change regardless of direction",
-      );
+        assertEquals(
+          compatible,
+          false,
+          "Compatibility check must detect format change regardless of direction",
+        );
+      });
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
@@ -165,56 +172,58 @@ unitTest(
       const nbContext = notebookContext();
       const project = await singleFileProjectContext(file, nbContext);
 
-      // Prime cache with format: html.
-      await fileExecutionEngineAndTarget(file, undefined, project);
+      await withProjectCleanup(project, async () => {
+        // Prime cache with format: html.
+        await fileExecutionEngineAndTarget(file, undefined, project);
 
-      // Edit frontmatter mid-flight.
-      Deno.writeTextFileSync(
-        file,
-        "---\ntitle: test\nformat: typst\n---\n",
-      );
-
-      // Snapshot the cache entry reference before the compatibility
-      // check. If the gate fires correctly, the entry is left alone; if
-      // the gate is bypassed, invalidateForFile deletes the entry and
-      // previewFormat repopulates it with a NEW FileInformation object.
-      const cacheEntryBefore = project.fileInformationCache?.get(file);
-
-      // Mark a render as in flight. The compatibility check must NOT
-      // invalidate fileInformationCache while this is true, otherwise it
-      // would race with the in-flight render's transient .quarto_ipynb.
-      HttpDevServerRenderMonitor.onRenderStart();
-      try {
-        const compatible = await previewRenderRequestIsCompatible(
-          { version: 2, path: file, format: undefined },
-          project,
-          "html",
+        // Edit frontmatter mid-flight.
+        Deno.writeTextFileSync(
+          file,
+          "---\ntitle: test\nformat: typst\n---\n",
         );
 
-        // Cache was NOT refreshed, so the cached format (html) still
-        // matches flags.to. The stale verdict is the safety trade-off:
-        // the next compat check after the in-flight render completes
-        // will see the new format.
-        assertEquals(
-          compatible,
-          true,
-          "Compatibility check must defer invalidation during in-flight render",
-        );
+        // Snapshot the cache entry reference before the compatibility
+        // check. If the gate fires correctly, the entry is left alone; if
+        // the gate is bypassed, invalidateForFile deletes the entry and
+        // previewFormat repopulates it with a NEW FileInformation object.
+        const cacheEntryBefore = project.fileInformationCache?.get(file);
 
-        // Reference equality proves the gate skipped invalidate. Without
-        // the gate, fileInformationCache.delete(key) would have removed
-        // this entry and previewFormat's downstream call to
-        // fileExecutionEngineAndTarget would have produced a fresh
-        // FileInformation object — a different reference.
-        const cacheEntryAfter = project.fileInformationCache?.get(file);
-        assertStrictEquals(
-          cacheEntryAfter,
-          cacheEntryBefore,
-          "Cache entry must not be replaced during in-flight render",
-        );
-      } finally {
-        HttpDevServerRenderMonitor.onRenderStop(true);
-      }
+        // Mark a render as in flight. The compatibility check must NOT
+        // invalidate fileInformationCache while this is true, otherwise it
+        // would race with the in-flight render's transient .quarto_ipynb.
+        HttpDevServerRenderMonitor.onRenderStart();
+        try {
+          const compatible = await previewRenderRequestIsCompatible(
+            { version: 2, path: file, format: undefined },
+            project,
+            "html",
+          );
+
+          // Cache was NOT refreshed, so the cached format (html) still
+          // matches flags.to. The stale verdict is the safety trade-off:
+          // the next compat check after the in-flight render completes
+          // will see the new format.
+          assertEquals(
+            compatible,
+            true,
+            "Compatibility check must defer invalidation during in-flight render",
+          );
+
+          // Reference equality proves the gate skipped invalidate. Without
+          // the gate, fileInformationCache.delete(key) would have removed
+          // this entry and previewFormat's downstream call to
+          // fileExecutionEngineAndTarget would have produced a fresh
+          // FileInformation object — a different reference.
+          const cacheEntryAfter = project.fileInformationCache?.get(file);
+          assertStrictEquals(
+            cacheEntryAfter,
+            cacheEntryBefore,
+            "Cache entry must not be replaced during in-flight render",
+          );
+        } finally {
+          HttpDevServerRenderMonitor.onRenderStop(true);
+        }
+      });
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
@@ -490,22 +499,24 @@ unitTest(
       const nbContext = notebookContext();
       const project = await singleFileProjectContext(file, nbContext);
 
-      // v1 requests originate from RStudio's preview pipeline, which
-      // manages its own compatibility state. The function must return
-      // true without consulting the project or the file's frontmatter.
-      // Passing a format that would normally fail (typst vs html
-      // frontmatter) proves the short-circuit ignores format entirely.
-      const compatible = await previewRenderRequestIsCompatible(
-        { version: 1, path: file, format: undefined },
-        project,
-        "typst",
-      );
+      await withProjectCleanup(project, async () => {
+        // v1 requests originate from RStudio's preview pipeline, which
+        // manages its own compatibility state. The function must return
+        // true without consulting the project or the file's frontmatter.
+        // Passing a format that would normally fail (typst vs html
+        // frontmatter) proves the short-circuit ignores format entirely.
+        const compatible = await previewRenderRequestIsCompatible(
+          { version: 1, path: file, format: undefined },
+          project,
+          "typst",
+        );
 
-      assertEquals(
-        compatible,
-        true,
-        "v1 must return true unconditionally regardless of format mismatch",
-      );
+        assertEquals(
+          compatible,
+          true,
+          "v1 must return true unconditionally regardless of format mismatch",
+        );
+      });
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
@@ -529,35 +540,37 @@ unitTest(
       const nbContext = notebookContext();
       const project = await singleFileProjectContext(file, nbContext);
 
-      await fileExecutionEngineAndTarget(file, undefined, project);
-      const cacheEntryBefore = project.fileInformationCache?.get(file);
+      await withProjectCleanup(project, async () => {
+        await fileExecutionEngineAndTarget(file, undefined, project);
+        const cacheEntryBefore = project.fileInformationCache?.get(file);
 
-      // When the caller pins request.format, previewFormat short-circuits
-      // (returns the pinned value directly) without calling renderFormats
-      // or consulting fileInformationCache. The compatibility verdict
-      // therefore depends only on the pinned format vs flags.to.
-      const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: "html" },
-        project,
-        "html",
-      );
+        // When the caller pins request.format, previewFormat short-circuits
+        // (returns the pinned value directly) without calling renderFormats
+        // or consulting fileInformationCache. The compatibility verdict
+        // therefore depends only on the pinned format vs flags.to.
+        const compatible = await previewRenderRequestIsCompatible(
+          { version: 2, path: file, format: "html" },
+          project,
+          "html",
+        );
 
-      assertEquals(
-        compatible,
-        true,
-        "Pinned format matching flags.to must return true",
-      );
+        assertEquals(
+          compatible,
+          true,
+          "Pinned format matching flags.to must return true",
+        );
 
-      // Reference equality proves the pinned-format path skipped
-      // invalidate. If invalidateForFile fired, the entry would be
-      // deleted and downstream code would have repopulated it with a
-      // fresh object — a different reference.
-      const cacheEntryAfter = project.fileInformationCache?.get(file);
-      assertStrictEquals(
-        cacheEntryAfter,
-        cacheEntryBefore,
-        "Pinned-format path must not invalidate fileInformationCache",
-      );
+        // Reference equality proves the pinned-format path skipped
+        // invalidate. If invalidateForFile fired, the entry would be
+        // deleted and downstream code would have repopulated it with a
+        // fresh object — a different reference.
+        const cacheEntryAfter = project.fileInformationCache?.get(file);
+        assertStrictEquals(
+          cacheEntryAfter,
+          cacheEntryBefore,
+          "Pinned-format path must not invalidate fileInformationCache",
+        );
+      });
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
@@ -581,35 +594,37 @@ unitTest(
       const nbContext = notebookContext();
       const project = await singleFileProjectContext(file, nbContext);
 
-      await fileExecutionEngineAndTarget(file, undefined, project);
-      const cacheEntryBefore = project.fileInformationCache?.get(file);
+      await withProjectCleanup(project, async () => {
+        await fileExecutionEngineAndTarget(file, undefined, project);
+        const cacheEntryBefore = project.fileInformationCache?.get(file);
 
-      // Pinned format that disagrees with the running preview process's
-      // flags.to. The verdict reflects the pinned value directly; the
-      // file's frontmatter (also html) is not consulted.
-      const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: "typst" },
-        project,
-        "html",
-      );
+        // Pinned format that disagrees with the running preview process's
+        // flags.to. The verdict reflects the pinned value directly; the
+        // file's frontmatter (also html) is not consulted.
+        const compatible = await previewRenderRequestIsCompatible(
+          { version: 2, path: file, format: "typst" },
+          project,
+          "html",
+        );
 
-      assertEquals(
-        compatible,
-        false,
-        "Pinned format differing from flags.to must return false",
-      );
+        assertEquals(
+          compatible,
+          false,
+          "Pinned format differing from flags.to must return false",
+        );
 
-      // Same cache invariant as the match case: pinned-format path must
-      // not touch fileInformationCache regardless of match/mismatch.
-      // Without this assertion, a regression that invalidated and
-      // repopulated the cache on the mismatch path would still produce
-      // the correct boolean (typst !== html) and ship undetected.
-      const cacheEntryAfter = project.fileInformationCache?.get(file);
-      assertStrictEquals(
-        cacheEntryAfter,
-        cacheEntryBefore,
-        "Pinned-format path must not invalidate fileInformationCache",
-      );
+        // Same cache invariant as the match case: pinned-format path must
+        // not touch fileInformationCache regardless of match/mismatch.
+        // Without this assertion, a regression that invalidated and
+        // repopulated the cache on the mismatch path would still produce
+        // the correct boolean (typst !== html) and ship undetected.
+        const cacheEntryAfter = project.fileInformationCache?.get(file);
+        assertStrictEquals(
+          cacheEntryAfter,
+          cacheEntryBefore,
+          "Pinned-format path must not invalidate fileInformationCache",
+        );
+      });
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }
@@ -633,24 +648,26 @@ unitTest(
       const nbContext = notebookContext();
       const project = await singleFileProjectContext(file, nbContext);
 
-      await fileExecutionEngineAndTarget(file, undefined, project);
+      await withProjectCleanup(project, async () => {
+        await fileExecutionEngineAndTarget(file, undefined, project);
 
-      Deno.writeTextFileSync(
-        file,
-        "---\ntitle: test\nformat: typst\n---\n",
-      );
+        Deno.writeTextFileSync(
+          file,
+          "---\ntitle: test\nformat: typst\n---\n",
+        );
 
-      const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: undefined },
-        project,
-        "html",
-      );
+        const compatible = await previewRenderRequestIsCompatible(
+          { version: 2, path: file, format: undefined },
+          project,
+          "html",
+        );
 
-      assertEquals(
-        compatible,
-        false,
-        "Compatibility check must handle paths containing spaces correctly",
-      );
+        assertEquals(
+          compatible,
+          false,
+          "Compatibility check must handle paths containing spaces correctly",
+        );
+      });
     } finally {
       Deno.removeSync(tmpDir, { recursive: true });
     }

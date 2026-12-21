@@ -100,6 +100,7 @@ for (const extUrl of extUrls) {
         Deno.removeSync("_extensions", { recursive: true });
         return Promise.resolve();
       },
+      // Remote extension installation leaves a fetch response body unconsumed.
       sanitize: {
         resources: false,
       },

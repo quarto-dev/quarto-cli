@@ -58,6 +58,7 @@ import { jupyterNotebookToMarkdown } from "../../src/command/convert/jupyter.ts"
 import { basename, dirname, join, relative } from "../../src/deno_ral/path.ts";
 import { WalkEntry } from "../../src/deno_ral/fs.ts";
 import { isQuartoTimeoutError, runQuarto } from "../quarto-cmd.ts";
+import { closeSassCaches } from "../../src/core/sass/cache.ts";
 import { safeExistsSync, safeRemoveSync } from "../../src/core/path.ts";
 import { runningInCI } from "../../src/core/ci-info.ts";
 
@@ -500,30 +501,36 @@ for (const entry of discovered) {
     projectsNeedingPreRender.add(entry.projectPath);
   }
 }
-for (const projectPath of projectsNeedingPreRender) {
-  try {
-    // Use the built binary when QUARTO_TEST_BIN is set. A failure skips this
-    // project's tests instead of aborting module evaluation.
-    await runQuarto(["render", projectPath]);
-    renderedProjects.add(projectPath);
-  } catch (err) {
-    // Abort if the timed-out render may still be running. It could keep
-    // writing while the remaining tests and cleanup run.
-    if (isQuartoTimeoutError(err) && !err.renderCancelled) {
-      console.error(
-        `[smoke-all] project pre-render for ${projectPath} timed out after ` +
-          `${err.timeoutMs}ms and the render could not be confirmed stopped` +
-          (err.killDetail ? ` (${err.killDetail})` : "") +
-          `; aborting rather than let a still-running render race the rest ` +
-          `of the suite.`,
+try {
+  for (const projectPath of projectsNeedingPreRender) {
+    try {
+      // Use the built binary when QUARTO_TEST_BIN is set. A failure skips this
+      // project's tests instead of aborting module evaluation.
+      await runQuarto(["render", projectPath]);
+      renderedProjects.add(projectPath);
+    } catch (err) {
+      // Abort if the timed-out render may still be running. It could keep
+      // writing while the remaining tests and cleanup run.
+      if (isQuartoTimeoutError(err) && !err.renderCancelled) {
+        console.error(
+          `[smoke-all] project pre-render for ${projectPath} timed out after ` +
+            `${err.timeoutMs}ms and the render could not be confirmed stopped` +
+            (err.killDetail ? ` (${err.killDetail})` : "") +
+            `; aborting rather than let a still-running render race the rest ` +
+            `of the suite.`,
+        );
+        throw err;
+      }
+      failedProjectPreRenders.set(
+        projectPath,
+        err instanceof Error ? err : new Error(String(err)),
       );
-      throw err;
     }
-    failedProjectPreRenders.set(
-      projectPath,
-      err instanceof Error ? err : new Error(String(err)),
-    );
   }
+} finally {
+  // An in-process pre-render opens the Sass cache stores before any test
+  // starts. Close them here: a test that closes them fails the sanitizer.
+  closeSassCaches();
 }
 
 for (const [projectPath, error] of failedProjectPreRenders) {

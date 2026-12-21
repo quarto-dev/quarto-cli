@@ -125,8 +125,6 @@ unitTest(
   },
 );
 
-// Tracked fixture rather than a temp dir: this path leaves the project's
-// disk cache open, so the directory cannot be removed on Windows.
 unitTest(
   "projectContext for a file outside the inputs returns undefined",
   async () => {
