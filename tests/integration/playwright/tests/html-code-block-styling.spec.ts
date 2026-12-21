@@ -69,29 +69,28 @@ test("theme rules override the code block rules", async ({ page }) => {
 
 // #15562
 test.describe("Hidden code blocks", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto(getUrl("/html/code-block-hidden.html"));
-  });
-
   const scaffold = (page: Page, block: string) =>
     page.locator(`.code-copy-outer-scaffold:has(${block})`);
 
-  test("a visually hidden code block leaves no frame and no gap", async ({ page }) => {
-    const block = scaffold(page, "pre.visually-hidden");
-    await expect(block).toHaveCount(1);
-    const frame = block.locator("> div.sourceCode");
-    await expect(frame).toHaveCSS("border-top-width", "0px");
-    await expect(frame).toHaveCSS("margin-top", "0px");
-    await expect(frame).toHaveCSS("margin-bottom", "0px");
-    expect(await block.evaluate((el) => el.getBoundingClientRect().height)).toBe(0);
-  });
+  for (const doc of ["code-block-hidden", "code-block-hidden-dashboard"]) {
+    test(`${doc}: a hidden code block leaves no box and no copy button`, async ({ page }) => {
+      await page.goto(getUrl(`/html/${doc}.html`));
+      for (const block of ["pre.visually-hidden", "div.sourceCode.hidden"]) {
+        const wrapper = scaffold(page, block);
+        await expect(wrapper, block).toHaveCount(1);
+        await expect(wrapper, block).toHaveCSS("display", "contents");
+        await expect(wrapper.locator("> .code-copy-button"), block).toHaveCSS("display", "none");
+      }
+      await expect(page.locator("div.sourceCode:has(> pre.visually-hidden)"))
+        .toHaveCSS("display", "contents");
+      await expect(scaffold(page, "#shown").locator("> .code-copy-button")).toBeVisible();
+    });
+  }
 
-  test("a hidden code block has no copy button", async ({ page }) => {
-    for (const block of ["pre.visually-hidden", "div.sourceCode.hidden"]) {
-      const button = scaffold(page, block).locator("> .code-copy-button");
-      await expect(button, block).toBeAttached();
-      await expect(button, block).toBeHidden();
-    }
-    await expect(scaffold(page, "#shown").locator("> .code-copy-button")).toBeVisible();
+  test("a revealjs code block that stays visible keeps its copy button", async ({ page }) => {
+    await page.goto(getUrl("/html/code-block-hidden-revealjs.html"));
+    await expect(page.locator("pre.visually-hidden")).toBeVisible();
+    await expect(scaffold(page, "pre.visually-hidden").locator("> .code-copy-button"))
+      .toBeVisible();
   });
 });

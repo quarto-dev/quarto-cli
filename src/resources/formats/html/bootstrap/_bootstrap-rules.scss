@@ -978,8 +978,7 @@ div.sourceCode {
 
 // .visually-hidden applies to the pre, so its frame must be removed separately.
 div.sourceCode:has(> pre.visually-hidden) {
-  border: none;
-  margin: 0;
+  display: contents;
 }
 
 .callout div.sourceCode {

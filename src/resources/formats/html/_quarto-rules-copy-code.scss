@@ -12,10 +12,13 @@
 // The button is a sibling of the code block, so it does not hide with the code.
 // Code Tools swaps .hidden for .unhidden, and the button must then show again.
 // Revealjs still shows a .visually-hidden code block, so its button stays.
-.code-copy-outer-scaffold:has(> .hidden) > .code-copy-button,
-.code-copy-outer-scaffold:not(.reveal *):has(> div.sourceCode > .visually-hidden)
+.code-copy-outer-scaffold:has(> .hidden),
+.code-copy-outer-scaffold:not(.reveal *):has(> div.sourceCode > .visually-hidden) {
+  // The wrapper must not take space, for example in a dashboard card.
+  display: contents;
   > .code-copy-button {
-  display: none;
+    display: none;
+  }
 }
 
 .code-copy-button-tooltip {
