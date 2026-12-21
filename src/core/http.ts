@@ -8,6 +8,7 @@ import { existsSync, readFileSync, statSync } from "../deno_ral/fs.ts";
 import { isConnectionError, isNotFound } from "../deno_ral/errors.ts";
 import { basename, extname, join, normalize, posix } from "../deno_ral/path.ts";
 import { error, info } from "../deno_ral/log.ts";
+import { isWindows } from "../deno_ral/platform.ts";
 
 import * as colors from "../deno_ral/colors.ts";
 
@@ -92,6 +93,7 @@ export function httpFileRequestHandler(
           status: 404,
           headers: {
             "Content-Type": kTextHtml,
+            "Cache-Control": "no-store, max-age=0",
           },
         }),
       );
@@ -119,13 +121,18 @@ export function httpFileRequestHandler(
     let fsPath: string | undefined;
     try {
       // establish base dir and fsPath (w/ slashes normalized to /)
-      const baseDir = pathWithForwardSlashes(options.baseDir);
+      const baseDir = pathWithForwardSlashes(options.baseDir)
+        .replace(/(?<=.)\/+$/, "");
       const normalizedUrl = normalizeURL(req.url);
-      fsPath = pathWithForwardSlashes(baseDir + normalizedUrl!);
 
-      // don't let the path escape the serveDir
-      if (fsPath.indexOf(baseDir) !== 0) {
-        fsPath = baseDir;
+      // a decoded path with a backslash or NUL is never a valid request
+      // path, and a path outside the serveDir is never served
+      if (/[\\\0]/.test(normalizedUrl)) {
+        throw notFoundError();
+      }
+      fsPath = pathWithForwardSlashes(baseDir + normalizedUrl);
+      if (!isWithinDir(fsPath, baseDir)) {
+        throw notFoundError();
       }
       const fileInfo = existsSync(fsPath) ? statSync(fsPath) : undefined;
       if (fileInfo && fileInfo.isDirectory) {
@@ -167,6 +174,17 @@ export function httpFileRequestHandler(
   };
 }
 
+// A handler for a listener that answers only what onRequest handles: any
+// other request gets a 404 and no file is read.
+export function httpControlRequestHandler(
+  onRequest: (req: Request) => Promise<Response | undefined>,
+) {
+  return async (req: Request): Promise<Response> => {
+    return (await onRequest(req)) ??
+      new Response("Not Found", { status: 404 });
+  };
+}
+
 export function httpContentResponse(
   content: Uint8Array | string,
   contentType?: string,
@@ -187,35 +205,39 @@ export function httpContentResponse(
   });
 }
 
+// The decoded, normalized path of a request URL, without query or fragment.
+// The path is decoded exactly once: decoding again would turn an encoded
+// "%25" in a file name, or an encoded "%5c", into something else.
 export function normalizeURL(url: string): string {
-  let normalizedUrl = url;
-  try {
-    normalizedUrl = decodeURI(normalizedUrl);
-  } catch (e) {
-    if (!(e instanceof URIError)) {
-      throw e;
-    }
-  }
-
+  let path: string;
   try {
     //allowed per https://www.w3.org/Protocols/rfc2616/rfc2616-sec5.html
-    const absoluteURI = new URL(normalizedUrl);
-    normalizedUrl = decodeURI(absoluteURI.pathname);
+    path = new URL(url).pathname;
   } catch (e) { //wasn't an absoluteURI
     if (!(e instanceof TypeError)) {
       throw e;
     }
+    path = url.split(/[?#]/)[0];
   }
 
-  if (normalizedUrl[0] !== "/") {
+  if (path[0] !== "/") {
     throw new URIError("The request URI is malformed.");
   }
 
-  normalizedUrl = posix.normalize(normalizedUrl);
-  const startOfParams = normalizedUrl.indexOf("?");
-  return startOfParams > -1
-    ? normalizedUrl.slice(0, startOfParams)
-    : normalizedUrl;
+  return posix.normalize(decodeURI(path));
+}
+
+function notFoundError() {
+  return Object.assign(new Error("Not Found"), { code: "ENOENT" });
+}
+
+// path equals dir or is inside it (both with forward slashes)
+function isWithinDir(path: string, dir: string) {
+  if (isWindows) {
+    path = path.toLowerCase();
+    dir = dir.toLowerCase();
+  }
+  return path === dir || path.startsWith(dir.endsWith("/") ? dir : dir + "/");
 }
 
 export function isBrowserPreviewable(file?: string) {
