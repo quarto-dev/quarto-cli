@@ -139,7 +139,9 @@ export function httpFileRequestHandler(
         fsPath = join(fsPath, options.defaultFile || "index.html");
       }
       if (fileInfo?.isDirectory && !normalizedUrl.endsWith("/")) {
-        response = serveRedirect(normalizedUrl + "/");
+        // The Location must be an encoded URL; encodeURI inverts the single
+        // decodeURI in normalizeURL.
+        response = serveRedirect(encodeURI(normalizedUrl) + "/");
       } else {
         response = await serveFile(fsPath, req);
 
