@@ -6,7 +6,7 @@
 
 import { info } from "../../deno_ral/log.ts";
 
-import { dirname, extname, isAbsolute, join } from "../../deno_ral/path.ts";
+import { extname, isAbsolute, join } from "../../deno_ral/path.ts";
 
 import { RunOptions } from "../../execute/types.ts";
 import { ProjectContext } from "../../project/types.ts";
@@ -15,11 +15,11 @@ import {
   previewUnableToRenderResponse,
   renderToken,
 } from "../render/render-shared.ts";
-import { HttpFileRequestOptions } from "../../core/http-types.ts";
 import {
   createChangeHandler,
   isPreviewRenderRequest,
   isPreviewTerminateRequest,
+  isTrustedControlRequest,
   PreviewRenderRequest,
   previewRenderRequest,
   previewRenderRequestIsCompatible,
@@ -29,9 +29,10 @@ import {
 import { exitWithCleanup, onCleanup } from "../../core/cleanup.ts";
 import {
   httpContentResponse,
-  httpFileRequestHandler,
+  httpControlRequestHandler,
 } from "../../core/http.ts";
 import { findOpenPort } from "../../core/port.ts";
+import { kLocalhost } from "../../core/port-consts.ts";
 import { handleHttpRequests } from "../../core/http-server.ts";
 import { pathsEqual } from "../../core/path.ts";
 import { previewMonitorResources } from "../../core/quarto.ts";
@@ -120,6 +121,20 @@ function runPreviewControlService(
   options: PreviewShinyOptions,
   renderHandler: (to?: string) => Promise<RenderForPreviewResult | undefined>,
 ) {
+  const handler = previewControlServiceHandler(options, renderHandler);
+
+  const port = findOpenPort();
+
+  onCleanup(
+    handleHttpRequests({ port, hostname: kLocalhost, handler }).stop,
+  );
+  info(`Preview service running (${port})`);
+}
+
+export function previewControlServiceHandler(
+  options: PreviewShinyOptions,
+  renderHandler: (to?: string) => Promise<RenderForPreviewResult | undefined>,
+) {
   // helper to check whether a render request is compatible
   // with the original render
   const isCompatibleRequest = async (prevReq: PreviewRenderRequest) => {
@@ -131,32 +146,24 @@ function runPreviewControlService(
       );
   };
 
-  const baseDir = dirname(options.input);
-
-  const handlerOptions: HttpFileRequestOptions = {
-    baseDir,
-
-    onRequest: async (req: Request) => {
-      if (isPreviewTerminateRequest(req)) {
-        exitWithCleanup(0);
-      } else if (isPreviewRenderRequest(req)) {
-        const prevReq = previewRenderRequest(req, true, baseDir);
-        if (prevReq && await isCompatibleRequest(prevReq)) {
-          renderHandler();
-          return httpContentResponse("rendered");
-        } else {
-          return previewUnableToRenderResponse();
-        }
+  return httpControlRequestHandler(async (req: Request) => {
+    if (
+      (isPreviewTerminateRequest(req) || isPreviewRenderRequest(req)) &&
+      !isTrustedControlRequest(req)
+    ) {
+      return new Response("Forbidden", { status: 403 });
+    } else if (isPreviewTerminateRequest(req)) {
+      exitWithCleanup(0);
+    } else if (isPreviewRenderRequest(req)) {
+      const prevReq = previewRenderRequest(req, true);
+      if (prevReq && await isCompatibleRequest(prevReq)) {
+        renderHandler();
+        return httpContentResponse("rendered");
       } else {
-        return undefined;
+        return previewUnableToRenderResponse();
       }
-    },
-  };
-
-  const handler = httpFileRequestHandler(handlerOptions);
-
-  const port = findOpenPort();
-
-  onCleanup(handleHttpRequests({ ...handlerOptions, handler }).stop);
-  info(`Preview service running (${port})`);
+    } else {
+      return undefined;
+    }
+  });
 }
