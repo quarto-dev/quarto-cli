@@ -1,0 +1,19 @@
+---
+title: "Hidden code blocks"
+format: html
+code-copy: true
+---
+
+Before.
+
+```{.python #visually-hidden .visually-hidden}
+x = 1  # visually hidden
+```
+
+```{.python #hidden .hidden}
+x = 1  # hidden
+```
+
+```{.python #shown}
+x = 1  # shown
+```

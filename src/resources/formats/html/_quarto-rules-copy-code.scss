@@ -9,6 +9,18 @@
   z-index: 3;
 }
 
+// The button is a sibling of the code block, so it does not hide with the code.
+// Code Tools swaps .hidden for .unhidden, and the button must then show again.
+// Revealjs still shows a .visually-hidden code block, so its button stays.
+.code-copy-outer-scaffold:has(> .hidden),
+.code-copy-outer-scaffold:not(.reveal *):has(> div.sourceCode > .visually-hidden) {
+  // Dashboard cards stretch their children to fill the free space.
+  flex-grow: 0;
+  > .code-copy-button {
+    display: none;
+  }
+}
+
 .code-copy-button-tooltip {
   font-size: 0.75em;
 }
