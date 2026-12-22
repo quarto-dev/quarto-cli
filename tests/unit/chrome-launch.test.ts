@@ -9,7 +9,14 @@ import { join } from "path";
 import { connectCdp, hasPageTarget, launchChrome } from
   "../../src/core/cri/launch.ts";
 import { findOpenPort } from "../../src/core/port.ts";
+import {
+  existsSync,
+  readTextFileSync,
+  writeTextFileSync,
+} from "../../src/deno_ral/fs.ts";
+import { isWindows } from "../../src/deno_ral/platform.ts";
 import { unitTest } from "../test.ts";
+import { withTempDir } from "../utils.ts";
 import { writeFakeExecutable } from "./chrome-launch-fixtures.ts";
 
 /** Short enough that the test doesn't wait around, long enough to be real. */
@@ -275,4 +282,70 @@ unitTest(
       await Deno.remove(dir, { recursive: true }).catch(() => {});
     }
   },
+);
+
+/**
+ * A fake Chrome that is still running when close() is called. It answers with
+ * the --user-data-dir it got on `/profile`, and stops on `/shutdown`: close()
+ * only reaches the wrapper script, so the server outlives it and keeps the
+ * inherited stderr pipe open, as a browser helper process could.
+ */
+function writeLiveChromeExecutable(dir: string, port: number) {
+  return writeFakeExecutable(dir, "live-chrome", [
+    "import process from 'node:process';",
+    "const profile = process.argv.find((a) => a.startsWith('--user-data-dir='))",
+    "  ?.slice('--user-data-dir='.length) ?? '';",
+    `Deno.serve({ port: ${port}, onListen: () => {} }, (req) => {`,
+    "  const { pathname } = new URL(req.url);",
+    "  if (pathname === '/shutdown') setTimeout(() => process.exit(0), 50);",
+    "  return new Response(pathname === '/profile' ? profile : '[]');",
+    "});",
+    "setTimeout(() => process.exit(0), 20000);",
+  ]);
+}
+
+/** Launch `app`, close it, and check that its profile is gone. */
+async function assertCloseRemovesProfile(app: string, port: number) {
+  const get = async (path: string) =>
+    await (await fetch(`http://localhost:${port}${path}`)).text();
+  try {
+    const browser = await launchChrome({
+      appPath: app,
+      port,
+      isolatedProfile: true,
+    });
+    const profile = await get("/profile");
+    assert(existsSync(profile), `expected a profile dir, got "${profile}"`);
+    await browser.close();
+    assert(!existsSync(profile), `close() left ${profile} in place`);
+    // Still answering: close() did not wait for the last holder of the pipe.
+    assertEquals(await get("/profile"), profile);
+  } finally {
+    await get("/shutdown").catch(() => {});
+  }
+}
+
+unitTest(
+  "chrome-launch - close() removes the profile while a child holds stderr open",
+  () =>
+    withTempDir(async (dir) => {
+      const port = findOpenPort();
+      await assertCloseRemovesProfile(
+        await writeLiveChromeExecutable(dir, port),
+        port,
+      );
+    }),
+);
+
+unitTest(
+  "chrome-launch - close() forces out a browser that ignores SIGTERM",
+  () =>
+    withTempDir(async (dir) => {
+      const port = findOpenPort();
+      const app = await writeLiveChromeExecutable(dir, port);
+      const script = readTextFileSync(app);
+      writeTextFileSync(app, script.replace("\n", "\ntrap '' TERM\n"));
+      await assertCloseRemovesProfile(app, port);
+    }),
+  { ignore: isWindows },
 );

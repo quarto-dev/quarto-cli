@@ -392,7 +392,7 @@ async function renderSingleFileBook(
     // return rendered file
     return renderedFile;
   } finally {
-    fileLifetime.cleanup();
+    await fileLifetime.cleanup();
   }
 }
 
