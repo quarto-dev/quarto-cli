@@ -34,7 +34,7 @@ import {
   registerForExitCleanup,
   unregisterForExitCleanup,
 } from "../process.ts";
-import { makeTempDirSync } from "../../deno_ral/temp.ts";
+import { globalTempContext } from "../temp.ts";
 import { type ExitStatus, spawn } from "../../deno_ral/process.ts";
 
 export interface ChromeLaunchOptions {
@@ -53,7 +53,8 @@ export interface ChromeLaunchOptions {
   /**
    * Launch into a throwaway `--user-data-dir`, removed when the browser
    * closes, so the browser cannot attach to — or be short-circuited by — a
-   * Chrome the user already has running.
+   * Chrome the user already has running. On an early exit (Ctrl-C), the
+   * profile goes with the session temp dir that holds it.
    */
   isolatedProfile?: boolean;
   /**
@@ -87,6 +88,9 @@ const kDefaultLaunchTimeout = 15000;
 
 /** How long a single readiness fetch gets before it's treated as a failed attempt. */
 const kProbeAttemptTimeout = 1000;
+
+/** How long Chrome gets to exit after close() asks, before it is forced to. */
+const kCloseTimeout = 5000;
 
 /**
  * How long the next readiness fetch may run: never past `kProbeAttemptTimeout`,
@@ -257,7 +261,7 @@ export async function launchChrome(
   const prefix = options.logPrefix ?? "chrome";
 
   const userDataDir = options.isolatedProfile
-    ? makeTempDirSync({ prefix: "quarto-chrome" })
+    ? globalTempContext().createDir({ prefix: "quarto-chrome" })
     : undefined;
 
   // Allow to adapt the headless mode depending on the Chrome version
@@ -278,7 +282,11 @@ export async function launchChrome(
     `--headless${headlessMode == "none" ? "" : "=" + headlessMode}`,
     "--no-sandbox",
     "--disable-gpu",
-    ...(userDataDir ? [`--user-data-dir=${userDataDir}`] : []),
+    // On macOS, a new profile can make Chrome ask for keychain access, and that
+    // prompt can block a headless browser. The other systems ignore the flag.
+    ...(userDataDir
+      ? [`--user-data-dir=${userDataDir}`, "--use-mock-keychain"]
+      : []),
     `--remote-debugging-port=${port}`,
     ...(options.args ?? []),
     ...(options.url ? [options.url] : []),
@@ -292,7 +300,11 @@ export async function launchChrome(
   });
 
   // Register for cleanup inside exitWithCleanup() in case something goes wrong
-  const cleanupId = registerForExitCleanup(process);
+  // The session temp dir is removed right after, so Chrome must stop writing to
+  // its profile at once instead of saving it.
+  const cleanupId = registerForExitCleanup({
+    kill: () => process.kill(userDataDir ? "SIGKILL" : undefined),
+  });
 
   // Chrome is chatty on stderr, and an unread pipe eventually blocks it. Drain
   // it to the debug log, keeping the tail around to explain a failed launch.
@@ -324,7 +336,15 @@ export async function launchChrome(
     kill();
     // Chrome rewrites its profile as it shuts down, so a throwaway dir can
     // only be removed once the process is really gone.
+    const forceKill = setTimeout(() => {
+      try {
+        process.kill("SIGKILL");
+      } catch (_e) {
+        // already gone
+      }
+    }, kCloseTimeout);
     await process.status;
+    clearTimeout(forceKill);
     await draining.catch(() => {});
     unregisterForExitCleanup(cleanupId);
     if (userDataDir) {

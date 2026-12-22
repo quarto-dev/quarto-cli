@@ -17,11 +17,11 @@ import {
 import { onCleanup } from "./cleanup.ts";
 import { ProcessResult } from "./process-types.ts";
 
-const processList = new Map<number, ChildProcess>();
+const processList = new Map<number, Pick<ChildProcess, "kill">>();
 let processCount = 0;
 let cleanupRegistered = false;
 
-export function registerForExitCleanup(process: ChildProcess) {
+export function registerForExitCleanup(process: Pick<ChildProcess, "kill">) {
   // The registry is only killed by a handler that execProcess used to be the
   // sole installer of, so registering a process was not on its own enough to
   // have it cleaned up. Install it here too: a command that spawns a browser
