@@ -16,8 +16,8 @@
  * Nothing outside that file enters it today, but it is a second launch path.
  *
  * Everything the two callers genuinely disagree about is passed in
- * (`--renderer-process-limit=1` for mermaid; `--hide-scrollbars` and a
- * throwaway profile for the scanner). Browser *discovery* is shared upstream
+ * (`--renderer-process-limit=1` for mermaid; `--hide-scrollbars` for the
+ * scanner). Browser *discovery* is shared upstream
  * of here, in getBrowserExecutablePath() (src/core/puppeteer.ts).
  *
  * Copyright (C) 2026 Posit Software, PBC
@@ -91,6 +91,9 @@ const kProbeAttemptTimeout = 1000;
 
 /** How long Chrome gets to exit after close() asks, before it is forced to. */
 const kCloseTimeout = 5000;
+
+/** How long close() waits for the end of stderr once Chrome itself is gone. */
+const kDrainTimeout = 3000;
 
 /**
  * How long the next readiness fetch may run: never past `kProbeAttemptTimeout`,
@@ -299,11 +302,11 @@ export async function launchChrome(
     stderr: "piped",
   });
 
-  // Register for cleanup inside exitWithCleanup() in case something goes wrong
-  // The session temp dir is removed right after, so Chrome must stop writing to
-  // its profile at once instead of saving it.
+  // Register for cleanup inside exitWithCleanup() in case something goes wrong.
+  // Its handlers run in reverse order, so the session temp dir is removed right
+  // after this one: Chrome must stop at once, without saving its profile there.
   const cleanupId = registerForExitCleanup({
-    kill: () => process.kill(userDataDir ? "SIGKILL" : undefined),
+    kill: () => process.kill("SIGKILL"),
   });
 
   // Chrome is chatty on stderr, and an unread pipe eventually blocks it. Drain
@@ -345,13 +348,21 @@ export async function launchChrome(
     }, kCloseTimeout);
     await process.status;
     clearTimeout(forceKill);
-    await draining.catch(() => {});
+    // A child of Chrome that outlives it can hold the pipe open.
+    await Promise.race([draining.catch(() => {}), sleep(kDrainTimeout)]);
     unregisterForExitCleanup(cleanupId);
     if (userDataDir) {
-      try {
-        safeRemoveDirSync(userDataDir, dirname(userDataDir));
-      } catch (_e) {
-        // a leftover temp dir is not worth failing the caller over
+      // A child of Chrome can still hold a file for a moment, which blocks the
+      // removal on Windows. A leftover is not worth failing the caller over: it
+      // goes with the session temp dir.
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          safeRemoveDirSync(userDataDir, dirname(userDataDir));
+          break;
+        } catch (e) {
+          debug(`[${prefix}] profile removal failed (${attempt}/3): ${e}`);
+          await sleep(200);
+        }
       }
     }
   };

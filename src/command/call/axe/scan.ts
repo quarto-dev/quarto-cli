@@ -231,9 +231,8 @@ export interface ScanBrowser {
 /**
  * Launch headless Chrome on its own CDP port and connect to its page target.
  * The process itself is the shared launcher's job (src/core/cri/launch.ts);
- * what is scanner-specific is the isolated profile, so the scan cannot attach
- * to a Chrome the user already has running, and hiding scrollbars, which are
- * browser chrome rather than page content and eat viewport width at 320px.
+ * what is scanner-specific is hiding scrollbars, which are browser chrome rather
+ * than page content and eat viewport width at 320px.
  */
 export async function launchScanBrowser(port: number): Promise<ScanBrowser> {
   const browser = await launchChrome({
