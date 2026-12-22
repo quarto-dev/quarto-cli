@@ -123,6 +123,8 @@ All changes included in 1.12:
 
 ### `quarto preview`
 
+- ([#13464](https://github.com/quarto-dev/quarto-cli/issues/13464)): Fix `quarto preview` of a manuscript project failing with a `NotFound` error from the second edit of a notebook onwards. (author: @Tokarak)
+- ([#13464](https://github.com/quarto-dev/quarto-cli/issues/13464)): Fix `quarto preview` of a single document that embeds a `.qmd` file failing with a `NotFound` error after an edit. (author: @Tokarak)
 - ([#14783](https://github.com/quarto-dev/quarto-cli/issues/14783)): Fix `quarto preview` ignoring project metadata contributed by an extension, such as `brand`. Contributed project metadata now applies to every command that builds a project context, `quarto inspect` included. (author: @mcanouil)
 - ([#15266](https://github.com/quarto-dev/quarto-cli/issues/15266)): Fix `quarto preview` keeping the project metadata an extension contributed at startup, such as `brand`, after its `_extension.yml` changes.
 - ([#15550](https://github.com/quarto-dev/quarto-cli/issues/15550)): Fix `quarto preview` returning an error for a folder whose name contains `%`, a space or a non-ASCII character when it is opened without a trailing slash. The redirect that adds the trailing slash now percent-encodes the folder name.
