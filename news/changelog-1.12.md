@@ -72,6 +72,7 @@ All changes included in 1.12:
   - Pandoc 3.13's automatic dark mode is not enabled.
 - ([#15373](https://github.com/quarto-dev/quarto-cli/pull/15373)): Fix name particles such as `de` or `van` missing from editor names in the `citation_editor` Google Scholar meta tags, and `undefined` shown for an editor without a given name.
 - ([#15430](https://github.com/quarto-dev/quarto-cli/issues/15430)): Fix `template-partials` with `title-metadata.html` failing to render when the title block is turned off with `title-block-style: none`.
+- ([#15536](https://github.com/quarto-dev/quarto-cli/issues/15536)): Fix HTML and Reveal.js themes failing to compile with Dart Sass 2, which affects installations that set `QUARTO_DART_SASS` to a system Dart Sass 2, such as some package managers. The bundled Dart Sass is still 1.x. (author: @cbrnr)
 
 ### `pdf`
 
