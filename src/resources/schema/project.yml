@@ -24,7 +24,12 @@
               - `project`: Use the root directory of the project.
         output-dir:
           path:
-            description: "Output directory"
+            description:
+              short: "Output directory"
+              long: |
+                Output directory. For website, book and manuscript projects, a full
+                render first deletes the contents of this directory, unless it is
+                outside the project or `--no-clean` is used.
         lib-dir:
           path:
             description: "HTML library (JS/CSS/etc.) directory"

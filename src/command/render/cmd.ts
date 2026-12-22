@@ -39,7 +39,9 @@ export const renderCommand = new Command()
   )
   .option(
     "--output-dir",
-    "Write output to DIR (path is input/project relative)",
+    "Write output to DIR (path is input/project relative). A full website, " +
+      "book or manuscript render first deletes the contents of DIR, unless " +
+      "--no-clean is set or DIR is outside the project.",
   )
   .option(
     "-M, --metadata",
