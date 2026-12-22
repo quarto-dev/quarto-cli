@@ -13813,7 +13813,7 @@ var init_yaml_intelligence_resources = __esm({
               "$html-doc"
             ]
           },
-          description: "Categories of the document, shown in the title block. Listings only read them from the top level of the front matter."
+          description: "Categories of the document, shown in the title block. Listings only read them from the top level of the metadata, not from under `format`."
         },
         {
           name: "affiliation",
@@ -23855,7 +23855,7 @@ var init_yaml_intelligence_resources = __esm({
         "Date format for the document",
         "Document date modified",
         "Author or authors of the document",
-        "Categories of the document, shown in the title block. Listings only\nread them from the top level of the front matter.",
+        "Categories of the document, shown in the title block. Listings only\nread them from the top level of the metadata, not from under\n<code>format</code>.",
         {
           short: "The list of organizations with which contributors are affiliated.",
           long: 'The list of organizations with which contributors are affiliated.\nEach institution is added as an [<code>&lt;aff&gt;</code>] element to\nthe author\u2019s contrib-group. See the Pandoc <a href="https://pandoc.org/jats.html">JATS documentation</a> for details\non <code>affiliation</code> fields.'
