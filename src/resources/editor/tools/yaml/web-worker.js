@@ -13814,7 +13814,7 @@ try {
                 "$html-doc"
               ]
             },
-            description: "Categories of the document, shown in the title block and used by listings."
+            description: "Categories of the document, shown in the title block. Listings only read them from the top level of the front matter."
           },
           {
             name: "affiliation",
@@ -21405,7 +21405,7 @@ try {
                     path: {
                       description: {
                         short: "Output directory",
-                        long: "Output directory. For website, book and manuscript projects, a full\nrender first deletes the contents of this directory, unless it is\noutside the project or `--no-clean` is used.\n"
+                        long: "Output directory. For website, book and manuscript projects, when\nthis is a subdirectory of the project, a full render first deletes\nits contents, unless `--no-clean` is used.\n"
                       }
                     }
                   },
@@ -23856,7 +23856,7 @@ try {
           "Date format for the document",
           "Document date modified",
           "Author or authors of the document",
-          "Categories of the document, shown in the title block and used by\nlistings.",
+          "Categories of the document, shown in the title block. Listings only\nread them from the top level of the front matter.",
           {
             short: "The list of organizations with which contributors are affiliated.",
             long: 'The list of organizations with which contributors are affiliated.\nEach institution is added as an [<code>&lt;aff&gt;</code>] element to\nthe author\u2019s contrib-group. See the Pandoc <a href="https://pandoc.org/jats.html">JATS documentation</a> for details\non <code>affiliation</code> fields.'
@@ -25084,7 +25084,7 @@ try {
           },
           {
             short: "Output directory",
-            long: "Output directory. For website, book and manuscript projects, a full\nrender first deletes the contents of this directory, unless it is\noutside the project or <code>--no-clean</code> is used."
+            long: "Output directory. For website, book and manuscript projects, when\nthis is a subdirectory of the project, a full render first deletes its\ncontents, unless <code>--no-clean</code> is used."
           },
           "HTML library (JS/CSS/etc.) directory",
           "Additional file resources to be copied to output directory",
@@ -25440,7 +25440,7 @@ try {
           },
           {
             short: "Output directory",
-            long: "Output directory. For website, book and manuscript projects, a full\nrender first deletes the contents of this directory, unless it is\noutside the project or <code>--no-clean</code> is used."
+            long: "Output directory. For website, book and manuscript projects, when\nthis is a subdirectory of the project, a full render first deletes its\ncontents, unless <code>--no-clean</code> is used."
           },
           "HTML library (JS/CSS/etc.) directory",
           "Additional file resources to be copied to output directory",

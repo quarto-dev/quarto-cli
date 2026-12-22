@@ -1810,9 +1810,9 @@ export type ProjectConfig = {
 - `file`: Use the directory of the file that is currently executing.
 - `project`: Use the root directory of the project. */;
   "output-dir"?:
-    string /* Output directory. For website, book and manuscript projects, a full
-render first deletes the contents of this directory, unless it is
-outside the project or `--no-clean` is used. */;
+    string /* Output directory. For website, book and manuscript projects, when
+this is a subdirectory of the project, a full render first deletes
+its contents, unless `--no-clean` is used. */;
   "lib-dir"?: string /* HTML library (JS/CSS/etc.) directory */;
   "pre-render"?: MaybeArrayOf<string>;
   "post-render"?: MaybeArrayOf<string>;

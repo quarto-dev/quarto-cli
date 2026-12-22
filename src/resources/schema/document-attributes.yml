@@ -44,7 +44,7 @@
             - boolean
   tags:
     formats: [$html-doc]
-  description: "Categories of the document, shown in the title block and used by listings."
+  description: "Categories of the document, shown in the title block. Listings only read them from the top level of the front matter."
 
 - name: affiliation
   schema:
