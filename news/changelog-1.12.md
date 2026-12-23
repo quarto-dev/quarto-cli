@@ -28,6 +28,7 @@ All changes included in 1.12:
 
 ## Accessibility
 
+- ([#5961](https://github.com/quarto-dev/quarto-cli/issues/5961)): Show the table of contents on narrow screens. A body table of contents (`toc-location: body`, `left-body`, `right-body`) now stays visible, and a side table of contents opens from a button in a bottom sheet. (author: @mcanouil)
 - ([#14755](https://github.com/quarto-dev/quarto-cli/issues/14755)): Remove the orphan `listitem` role from citations placed in the margin and from the appendix "cite as" entry. (author: @mcanouil)
 - ([#14838](https://github.com/quarto-dev/quarto-cli/issues/14838)): Fix the floating color scheme toggle being the last stop in keyboard and screen reader order on pages without a navbar; it now comes before the main content. (author: @mcanouil)
 - ([#14969](https://github.com/quarto-dev/quarto-cli/issues/14969)): Fix the collapsed table of contents and sidebar menus, shown in reader mode or when wide content overlaps them: their toggles can now be opened with the keyboard and tell screen readers whether they are expanded, and links hidden behind or inside a closed menu no longer take focus.

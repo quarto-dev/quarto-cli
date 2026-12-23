@@ -10659,6 +10659,7 @@ var init_yaml_intelligence_resources = __esm({
               "link-external-newwindow-label": "string",
               "revealjs-menu-button-label": "string",
               "announcement-dismiss-label": "string",
+              "toc-sheet-close-label": "string",
               "repo-action-links-edit": "string",
               "repo-action-links-source": "string",
               "repo-action-links-issue": "string",
@@ -26016,12 +26017,12 @@ var init_yaml_intelligence_resources = __esm({
         mermaid: "%%"
       },
       "handlers/mermaid/schema.yml": {
-        _internalId: 230672,
+        _internalId: 230674,
         type: "object",
         description: "be an object",
         properties: {
           "mermaid-format": {
-            _internalId: 230664,
+            _internalId: 230666,
             type: "enum",
             enum: [
               "png",
@@ -26037,7 +26038,7 @@ var init_yaml_intelligence_resources = __esm({
             exhaustiveCompletions: true
           },
           theme: {
-            _internalId: 230671,
+            _internalId: 230673,
             type: "anyOf",
             anyOf: [
               {
