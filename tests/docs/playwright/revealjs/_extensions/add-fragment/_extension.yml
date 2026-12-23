@@ -1,0 +1,6 @@
+title: Add fragment
+author: Quarto
+version: 1.0.0
+contributes:
+  revealjs-plugins:
+    - add-fragment-plugin

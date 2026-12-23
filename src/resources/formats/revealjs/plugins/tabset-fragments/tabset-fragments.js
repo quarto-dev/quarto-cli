@@ -159,6 +159,23 @@ window.QuartoTabsetFragments = function () {
     );
   }
 
+  // Reveal.js announces the text of a fragment when it shows, but a trigger has
+  // none, so announce the tab and the content that its panel shows instead.
+  function announceTab(deck, tabset) {
+    const status = deck.getRevealElement().querySelector(".aria-status");
+    const k = visibleStep(tabset);
+    const link = tabLinks(tabset)[k];
+    const pane = panes(tabset)[k];
+    if (status && link && pane) {
+      status.textContent = [link.textContent, pane.innerText]
+        .map(function (text) {
+          return text.trim().replace(/\s+/g, " ");
+        })
+        .filter(Boolean)
+        .join(": ");
+    }
+  }
+
   function syncTabs(slide) {
     if (!slide) {
       return;
@@ -396,11 +413,18 @@ window.QuartoTabsetFragments = function () {
         }
       };
       deck.on("ready", syncOnceTabbyIsReady);
-      ["slidechanged", "fragmentshown", "fragmenthidden"].forEach(
-        function (name) {
-          deck.on(name, sync);
-        }
-      );
+      deck.on("slidechanged", sync);
+      ["fragmentshown", "fragmenthidden"].forEach(function (name) {
+        deck.on(name, function (event) {
+          sync();
+          const trigger = event.fragments.find(function (el) {
+            return el.classList.contains(kTrigger);
+          });
+          if (trigger && !deck.isPrintView()) {
+            announceTab(deck, trigger.parentElement);
+          }
+        });
+      });
     },
   };
 };

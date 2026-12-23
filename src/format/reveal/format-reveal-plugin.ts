@@ -184,12 +184,6 @@ export async function revealPluginExtras(
     pluginBundles.push(multiplexPlugin);
   }
 
-  // tabset fragments plugin (optional)
-  const tabsetFragmentsPlugin = revealTabsetFragmentsPlugin(format, markdown);
-  if (tabsetFragmentsPlugin) {
-    pluginBundles.push(tabsetFragmentsPlugin);
-  }
-
   const resolvePluginPath = async (plugin: string) => {
     // Look for an extension
     let extensions = await extensionContext?.find(
@@ -265,6 +259,13 @@ export async function revealPluginExtras(
       const resolvedPlugins = await resolvePlugin(plugin);
       pluginBundles.push(...resolvedPlugins);
     }
+  }
+
+  // tabset fragments plugin (optional), after the user plugins because it
+  // orders the fragments that they add to a slide in their init
+  const tabsetFragmentsPlugin = revealTabsetFragmentsPlugin(format, markdown);
+  if (tabsetFragmentsPlugin) {
+    pluginBundles.push(tabsetFragmentsPlugin);
   }
 
   // add general support plugin (after others so it can rely on their init)

@@ -459,6 +459,16 @@ test.describe("tabset-fragments print", () => {
 });
 
 test.describe("tabset-fragments navigation", () => {
+  test("P1 a fragment that a user plugin adds steps inside its tab", async ({ page }) => {
+    await open(page, "user-plugin");
+    const { forward } = await walk(page, "p1");
+    expect(forward).toEqual([
+      { tabs: ["Tab A"], shown: [] },
+      { tabs: ["Tab A"], shown: ["added"] },
+      { tabs: ["Tab B"], shown: ["added"] },
+    ]);
+  });
+
   test("N1 backward entry shows the last tab with its fragments", async ({ page }) => {
     await open(page, "nav");
     const { forward } = await walk(page, "n1");
@@ -634,6 +644,20 @@ test.describe("tabset-fragments accessibility", () => {
       await expect(page.locator("#n1 .panel-tabset")).toMatchAriaSnapshot(snapshot);
     });
   }
+
+  test("A9 stepping to a tab announces the tab and its shown content", async ({ page }) => {
+    await open(page, "nav", "#/n1");
+    const status = page.locator(".reveal .aria-status");
+    await toStep(page, "n1", 0);
+    await page.evaluate(() => (window as any).Reveal.next());
+    // The fragment in Tab B is not shown yet, so it is not announced.
+    await expect(status).toHaveText("Tab B");
+    await page.evaluate(() => (window as any).Reveal.next());
+    await expect(status).toHaveText("B text");
+    await page.evaluate(() => (window as any).Reveal.prev());
+    await page.evaluate(() => (window as any).Reveal.prev());
+    await expect(status).toHaveText("Tab A: A text");
+  });
 
   test("A2 triggers are hidden from the accessibility tree", async ({ page }) => {
     await open(page, "nav");
