@@ -399,6 +399,9 @@ function bootstrapHtmlPostprocessor(
 
       // activate selection behavior for this
       toc.classList.add("toc-active");
+      // Tells other scripts, such as extensions, that quarto.js shows this TOC
+      // in its own sheet on narrow screens.
+      toc.setAttribute("data-toc-sheet", "true");
       const tocSheetCloseLabel = format.language[kTocSheetCloseLabel];
       if (typeof tocSheetCloseLabel === "string" && tocSheetCloseLabel) {
         toc.setAttribute("data-toc-sheet-close-label", tocSheetCloseLabel);

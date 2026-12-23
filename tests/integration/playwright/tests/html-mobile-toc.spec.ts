@@ -399,6 +399,20 @@ test.describe("Mobile TOC pill", () => {
     await expect(sheetOf(page)).toHaveAccessibleName("Sur cette page");
   });
 
+  test("an empty close label keeps the sheet marker and the default label", async ({
+    page,
+  }) => {
+    await openPage(page, "empty-label");
+    await expect(page.locator("nav#TOC")).toHaveAttribute(
+      "data-toc-sheet",
+      "true"
+    );
+    await openSheet(page);
+    await expect(
+      sheetOf(page).getByRole("button", { name: "Close table of contents" })
+    ).toBeVisible();
+  });
+
   test("with margin content over the TOC, the sheet follows the scroll-spied TOC", async ({
     page,
   }) => {
