@@ -4,7 +4,7 @@
  * Copyright (C) 2026 Posit Software, PBC
  */
 
-import { assertEquals } from "testing/asserts";
+import { assertEquals } from "../../asserts.ts";
 import { yamlValidationUnitTest } from "./utils.ts";
 import { getFrontMatterSchema } from "../../../src/core/lib/yaml-schema/front-matter.ts";
 import { readAndValidateYamlFromMappedString } from "../../../src/core/lib/yaml-schema/validated-yaml.ts";
