@@ -1,8 +1,5 @@
 All changes included in 1.12:
 
-## Accessibility
-
-- ([#13126](https://github.com/quarto-dev/quarto-cli/pull/13126)): Label the pagination control of website listings for screen readers: the control has a localised name, each page link is named "Page n", the current page is marked, and the "..." gaps are no longer focusable. (author: @mcanouil)
 ## Regression fixes
 
 - ([#15394](https://github.com/quarto-dev/quarto-cli/issues/15394)): Fix Word callouts ending with an extra empty line when their content ends with text, a list or a code block (regression introduced in v1.8.1), and `simple` and `minimal` callouts ending with a table making Word refuse to open the document and LibreOffice show their content outside the callout box. (reported by @JoKeyser)
@@ -31,6 +28,7 @@ All changes included in 1.12:
 
 ## Accessibility
 
+- ([#13126](https://github.com/quarto-dev/quarto-cli/pull/13126)): Label the pagination control of website listings for screen readers: the control has a localised name, each page link is named "Page n", the current page is marked, and the "..." gaps are no longer focusable. (author: @mcanouil)
 - ([#14755](https://github.com/quarto-dev/quarto-cli/issues/14755)): Remove the orphan `listitem` role from citations placed in the margin and from the appendix "cite as" entry. (author: @mcanouil)
 - ([#14838](https://github.com/quarto-dev/quarto-cli/issues/14838)): Fix the floating color scheme toggle being the last stop in keyboard and screen reader order on pages without a navbar; it now comes before the main content. (author: @mcanouil)
 - ([#14969](https://github.com/quarto-dev/quarto-cli/issues/14969)): Fix the collapsed table of contents and sidebar menus, shown in reader mode or when wide content overlaps them: their toggles can now be opened with the keyboard and tell screen readers whether they are expanded, and links hidden behind or inside a closed menu no longer take focus.
@@ -108,17 +106,13 @@ All changes included in 1.12:
 
 ### `website`
 
+- ([#13126](https://github.com/quarto-dev/quarto-cli/pull/13126)): Add `pagination` options to listings to set how many page links are shown (`inner-window`, `outer-window`, `outer-window-left`, `outer-window-right`). (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix listing `image-alt` values containing quotes or `&` rendering broken or double-escaped alt text. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Add `target` and `rel` options to listings and listing items, with the listing value as the default for its items. (author: @mcanouil)
 - ([#15366](https://github.com/quarto-dev/quarto-cli/pull/15366)): Fix name particles such as `de` or `van` missing from author names in listings and their RSS feeds, and `undefined` shown for a structured author name without a given name.
 - ([#15421](https://github.com/quarto-dev/quarto-cli/issues/15421)): Fix misaligned headings in grid columns on narrow screens in websites.
 - ([#15446](https://github.com/quarto-dev/quarto-cli/issues/15446)): Fix fonts and other files under `_extensions/` failing to load on Windows when a `url()` in an `include-in-header` style block references them, because the rewritten path used backslashes.
 
-## Projects
-
-### Websites
-
-- ([#13126](https://github.com/quarto-dev/quarto-cli/pull/13126)): Add `pagination` options to listings to set how many page links are shown (`inner-window`, `outer-window`, `outer-window-left`, `outer-window-right`). (author: @mcanouil)
 ## Lua API
 
 - ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix render failure when a Lua filter creates a callout with `quarto.Callout()` without a `type`. Such a callout now renders like a markdown `.callout`.
