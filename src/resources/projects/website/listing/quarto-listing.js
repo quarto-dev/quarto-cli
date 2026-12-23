@@ -234,16 +234,19 @@ function setCategoryHash(category) {
 
 function setPageHash(listingId, page) {
   const currentHash = getHash() || {};
+  currentHash[getListingPageKey(listingId)] = page;
   if (isMultipleSelection()) {
-    // Write the shown selection, which outlives an in-page anchor, with each
-    // name encoded again so that `&`, `=` or `%` in a name survive
+    // Write the shown selection, which outlives an in-page anchor. Its commas
+    // separate the names, so it is encoded here and not by makeHash
     delete currentHash.category;
     const selection = currentSelection();
-    if (selection.length > 0) {
-      currentHash.category = encodeSelection(selection);
-    }
+    const parts = selection.length > 0
+      ? [`category${kEquals}${encodeSelection(selection)}`]
+      : [];
+    const hash = [...parts, makeHash(currentHash)].join(kAnd);
+    window.history.pushState(null, null, `#${hash}`);
+    return;
   }
-  currentHash[getListingPageKey(listingId)] = page;
   setHash(currentHash);
 }
 
