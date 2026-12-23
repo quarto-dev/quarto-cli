@@ -62,6 +62,12 @@ async function expectClosedWithFocusOnPill(page: Page) {
   await expect(pillOf(page)).toBeFocused();
 }
 
+// The list is back in the side TOC, and the sheet is empty.
+async function expectListInToc(page: Page) {
+  await expect(page.locator("nav#TOC > ul")).toHaveCount(1);
+  await expect(page.locator("dialog#quarto-toc-sheet ul")).toHaveCount(0);
+}
+
 test.describe("Mobile TOC pill", () => {
   for (const name of ["right", "left"]) {
     test(`${name}: pill shows at narrow width and not at wide width`, async ({ page }) => {
@@ -307,11 +313,65 @@ test.describe("Mobile TOC pill", () => {
       await openSheet(page);
       await expect(entry).toBeHidden();
       await page.keyboard.press("Escape");
+      await expectListInToc(page);
       await setHidden(false);
       await openSheet(page);
       await expect(entry).toBeVisible();
       await page.keyboard.press("Escape");
+      await expectListInToc(page);
     }
+  });
+
+  test("the sheet shows the same list as the side TOC, with unique ids", async ({ page }) => {
+    await openPage(page, "right");
+    await page.evaluate(() => {
+      (window as any).tocList = document.querySelector("nav#TOC > ul");
+    });
+    await openSheet(page);
+    expect(
+      await page.evaluate(() => {
+        const ids = [...document.querySelectorAll("[id]")].map((el) => el.id);
+        return {
+          same: document.querySelector("#quarto-toc-sheet ul") === (window as any).tocList,
+          duplicates: ids.filter((id, i) => ids.indexOf(id) !== i),
+        };
+      }),
+    ).toEqual({ same: true, duplicates: [] });
+    await page.keyboard.press("Escape");
+    await expectListInToc(page);
+  });
+
+  test("the list goes back to its place before the other content of the TOC", async ({ page }) => {
+    await openPage(page, "right");
+    await page.evaluate(() => {
+      const extra = document.createElement("div");
+      extra.className = "toc-extra";
+      document.querySelector("nav#TOC")!.append(extra);
+    });
+    await openSheet(page);
+    await page.keyboard.press("Escape");
+    await expectListInToc(page);
+    await expect(page.locator("nav#TOC > ul + .toc-extra")).toHaveCount(1);
+  });
+
+  test("widening into the collapsed menu keeps the list in the menu", async ({ page }) => {
+    await openPage(page, "overlap");
+    await openSheet(page);
+    await page.setViewportSize(WIDE);
+    await expect(page.locator("dialog#quarto-toc-sheet")).toHaveCount(0);
+    await expect(page.locator("#quarto-toc-toggle nav#TOC > ul")).toHaveCount(1);
+  });
+
+  test("printing closes the sheet and leaves no room for the pill", async ({ page }) => {
+    await openPage(page, "right");
+    await openSheet(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+    await expect(page.locator("dialog#quarto-toc-sheet[open]")).toHaveCount(0);
+    await expectListInToc(page);
+    await page.emulateMedia({ media: "print" });
+    expect(
+      await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBottom)),
+    ).toBeLessThan(44);
   });
 
   test("axe finds no violation with the sheet closed and open", async ({ page }) => {

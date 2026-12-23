@@ -35,7 +35,7 @@ const layoutMarginEls = () => {
 };
 
 // Below the md breakpoint the sidebar table of contents is hidden. Offer a
-// pill that opens a copy of it in a modal bottom sheet instead.
+// pill that opens it in a modal bottom sheet instead.
 const setupMobileToc = (tocEl) => {
   const list = tocEl?.querySelector(":scope > ul");
   if (
@@ -100,102 +100,33 @@ const setupMobileToc = (tocEl) => {
     pillLabel.textContent = label;
     pill.append(pillLabel);
 
-    // The copy keeps the links and scroll targets of the original, but
-    // none of its ids, which must stay unique. It lists every entry: the
-    // page cannot scroll while the sheet is open, so branches that the
-    // sidebar collapses would stay out of reach.
-    let copy = null;
-    const markCurrent = () => {
-      copy
-        .querySelectorAll("ul.collapse, ul.collapsing")
-        .forEach((ul) => ul.classList.remove("collapse", "collapsing"));
-      copy
-        .querySelectorAll("a[aria-current]")
-        .forEach((a) => a.removeAttribute("aria-current"));
-      const active = copy.querySelectorAll("a.active");
-      active[active.length - 1]?.setAttribute("aria-current", "location");
-    };
-    const mount = () => {
-      const fresh = list.cloneNode(true);
-      [fresh, ...fresh.querySelectorAll("[id]")].forEach((el) =>
-        el.removeAttribute("id")
-      );
-      const focusedHref = copy?.contains(window.document.activeElement)
-        ? window.document.activeElement.getAttribute("href")
-        : null;
-      if (copy) {
-        copy.replaceWith(fresh);
-      } else {
-        nav.append(fresh);
-      }
-      copy = fresh;
-      markCurrent();
-      if (focusedHref) {
-        [...copy.querySelectorAll("a")]
-          .find((a) => a.getAttribute("href") === focusedHref)
-          ?.focus();
+    // The sheet shows the list itself, not a copy, so that ids stay unique and
+    // the scroll tracking and other scripts keep acting on the same entries.
+    // The placeholder keeps its position among the other content of the TOC.
+    const placeholder = window.document.createComment("toc");
+    const moveToSheet = () => {
+      if (!nav.contains(list)) {
+        list.replaceWith(placeholder);
+        nav.append(list);
       }
     };
-    // Scripts may also hide entries after load with the hidden attribute.
-    const kMirrored = ["class", "hidden"];
-    const mirrorState = () => {
-      const source = list.querySelectorAll("ul, li, a");
-      const target = copy.querySelectorAll("ul, li, a");
-      source.forEach((el, index) => {
-        for (const name of kMirrored) {
-          const value = el.getAttribute(name);
-          if (target[index].getAttribute(name) === value) {
-            continue;
-          }
-          if (value === null) {
-            target[index].removeAttribute(name);
-          } else {
-            target[index].setAttribute(name, value);
-          }
-        }
-      });
-      markCurrent();
+    const moveBack = () => {
+      if (nav.contains(list)) {
+        placeholder.replaceWith(list);
+      }
     };
-    mount();
-
-    // Other scripts may add nodes inside the TOC links, so a copy paired by
-    // position can drift. Clone again on any child change and copy only the
-    // classes and hidden otherwise, at most once for each animation frame.
-    let frame = 0;
-    let reclone = false;
-    const observer = new MutationObserver((records) => {
-      if (records.some((record) => record.type === "childList")) {
-        reclone = true;
-      }
-      if (frame) {
-        return;
-      }
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        if (reclone) {
-          mount();
-        } else {
-          mirrorState();
-        }
-        reclone = false;
-      });
-    });
-    observer.observe(list, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: kMirrored,
-    });
+    const listeners = new AbortController();
 
     const unlockScroll = () => {
       root.classList.remove("quarto-toc-sheet-open");
     };
     const open = () => {
+      moveToSheet();
       sheet.showModal();
       root.classList.add("quarto-toc-sheet-open");
       pill.setAttribute("aria-expanded", "true");
       (
-        copy.querySelector("a[aria-current]") || copy.querySelector("a")
+        list.querySelector("a[aria-current]") || list.querySelector("a")
       )?.focus();
     };
     const dismiss = () => {
@@ -204,7 +135,12 @@ const setupMobileToc = (tocEl) => {
     };
     pill.addEventListener("click", open);
     close.addEventListener("click", dismiss);
+    // This event comes after the browser has followed a clicked link, so the
+    // link does not move while its click is handled.
     sheet.addEventListener("close", () => {
+      if (sheet.open) {
+        return;
+      }
       unlockScroll();
       pill.setAttribute("aria-expanded", "false");
       // A click on the backdrop can leave the focus on the body in WebKit.
@@ -212,7 +148,17 @@ const setupMobileToc = (tocEl) => {
       if (active === window.document.body || sheet.contains(active)) {
         pill.focus();
       }
+      moveBack();
     });
+    window.addEventListener(
+      "beforeprint",
+      () => {
+        if (sheet.open) {
+          dismiss();
+        }
+      },
+      { signal: listeners.signal }
+    );
     let pendingHash = null;
     sheet.addEventListener("click", (event) => {
       const link = event.target.closest("a");
@@ -331,7 +277,6 @@ const setupMobileToc = (tocEl) => {
     // box measures the area that fixed elements use, which leaves out a
     // classic desktop scrollbar.
     const viewport = window.visualViewport;
-    const listeners = new AbortController();
     let placeFrame = 0;
     let area = null;
     if (viewport) {
@@ -376,13 +321,17 @@ const setupMobileToc = (tocEl) => {
     }
 
     // When the screen widens, the side TOC shows again and the pill goes away.
-    // Move focus that was on the pill or in the sheet to the current link
-    // there, so that it does not drop to the body.
-    const handOverFocus = () => {
-      const active = list.querySelectorAll("a.active");
-      for (const link of [active[active.length - 1], list.querySelector("a")]) {
+    // Keep focus on the link that had it in the sheet, or move it to the current
+    // link, so that it does not drop to the body.
+    const handOverFocus = (focused) => {
+      const candidates = [
+        list.contains(focused) ? focused : null,
+        list.querySelector("a[aria-current]"),
+        list.querySelector("a"),
+      ];
+      for (const link of candidates) {
         link?.focus();
-        if (window.document.activeElement === link) {
+        if (link && window.document.activeElement === link) {
           return;
         }
       }
@@ -403,16 +352,15 @@ const setupMobileToc = (tocEl) => {
         "offset-y",
         "offset-left",
       ].forEach((name) => root.style.removeProperty(`--quarto-toc-${name}`));
-      observer.disconnect();
-      cancelAnimationFrame(frame);
       unlockScroll();
       if (sheet.open) {
         sheet.close();
       }
+      moveBack();
       pill.remove();
       sheet.remove();
       if (hadFocus) {
-        handOverFocus();
+        handOverFocus(focused);
       }
     };
   };

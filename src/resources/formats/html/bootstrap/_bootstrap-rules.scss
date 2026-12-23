@@ -2430,18 +2430,20 @@ $toc-sheet-border-radius: $border-radius-lg !default;
   scroll-padding-bottom: var(--quarto-toc-clearance);
 }
 
-body:has(.quarto-toc-pill) {
-  padding-bottom: var(--quarto-toc-clearance);
-}
+@media screen {
+  body:has(.quarto-toc-pill) {
+    padding-bottom: var(--quarto-toc-clearance);
+  }
 
-// Back-to-top sits above the pill, so the end of the page also needs room for
-// it and a gap on each side. Until quarto.js measures it, 2.5rem is about its
-// height.
-body:has(.quarto-toc-pill):has(#quarto-back-to-top) {
-  padding-bottom: calc(
-    var(--quarto-toc-clearance) +
-      var(--quarto-toc-back-to-top-height, 2.5rem) + 1.5rem
-  );
+  // Back-to-top sits above the pill, so the end of the page also needs room for
+  // it and a gap on each side. Until quarto.js measures it, 2.5rem is about its
+  // height.
+  body:has(.quarto-toc-pill):has(#quarto-back-to-top) {
+    padding-bottom: calc(
+      var(--quarto-toc-clearance) +
+        var(--quarto-toc-back-to-top-height, 2.5rem) + 1.5rem
+    );
+  }
 }
 
 body:has(.quarto-toc-pill) #quarto-back-to-top {
@@ -2489,6 +2491,15 @@ html.quarto-toc-sheet-open {
     margin: 0;
     padding-inline-start: 0;
     list-style: none;
+  }
+
+  // The page cannot scroll while the sheet is open, so branches that the side
+  // table of contents collapses would stay out of reach.
+  ul.collapse,
+  ul.collapsing {
+    display: block;
+    height: auto;
+    visibility: visible;
   }
 
   ul ul a {
