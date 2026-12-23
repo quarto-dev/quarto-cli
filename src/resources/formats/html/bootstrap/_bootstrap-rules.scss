@@ -87,10 +87,11 @@ ol > li:not(:has(> p)) > ol > li:has(> p) {
   border-radius: $border-radius;
 }
 
-// the skip-link target receives programmatic focus (tabindex="-1"); don't
-// draw a focus ring around the entire content area
+// Suppress the page-wide focus ring when the skip link focuses its target
+// or the Back to top button focuses the body.
 #quarto-document-content:focus,
-#quarto-content:focus {
+#quarto-content:focus,
+body:focus {
   outline: none;
   box-shadow: none;
 }
@@ -955,10 +956,12 @@ pre.sourceCode {
     border: none;
   }
   font-size: $code-block-font-size;
-  overflow-y: visible !important;
   // overflow-y: auto !important;
   @if $code-block-bg {
     padding: $code-block-bg-padding;
+  }
+  &:where(:not(.visually-hidden)) {
+    overflow-y: visible !important;
   }
 }
 
@@ -1001,9 +1004,9 @@ pre {
   border: initial;
 }
 
-p code.sourceCode,
-li code.sourceCode,
-td code.sourceCode {
+p code.sourceCode:where(:not(pre > code)),
+li code.sourceCode:where(:not(pre > code)),
+td code.sourceCode:where(:not(pre > code)) {
   $calculated-bg: if(
     variable-exists(code-bg),
     if(
@@ -1821,11 +1824,11 @@ button.quarto-color-scheme-toggle {
 .quarto-reader-toggle .bi::before,
 .quarto-color-scheme-toggle .bi::before {
   display: inline-block;
-  height: 1rem;
-  width: 1rem;
+  height: 1em;
+  width: 1em;
   content: "";
   background-repeat: no-repeat;
-  background-size: 1rem 1rem;
+  background-size: 1em 1em;
 }
 
 .sidebar-navigation {
@@ -1872,6 +1875,29 @@ button.quarto-color-scheme-toggle {
   text-align: center;
   font-weight: 400;
   font-size: 0.775em;
+  // Reset native <button> styling; the title is a disclosure button.
+  display: block;
+  width: calc(100% - 0.25em);
+  background: none;
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  padding-top: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+// .quarto-sidebar-toggle clips overflow, so draw the focus ring inside the button.
+.quarto-sidebar-toggle-title:focus-visible {
+  outline-offset: calc(-1 * #{$focus-ring-extent});
+}
+
+// The sidebar's menu panel is a nav, which the website's
+// `nav.sidebar.sidebar-navigation` rule would give the sidebar background;
+// keep the panel background the copy had.
+#quarto-content .quarto-sidebar-toggle-contents {
+  background-color: $body-bg;
 }
 
 #quarto-content {
@@ -2111,7 +2137,9 @@ textarea {
 }
 
 .code-annotation-gutter {
-  background-color: $code-block-bg-color;
+  @if $code-block-bg {
+    background-color: $code-block-bg-color;
+  }
 }
 
 .code-annotation-gutter,
@@ -2332,6 +2360,12 @@ code.sourceCode a.code-annotation-anchor {
 
 #quarto-back-to-top {
   z-index: 1000;
+
+  // The button's own box-shadow would otherwise replace the inner tone of
+  // the ring
+  &:focus-visible {
+    @include focus-ring;
+  }
 }
 
 // override _reboot.scss

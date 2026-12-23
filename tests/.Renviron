@@ -19,8 +19,24 @@
 # R_DEFAULT_PACKAGES replaces R's default package list rather than adding to
 # it, so the whole list has to be spelled out.
 #
+# The two VSCODE_R_SESS_ variables turn off the session watcher of the VS Code
+# R extension in its R profile, which runs before the project library is set
+# up, so the watcher could not load its packages. `.rvenv/onload.R` puts them
+# back from the RVENV_ copies, and starts the watcher.
+#
+# For child processes set R_DEFAULT_PACKAGES to the default, so .Renviron
+# does not override it to load rvenv.
+#
+# This file is committed to version control, so do not put secrets in it.
+# Put them in .Renviron.rig instead, which `rig proj init` adds to
+# .gitignore, and R reads at startup in a synced project, after ~/.Renviron.
+#
 # Note that `R --vanilla` ignores this file entirely.
 RVENV_R_LIBS_USER="${R_LIBS_USER}"
-R_LIBS_USER=.rvenvlib
-R_DEFAULT_PACKAGES=rvenv,datasets,utils,grDevices,graphics,stats,methods
+R_LIBS_USER="${RVENV_CHILD_R_LIBS_USER:-.rvenvlib}"
+R_DEFAULT_PACKAGES=${R_DEFAULT_PACKAGES:-rvenv,datasets,utils,grDevices,graphics,stats,methods}
+RVENV_VSCODE_R_SESS_STARTUP_FILE="${VSCODE_R_SESS_STARTUP_FILE}"
+VSCODE_R_SESS_STARTUP_FILE="${RVENV_CHILD_VSCODE_R_SESS_STARTUP_FILE}"
+RVENV_VSCODE_R_SESS_PKG_PATH="${VSCODE_R_SESS_PKG_PATH}"
+VSCODE_R_SESS_PKG_PATH="${RVENV_CHILD_VSCODE_R_SESS_PKG_PATH}"
 # rig rvenv end

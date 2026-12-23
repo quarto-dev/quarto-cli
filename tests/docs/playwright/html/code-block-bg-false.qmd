@@ -1,0 +1,14 @@
+---
+title: "Annotation gutter without code background"
+format: html
+code-block-bg: false
+code-annotations: below
+---
+
+```python
+import math  # <1>
+x = math.pi  # <2>
+```
+
+1. Import.
+2. Assign.

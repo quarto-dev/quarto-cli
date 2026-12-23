@@ -17,8 +17,7 @@ import { withTempDir } from "../../utils.ts";
 import { waitFor } from "../../process-helpers.ts";
 import {
   closeWebSocket,
-  connectWebSocket,
-  kHost,
+  connectPreviewSocket,
   startPreview,
   stopPreview,
 } from "./preview-helpers.ts";
@@ -41,7 +40,7 @@ unitTest(
         }\n${run.log()}`;
       let ws: WebSocket | undefined;
       try {
-        ws = await connectWebSocket(`ws://${kHost}:${run.port}/`, 10000);
+        ws = await connectPreviewSocket(run, 10000);
         ws.onmessage = (ev) => messages.push(String(ev.data));
 
         // The polling watcher compares mtimes; step past 1 s granularity.

@@ -25,7 +25,7 @@ import {
 } from "npm:ts-morph@28.0.0";
 import { dirname, join, relative, resolve } from "../src/deno_ral/path.ts";
 import { walkSync } from "../src/deno_ral/fs.ts";
-import { kSrcExclusions } from "./check-runtime-boundary.ts";
+import { kSrcExclusions } from "./runtime-boundary-scopes.ts";
 
 export type RuleName = "fs" | "temp" | "env" | "process" | "platform";
 

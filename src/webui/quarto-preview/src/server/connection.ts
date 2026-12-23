@@ -5,7 +5,7 @@
  */
 
 
-export function connectToServer(handlers: Array<(stopServer: VoidFunction) => (ev: MessageEvent<string>) => boolean>) {
+export function connectToServer(handlers: Array<(stopServer: VoidFunction) => (ev: MessageEvent<string>) => boolean>, token: string) {
 
   // determine protocol/path/etc.
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -22,7 +22,7 @@ export function connectToServer(handlers: Array<(stopServer: VoidFunction) => (e
 
 
   // connect to server (auto-reconnect if required)
-  const devServerSocket = new WebSocket(protocol + "//" + window.location.host + path);
+  const devServerSocket = new WebSocket(protocol + "//" + window.location.host + path + "?quartoPreviewToken=" + encodeURIComponent(token));
   devServerSocket.onopen = () => {
     console.log('Socket connection open. Listening for events.');
     autoReconnect(devServerSocket, () => reconnect);

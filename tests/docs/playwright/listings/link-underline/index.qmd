@@ -1,0 +1,11 @@
+---
+title: "Link underline - table listing"
+listing:
+  id: table-listing
+  contents: posts
+  type: table
+  fields: [title, description]
+---
+
+::: {#table-listing}
+:::

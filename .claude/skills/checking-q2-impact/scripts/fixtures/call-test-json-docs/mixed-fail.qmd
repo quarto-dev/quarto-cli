@@ -1,0 +1,12 @@
+---
+title: Mixed assertion failure
+format: html
+_quarto:
+  tests:
+    html:
+      ensureFileRegexMatches:
+        - ['Hello']
+        - ['Hello']
+---
+
+Hello
