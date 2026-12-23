@@ -2,7 +2,7 @@
   "quarto.js": {
     "inputs": {
       "quarto.js": {
-        "bytes": 42915,
+        "bytes": 27594,
         "imports": [],
         "format": "esm"
       }
@@ -25,10 +25,10 @@
         "entryPoint": "quarto.js",
         "inputs": {
           "quarto.js": {
-            "bytesInOutput": 34682
+            "bytesInOutput": 22796
           }
         },
-        "bytes": 34682
+        "bytes": 22796
       }
     }
   }
