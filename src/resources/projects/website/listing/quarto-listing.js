@@ -13,19 +13,22 @@ window.quartoListingCategory = (category) => {
 
 const wiredListings = new Set();
 
+// The category that filters the listings, or "" without a filter
+let shownCategory = "";
+
 // Apply the category and per-listing page stored in the URL hash.
 // `announce` is true when the hash changed after a user action.
 function applyListingHash(announce = false) {
-  const hash = getHash();
-  if (!hash || !window["quarto-listings"]) {
+  if (!window["quarto-listings"]) {
     return;
   }
+  const hash = getHash() || {};
 
-  // If there is a category, switch to that
-  if (hash.category) {
-    // category hash are URI encoded so we need to decode it before processing
-    // so that we can match it with the category element processed in JS
-    activateCategory(decodeURIComponent(hash.category));
+  // Switch to the category of the hash. No hash, or an empty category, removes
+  // the filter. Any other hash, such as a heading anchor, leaves it alone.
+  const category = window.location.hash ? hash.category : "";
+  if (category || (category === "" && shownCategory !== "")) {
+    activateCategory(category);
     if (announce) {
       announceCategoryResults();
     }
@@ -276,7 +279,7 @@ function parseHash(hash) {
 function makeHash(obj) {
   return Object.keys(obj)
     .map((key) => {
-      return `${key}${kEquals}${obj[key]}`;
+      return `${key}${kEquals}${encodeURIComponent(obj[key])}`;
     })
     .join(kAnd);
 }
@@ -294,6 +297,7 @@ function showPage(listingId, page) {
 }
 
 function activateCategory(category) {
+  shownCategory = category;
   markCurrentCategory(category);
 
   // Filter the listings to this category

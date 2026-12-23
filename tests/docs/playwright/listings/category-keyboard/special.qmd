@@ -1,0 +1,12 @@
+---
+title: "Categories with special characters"
+listing:
+  id: posts
+  contents: special
+  type: default
+  sort: "title asc"
+  categories: true
+---
+
+::: {#posts}
+:::

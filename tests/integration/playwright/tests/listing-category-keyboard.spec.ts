@@ -302,6 +302,53 @@ test.describe("Result announcement", () => {
     await expect(status(page)).toHaveText("2 matching items");
   });
 
+  test("Back to the page without a category removes the filter", async ({ page }) => {
+    await page.goto(`${base}/default.html`);
+    await entry(page, "alpha").click();
+    await expect(items(page)).toHaveCount(2);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/default\.html$/);
+    await expect(items(page)).toHaveCount(3);
+    await expectOnlyCurrent(page, "All");
+    await expect(status(page)).toHaveText("3 matching items");
+  });
+
+  test("Back to a reset filter removes the filter", async ({ page }) => {
+    await page.goto(`${base}/default.html`);
+    await reset(page).click();
+    await entry(page, "alpha").click();
+    await expect(items(page)).toHaveCount(2);
+
+    await page.goBack();
+    await expect(items(page)).toHaveCount(3);
+    await expectOnlyCurrent(page, "All");
+  });
+
+  test("an in-page anchor keeps the filter", async ({ page }) => {
+    await page.goto(`${base}/default.html`);
+    await entry(page, "alpha").click();
+    await page.evaluate(() => (window.location.hash = "#quarto-document-content"));
+    await expect(page).toHaveURL(/#quarto-document-content$/);
+    await expect(items(page)).toHaveCount(2);
+    await expectOnlyCurrent(page, "alpha");
+  });
+
+  for (const name of ["R&D", "a=b", "100%"]) {
+    test(`the category "${name}" survives a reload`, async ({ page }) => {
+      await page.goto(`${base}/special.html`);
+      await page.locator(".quarto-listing-category .category", { hasText: name }).click();
+      await expect(items(page)).toHaveCount(1);
+      await expect(page).toHaveURL(
+        (url) => url.hash === `#category=${encodeURIComponent(name)}`,
+      );
+
+      await page.reload();
+      await expect(items(page)).toHaveCount(1);
+      await expect(items(page).first()).toContainText(`Post ${name}`);
+    });
+  }
+
   test("the count sums every listing on the page", async ({ page }) => {
     // Two listings with one item per page; cat1 matches one post in each
     await page.goto("/listings/interactions/_site/index.html");
