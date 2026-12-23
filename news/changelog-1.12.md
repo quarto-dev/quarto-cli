@@ -28,9 +28,12 @@ All changes included in 1.12:
 
 ## Accessibility
 
+- ([#14679](https://github.com/quarto-dev/quarto-cli/issues/14679)): Fix footnote back-links and other links in the appendix failing WCAG contrast, because the appendix was dimmed with `opacity`. The appendix text is now dimmed with a color, and links keep their own color. (author: @mcanouil)
 - ([#14755](https://github.com/quarto-dev/quarto-cli/issues/14755)): Remove the orphan `listitem` role from citations placed in the margin and from the appendix "cite as" entry. (author: @mcanouil)
 - ([#14838](https://github.com/quarto-dev/quarto-cli/issues/14838)): Fix the floating color scheme toggle being the last stop in keyboard and screen reader order on pages without a navbar; it now comes before the main content. (author: @mcanouil)
 - ([#14969](https://github.com/quarto-dev/quarto-cli/issues/14969)): Fix the collapsed table of contents and sidebar menus, shown in reader mode or when wide content overlaps them: their toggles can now be opened with the keyboard and tell screen readers whether they are expanded, and links hidden behind or inside a closed menu no longer take focus.
+- ([#15167](https://github.com/quarto-dev/quarto-cli/issues/15167)): Fix the categories of the title block failing WCAG contrast. The text now keeps its full color and only the border is softened. (author: @mcanouil)
+- ([#15169](https://github.com/quarto-dev/quarto-cli/issues/15169)): Fix links inside `h3` to `h6` headings failing WCAG contrast, because the headings were dimmed with `opacity`. (author: @mcanouil)
 - ([#15170](https://github.com/quarto-dev/quarto-cli/issues/15170)): Fix the lightbox link of an off-theme `.light-content` or `.dark-content` image staying in the tab order and opening the hidden image. The link is now hidden together with its image. (author: @mcanouil)
 - ([#15173](https://github.com/quarto-dev/quarto-cli/issues/15173)): Fix inline links in the cells of table listings having no underline, so they are no longer marked by color alone. Links that fill a whole cell stay plain. (author: @mcanouil)
 - ([#15174](https://github.com/quarto-dev/quarto-cli/issues/15174)): Fix code blocks with the `.visually-hidden` class being reported by axe as a scrollable region without keyboard access. (author: @mcanouil)
@@ -38,9 +41,6 @@ All changes included in 1.12:
 - ([#15166](https://github.com/quarto-dev/quarto-cli/issues/15166)): Fix the author email link in the HTML title block having no accessible name. A custom `_title-meta-author.html` partial set with `template-partials` that copied the icon-only email link needs the same change: an `aria-label` on the link and `aria-hidden="true"` on its icon. (author: @mcanouil)
 - ([#15188](https://github.com/quarto-dev/quarto-cli/issues/15188)): Fix navbar menu toggles being announced as links by screen readers. (author: @mcanouil)
 - ([#15190](https://github.com/quarto-dev/quarto-cli/issues/15190)): Fix the sidebar link to the current page not being exposed to screen readers. (author: @mcanouil)
-- ([#14679](https://github.com/quarto-dev/quarto-cli/issues/14679)): Fix footnote back-links and other links in the appendix failing WCAG contrast, because the appendix was dimmed with `opacity`. The appendix text is now dimmed with a color, and links keep their own color. (author: @mcanouil)
-- ([#15167](https://github.com/quarto-dev/quarto-cli/issues/15167)): Fix the categories of the title block failing WCAG contrast. The text now keeps its full color and only the border is softened. (author: @mcanouil)
-- ([#15169](https://github.com/quarto-dev/quarto-cli/issues/15169)): Fix links inside `h3` to `h6` headings failing WCAG contrast, because the headings were dimmed with `opacity`. (author: @mcanouil)
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Announce every link that opens a new tab to screen readers, not only links opened by `link-external-newwindow`. (author: @mcanouil)
 - ([#15306](https://github.com/quarto-dev/quarto-cli/issues/15306)): Fix the notebook preview title taking the theme's heading color on the primary-colored header bar, which left it low-contrast or unreadable with themes such as `lux` or a custom `$headings-color`. The title now uses the same color as the header buttons. (author: @SabyaXSachi)
 - ([#15401](https://github.com/quarto-dev/quarto-cli/issues/15401)): Fix overlapping links in the TOC sidebar's "Other Formats", "Other Links" and "Code Links" lists and repository actions ("Edit this page", ...), which failed WCAG 2.5.8 (Target Size). (author: @chanellebingham)
@@ -49,9 +49,6 @@ All changes included in 1.12:
 - ([#15440](https://github.com/quarto-dev/quarto-cli/issues/15440)): Announce navbar and sidebar links that open a new tab to screen readers, like other links. They still get no external link icon.
 - ([#15447](https://github.com/quarto-dev/quarto-cli/issues/15447)): Fix the dashboard card expand button drawing its icon in black, which made it nearly invisible in dark mode. The icon now uses the button's text color.
 - ([#15517](https://github.com/quarto-dev/quarto-cli/issues/15517)): Fix the collapsed "On this page" menu, shown in reader mode or when wide content overlaps the table of contents, which kept marking the section that was in view when the menu appeared and left the current section's subsections collapsed.
-- ([#14679](https://github.com/quarto-dev/quarto-cli/issues/14679)): Fix footnote back-links and other links in the appendix failing WCAG contrast, because the appendix was dimmed with `opacity`. The appendix text is now dimmed with a color, and links keep their own color. (author: @mcanouil)
-- ([#15167](https://github.com/quarto-dev/quarto-cli/issues/15167)): Fix the categories of the title block failing WCAG contrast. The text now keeps its full color and only the border is softened. (author: @mcanouil)
-- ([#15169](https://github.com/quarto-dev/quarto-cli/issues/15169)): Fix links inside `h3` to `h6` headings failing WCAG contrast, because the headings were dimmed with `opacity`. (author: @mcanouil)
 
 ## Formats
 
