@@ -1,0 +1,16 @@
+---
+format:
+  typst:
+    keep-typ: true
+margin-geometry:
+  outer:
+    width: 40mm
+_quarto:
+  tests:
+    typst:
+      ensureTypstFileRegexMatches:
+        - ['width: 40mm', 'clearance: 12pt']
+      noErrors: default
+---
+
+Plain text without margin notes.
