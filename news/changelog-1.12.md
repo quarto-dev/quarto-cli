@@ -28,9 +28,12 @@ All changes included in 1.12:
 
 ## Accessibility
 
+- ([#14679](https://github.com/quarto-dev/quarto-cli/issues/14679)): Fix footnote back-links and other links in the appendix failing WCAG contrast, because the appendix was dimmed with `opacity`. The appendix text is now dimmed with a color, and links keep their own color. (author: @mcanouil)
 - ([#14755](https://github.com/quarto-dev/quarto-cli/issues/14755)): Remove the orphan `listitem` role from citations placed in the margin and from the appendix "cite as" entry. (author: @mcanouil)
 - ([#14838](https://github.com/quarto-dev/quarto-cli/issues/14838)): Fix the floating color scheme toggle being the last stop in keyboard and screen reader order on pages without a navbar; it now comes before the main content. (author: @mcanouil)
 - ([#14969](https://github.com/quarto-dev/quarto-cli/issues/14969)): Fix the collapsed table of contents and sidebar menus, shown in reader mode or when wide content overlaps them: their toggles can now be opened with the keyboard and tell screen readers whether they are expanded, and links hidden behind or inside a closed menu no longer take focus.
+- ([#15167](https://github.com/quarto-dev/quarto-cli/issues/15167)): Fix the categories of the title block failing WCAG contrast. The text now keeps its full color and only the border is softened. (author: @mcanouil)
+- ([#15169](https://github.com/quarto-dev/quarto-cli/issues/15169)): Fix links inside `h3` to `h6` headings failing WCAG contrast, because the headings were dimmed with `opacity`. (author: @mcanouil)
 - ([#15170](https://github.com/quarto-dev/quarto-cli/issues/15170)): Fix the lightbox link of an off-theme `.light-content` or `.dark-content` image staying in the tab order and opening the hidden image. The link is now hidden together with its image. (author: @mcanouil)
 - ([#15173](https://github.com/quarto-dev/quarto-cli/issues/15173)): Fix inline links in the cells of table listings having no underline, so they are no longer marked by color alone. Links that fill a whole cell stay plain. (author: @mcanouil)
 - ([#15174](https://github.com/quarto-dev/quarto-cli/issues/15174)): Fix code blocks with the `.visually-hidden` class being reported by axe as a scrollable region without keyboard access. (author: @mcanouil)

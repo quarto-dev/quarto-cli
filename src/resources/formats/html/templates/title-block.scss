@@ -116,8 +116,8 @@ main.quarto-banner-title-block > section:first-child > h4 {
       font-size: 0.65em;
       text-transform: uppercase;
       border: solid 1px;
+      border-color: color-mix(in srgb, currentColor 60%, transparent);
       border-radius: $border-radius;
-      opacity: 0.6;
 
       a {
         color: inherit;
