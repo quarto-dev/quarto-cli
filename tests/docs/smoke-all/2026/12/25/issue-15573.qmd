@@ -1,0 +1,37 @@
+---
+title: Panel tabsets
+format:
+  epub: default
+  html:
+    theme: none
+_quarto:
+  tests:
+    epub:
+      ensureEpubFileRegexMatches:
+        - path: EPUB/text/ch001.xhtml
+          regexes:
+            - - '<h2[^>]*>One</h2>'
+              - '<p>First tab</p>'
+              - '<h2[^>]*>Two</h2>'
+              - '<p>Second tab</p>'
+              - '<p>After the tabset</p>'
+            - ['data-tabby-default', 'panel-tabset-tabby']
+    html:
+      ensureHtmlElements:
+        - ['ul.panel-tabset-tabby a[data-tabby-default]']
+        - []
+---
+
+# Chapter
+
+::: {.panel-tabset}
+## One
+
+First tab
+
+## Two
+
+Second tab
+:::
+
+After the tabset
