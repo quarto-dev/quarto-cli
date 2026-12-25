@@ -1,0 +1,67 @@
+---
+title: Figure alt text
+lang: en
+format:
+  epub: default
+  html: default
+filters:
+  - at: pre-ast
+    path: fig-alt-filter.lua
+_quarto:
+  tests:
+    epub:
+      ensureEpubFileRegexMatches:
+        - path: EPUB/text/ch001.xhtml
+          regexes:
+            - - '<div\b[^>]*\sid="fig-surus"'
+              - '<img\b[^>]*\salt="An elephant"'
+              - '<figcaption\b[^>]*>[^<]*Surus'
+              - '<a\b[^>]*\shref="[^"]*#fig-surus"'
+              - '<img\b[^>]*\salt="Left elephant"'
+              - '<img\b[^>]*\salt="Right elephant"'
+              - '<img\b[^>]*\salt=""'
+              - '<img\b[^>]*\salt="Side profile"'
+              - '<img\b[^>]*\salt="A lone elephant"'
+              - '<img\b[^>]*\salt=""[^>]*>\s*<img\b[^>]*\salt="Second elephant"'
+              - '<div\b[^>]*\sid="fig-placeholder"'
+            - - '<(div|figure)\b[^>]*\salt='
+              - '<img\b[^>]*\salt="Both views"'
+    html:
+      ensureHtmlElements:
+        - - '#fig-surus img[alt="An elephant"]'
+          - '#fig-surus figcaption'
+          - 'a.quarto-xref[href="#fig-surus"]'
+---
+
+# Elephants
+
+See @fig-surus.
+
+![Surus](img/surus.jpg){#fig-surus fig-alt="An elephant"}
+
+::: {#fig-pair fig-alt="Two elephants"}
+![](img/surus.jpg){alt="Left elephant"}
+
+![](img/surus.jpg){alt="Right elephant"}
+
+Two views
+:::
+
+::: {#fig-views layout-ncol=2 fig-alt="Both views"}
+![Front](img/surus.jpg){#fig-front alt=""}
+
+![Side](img/surus.jpg){#fig-side fig-alt="Side profile"}
+
+Views of Surus
+:::
+
+::: {#fig-single fig-alt="A lone elephant"}
+![](img/surus.jpg)
+
+Single image
+:::
+
+![Two images in one figure](img/surus.jpg){#fig-inline fig-alt="Second elephant"}
+
+::: {#fig-placeholder fig-alt="Placeholder"}
+:::
