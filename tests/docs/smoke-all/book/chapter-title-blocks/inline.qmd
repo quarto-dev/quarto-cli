@@ -1,0 +1,28 @@
+---
+title: Inline affiliations
+authors:
+  - name: Alan Kay
+    affiliation: Personal Computing Group
+  - name: Adele Goldberg
+    affiliations:
+      - ref: aff-1
+  - name: Local Colleague
+    affiliation: Local Lab
+  - name: Alan Turing
+    affiliations:
+      - id: lab
+        name: Local Lab
+  - name: Joan Clarke
+    affiliations:
+      - ref: lab
+  - name: Guest Writer
+    affiliations:
+      - ref: lab annex
+  - name: Research Colleague
+    affiliation: Research Lab
+  - name: Max Newman
+    affiliations:
+      - ref: 0
+---
+
+An inline affiliation shadows the book's definition with the same ID.

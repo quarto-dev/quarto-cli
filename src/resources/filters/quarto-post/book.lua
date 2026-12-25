@@ -20,6 +20,29 @@ local function l(text)
   return pandoc.Inlines{pandoc.RawInline('latex', text)}
 end
 
+-- The index can supply both the book title page and a preface. A byline
+-- with links or affiliations adds information beyond the cover's names.
+local function repeatsBookByline(byAuthor, typst)
+  local cover = quarto.metadata.get(typst and 'by-author' or 'author')
+  if not cover or #cover ~= #byAuthor then
+    return false
+  end
+  for i, author in ipairs(byAuthor) do
+    if author.url or author.affiliations then
+      return false
+    end
+    local name = author.name and author.name.literal
+    local coverName = cover[i]
+    if typst then
+      coverName = coverName.name and coverName.name.literal
+    end
+    if not name or not coverName or pandoc.Inlines(name) ~= pandoc.Inlines(coverName) then
+      return false
+    end
+  end
+  return true
+end
+
 -- inject metadata
 function quartoBook()
   return {
@@ -42,21 +65,30 @@ function quartoBook()
       -- using the template
       if el.attr.classes:includes('quarto-title-block') then
 
-        -- read the contents of the code cell
-        -- this should just be some metadata 
-        local renderedDoc = pandoc.read(el.text, 'markdown')
-
-        -- render the title block using the metdata and
-        -- and the template
-        local template = el.attr.attributes['template']
-
-        -- process any author information
-        local processedMeta = authors.processAuthorMeta(renderedDoc.meta) or renderedDoc.meta
+        -- Chapter front matter bypasses the document's author normalization.
+        local meta = pandoc.read(el.text, 'markdown').meta
+        meta.authors = meta.authors or meta.author
+        local bookAffiliations = quarto.metadata.get('affiliations')
+        local processedMeta = authors.processAuthorMeta(meta, bookAffiliations) or meta
 
         -- process license information for the book
         processedMeta = license.processLicenseMeta(processedMeta)
 
+        -- Suppress duplicate output only after resolving author references.
+        local noTitlePage = quarto.format.isEpubOutput() and PANDOC_WRITER_OPTIONS.epub_title_page == false
+        if el.attributes['book-index'] == 'true' and not noTitlePage then
+          local typst = quarto.format.isTypstOutput()
+          if processedMeta['by-author'] and repeatsBookByline(processedMeta['by-author'], typst) then
+            processedMeta['by-author'] = nil
+          end
+          -- The Typst book cover does not print the date.
+          if not typst and el.attributes['book-date'] == 'true' then
+            processedMeta.date = nil
+          end
+        end
+
         -- read the title block template
+        local template = el.attr.attributes['template']
         local renderedBlocks = compileTemplate(template, processedMeta)
 
         if #renderedBlocks ~= 0 then

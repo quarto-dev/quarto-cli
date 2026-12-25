@@ -1,0 +1,14 @@
+---
+title: Shared affiliation
+author:
+  - name: Marie Curie
+  - name: Irène Joliot-Curie
+    affiliations:
+      - ref: lab
+    affiliation-url: https://example.org/lab
+  - name: Pierre Curie
+    affiliation: Research Lab
+date: 2024-03-08
+---
+
+Authors with and without affiliations each need their own line.
