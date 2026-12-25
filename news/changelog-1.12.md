@@ -147,6 +147,12 @@ All changes included in 1.12:
 - ([#15063](https://github.com/quarto-dev/quarto-cli/issues/15063)): Fix a format extension's own `language` file stopping the render with a "does not exist" error, and its `metadata-files` being ignored. Both now resolve relative to the extension's directory, and per-language files such as `_language-fr.yml` load beside the `language` file. (author: @mcanouil)
 - ([#15435](https://github.com/quarto-dev/quarto-cli/pull/15435)): `quarto.system.execProcess` (the engine-extension API) ignores the Deno-specific options `uid`, `gid` and `windowsRawArguments`, which were never part of the API declared in `@quarto/types`.
 
+## Engines
+
+### `jupyter`
+
+- ([#15361](https://github.com/quarto-dev/quarto-cli/issues/15361)): Fix a render failing with `[Errno 2] No such file or directory: '<name>.quarto_ipynb'` when `quarto inspect` runs on the same document at the same time, as the Posit Publisher extension in Positron does on every save. (author: @EnginKarahan)
+
 ## Other fixes and improvements
 
 - ([#13498](https://github.com/quarto-dev/quarto-cli/issues/13498)): Add `categories` to the document schema, so it is completed, validated and listed in the HTML reference.
