@@ -34,6 +34,8 @@ title-block-affiliation-plural: "所属"
 title-block-published: "公開"
 title-block-modified: "更新日"
 title-block-keywords: "キーワード"
+title-block-author-email-label: "{0}にメールを送信"
+title-block-author-orcid-label: "{0}のORCIDプロフィール"
 
 callout-tip-title: "ヒント"
 callout-note-title: "ノート"

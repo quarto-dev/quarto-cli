@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Приналежності"
 title-block-published: "Дата публікації"
 title-block-modified: "Змінено"
 title-block-keywords: "Ключові слова"
+title-block-author-email-label: "Електронна пошта: {0}"
+title-block-author-orcid-label: "Профіль ORCID: {0}"
 
 callout-tip-title: "Порада"
 callout-note-title: "Примітка"

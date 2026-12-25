@@ -1,0 +1,29 @@
+---
+title: English author link labels
+author:
+  - name: Norah Jones
+    email: norah@example.com
+    orcid: 0000-0001-2345-6789
+    affiliations:
+      - name: Carleton University
+  - name:
+      given: Ludwig
+      non-dropping-particle: van
+      family: Beethoven
+    email: ludwig@example.com
+  - name: Jane Doe
+format:
+  html: default
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        -
+          - 'a.quarto-title-author-email[aria-label="Email Norah Jones"]'
+          - 'a.quarto-title-author-orcid[aria-label="ORCID profile for Norah Jones"]'
+          - 'a.quarto-title-author-email[aria-label="Email Ludwig van Beethoven"]'
+        -
+          - 'a[aria-label$="Jane Doe"]'
+---
+
+Without `lang`, the author email and ORCID links keep their English accessible names (#15542). An author with neither gets no link.

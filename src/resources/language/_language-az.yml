@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Qurumlar"
 title-block-published: "Dərc tarixi"
 title-block-modified: "Dəyişdirilmə tarixi"
 title-block-keywords: "Açar sözlər"
+title-block-author-email-label: "E-poçt: {0}"
+title-block-author-orcid-label: "ORCID profili: {0}"
 
 callout-tip-title: "İpucu"
 callout-note-title: "Qeyd"

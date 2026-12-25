@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Príslušnosť"
 title-block-published: "Publikované"
 title-block-modified: "Zmenené"
 title-block-keywords: "Kľúčové slová"
+title-block-author-email-label: "E-mail: {0}"
+title-block-author-orcid-label: "Profil ORCID: {0}"
 
 callout-tip-title: "Tip"
 callout-note-title: "Poznámka"

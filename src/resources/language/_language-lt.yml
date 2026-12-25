@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Organizacijos"
 title-block-published: "Paskelbta"
 title-block-modified: "Atnaujinta"
 title-block-keywords: "Raktiniai žodžiai"
+title-block-author-email-label: "El. paštas: {0}"
+title-block-author-orcid-label: "ORCID profilis: {0}"
 
 callout-tip-title: "Patarimas"
 callout-note-title: "Pastaba"

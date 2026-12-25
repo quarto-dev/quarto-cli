@@ -10639,6 +10639,8 @@ var init_yaml_intelligence_resources = __esm({
               "title-block-published": "string",
               "title-block-modified": "string",
               "title-block-keywords": "string",
+              "title-block-author-email-label": "string",
+              "title-block-author-orcid-label": "string",
               "code-summary": "string",
               "code-tools-menu-caption": "string",
               "code-tools-show-all-code": "string",
@@ -26016,12 +26018,12 @@ var init_yaml_intelligence_resources = __esm({
         mermaid: "%%"
       },
       "handlers/mermaid/schema.yml": {
-        _internalId: 230672,
+        _internalId: 230676,
         type: "object",
         description: "be an object",
         properties: {
           "mermaid-format": {
-            _internalId: 230664,
+            _internalId: 230668,
             type: "enum",
             enum: [
               "png",
@@ -26037,7 +26039,7 @@ var init_yaml_intelligence_resources = __esm({
             exhaustiveCompletions: true
           },
           theme: {
-            _internalId: 230671,
+            _internalId: 230675,
             type: "anyOf",
             anyOf: [
               {

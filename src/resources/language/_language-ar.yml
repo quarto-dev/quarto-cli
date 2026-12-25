@@ -34,6 +34,8 @@ title-block-affiliation-plural: "الانتسابات"
 title-block-published: "تاريخ النشر"
 title-block-modified: "تاريخ التعديل"
 title-block-keywords: "الكلمات المفتاحية"
+title-block-author-email-label: "إرسال بريد إلكتروني إلى {0}"
+title-block-author-orcid-label: "ملف ORCID الخاص بـ {0}"
 
 callout-tip-title: "تلميح"
 callout-note-title: "ملاحظة"

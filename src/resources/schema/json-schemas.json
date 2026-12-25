@@ -1880,6 +1880,12 @@
           "title-block-keywords": {
             "type": "string"
           },
+          "title-block-author-email-label": {
+            "type": "string"
+          },
+          "title-block-author-orcid-label": {
+            "type": "string"
+          },
           "code-summary": {
             "type": "string"
           },

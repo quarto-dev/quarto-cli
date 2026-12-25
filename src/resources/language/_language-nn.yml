@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Tilknytingar"
 title-block-published: "Publisert"
 title-block-modified: "Endra"
 title-block-keywords: "Nøkkelord"
+title-block-author-email-label: "Send e-post til {0}"
+title-block-author-orcid-label: "ORCID-profil for {0}"
 
 callout-tip-title: "Tips"
 callout-note-title: "Obs"
