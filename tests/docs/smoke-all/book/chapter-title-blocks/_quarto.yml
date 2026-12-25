@@ -1,0 +1,32 @@
+project:
+  type: book
+
+book:
+  title: Chapter title blocks
+  author:
+    - name: Book Author
+      id: writer
+      affiliation: Research Lab
+  date-format: long
+  chapters:
+    - index.qmd
+    - author.qmd
+    - date-only.qmd
+    - authors.qmd
+    - linked.qmd
+    - shared.qmd
+    - inline.qmd
+
+affiliations:
+  - id: aff-1
+    name: Computing Lab
+  - id: lab
+    name: Research Lab
+  - id: lab annex
+    name: Annex
+  - id: "0"
+    name: Computing Centre
+
+format:
+  docx: default
+  epub: default

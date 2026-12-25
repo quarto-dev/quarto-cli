@@ -1,0 +1,9 @@
+---
+title: One author
+subtitle: Chapter subtitle
+author: Ada Lovelace
+date: 2024-03-05
+abstract: Chapter abstract.
+---
+
+Chapter body.

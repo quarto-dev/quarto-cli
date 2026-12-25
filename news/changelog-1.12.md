@@ -103,6 +103,10 @@ All changes included in 1.12:
 
 ## Projects
 
+### `book`
+
+- ([#15475](https://github.com/quarto-dev/quarto-cli/issues/15475)): Chapter title blocks in single-file books now accept both `author` and `authors` and show the date even when no author is listed. (author: @Dopetaiga)
+
 ### `website`
 
 - ([#15269](https://github.com/quarto-dev/quarto-cli/pull/15269)): Fix listing `image-alt` values containing quotes or `&` rendering broken or double-escaped alt text. (author: @mcanouil)

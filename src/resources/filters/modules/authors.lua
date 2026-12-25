@@ -277,14 +277,12 @@ local function deepCopy(original)
 	return copy
 end
 
--- Finds a matching affiliation by looking through a list
--- of affiliations (ignoring the id)
-local function findMatchingAffililation(affiliation, affiliations)
+-- A book or chapter may reference an explicit ID even if an earlier
+-- shorthand affiliation has the same name and other fields.
+local function findMatchingAffililation(affiliation, affiliations, requiredId)
   for i, existingAffiliation in ipairs(affiliations) do
 
-    -- an affiliation matches if the fields other than id
-    -- are identical
-    local matches = true
+    local matches = not requiredId or requiredId == existingAffiliation[kId]
     for j, field in ipairs(kAffiliationFields) do
       if field ~= kId and matches then
         matches = affiliation[field] == existingAffiliation[field]
@@ -302,13 +300,20 @@ end
 -- Add an affiliation to the list of affiliations if needed
 -- and return either the exist affiliation, or the newly
 -- added affiliation with a proper id
-local function maybeAddAffiliation(affiliation, affiliations)
-  local existingAff = findMatchingAffililation(affiliation, affiliations)
+local function maybeAddAffiliation(affiliation, affiliations, reservedIds)
+  local existingAff = findMatchingAffililation(affiliation, affiliations, reservedIds and affiliation[kId])
   if existingAff == nil then
     local affiliationNumber = #affiliations + 1
-    local affiliationId = 'aff-' .. affiliationNumber
     if affiliation[kId] == nil then
+      local n = affiliationNumber
+      while reservedIds and reservedIds['aff-' .. n] do
+        n = n + 1
+      end
+      local affiliationId = 'aff-' .. n
       affiliation[kId] = { pandoc.Str(affiliationId) }
+      if reservedIds then
+        reservedIds[affiliationId] = true
+      end
     end
     affiliations[affiliationNumber] = affiliation
     return affiliation
@@ -354,8 +359,9 @@ end
 
 -- Finds a matching affiliation by id
 local function findAffiliation(id, affiliations)
+  local ref = pandoc.utils.stringify(id)
   for i, affiliation in ipairs(affiliations) do
-    if affiliation[kId][1].text == id[1].text then
+    if pandoc.utils.stringify(affiliation[kId]) == ref then
       return affiliation
     end
   end
@@ -517,7 +523,7 @@ local function processNameOrInstitutionObj(keyName, valueRaw, authors, affiliati
       local refStr = pandoc.utils.stringify(valueRaw.ref)
 
       -- discover the reference (could be author or affiliation)
-      local affiliation = findAffiliation({{ text = refStr }}, affiliations)
+      local affiliation = findAffiliation(valueRaw.ref, affiliations)
       if affiliation then
         return { institution = affiliation }
       else
@@ -663,7 +669,7 @@ end
 -- entry with a single id)
 local function remapAuthorAffiliations(fromId, toId, authors)
   for i, author in ipairs(authors) do
-    for j, affiliation in ipairs(author[kAffiliations]) do
+    for j, affiliation in ipairs(author[kAffiliations] or {}) do
       local existingRefId = affiliation[kRef]
       if existingRefId == fromId then
         affiliation[kRef] = toId
@@ -821,7 +827,13 @@ local function byAuthors(authors, affiliations)
       if authorAffiliations then
         for j, affilRef in ipairs(authorAffiliations) do
           local id = affilRef[kRef]
-          author[kAffiliations][j] = findAffiliation(id, affiliations)
+          local affiliation = findAffiliation(id, affiliations)
+          if affilRef[kUrl] then
+            -- An author's link must not change another author's institution.
+            affiliation = deepCopy(affiliation)
+            affiliation[kUrl] = affilRef[kUrl]
+          end
+          author[kAffiliations][j] = affiliation
         end
       end
     end
@@ -831,12 +843,13 @@ end
 
 -- Finds a matching author by affiliation id
 local function findAffiliationAuthors(id, authors)
+  local ref = pandoc.utils.stringify(id)
   local matchingAuthors = {}
   for i, author in ipairs(authors) do
     local authorAffils = author[kAffiliations]
     if authorAffils then
       for j, authorAffil in ipairs(authorAffils) do
-        if authorAffil[kRef][1].text == id[1].text then
+        if pandoc.utils.stringify(authorAffil[kRef]) == ref then
           matchingAuthors[#matchingAuthors + 1] = author
         end
       end
@@ -1028,8 +1041,11 @@ local function processAuthor(value)
   end
 
   -- If there is an affiliation url, forward that along
-  if authorAffiliations and affiliationUrl then
-    authorAffiliations[1][kUrl] = affiliationUrl
+  if affiliationUrl then
+    local first = authorAffiliations[1] or (author[kAffiliations] and author[kAffiliations][1])
+    if first then
+      first[kUrl] = affiliationUrl
+    end
   end
 
   return {
@@ -1038,7 +1054,7 @@ local function processAuthor(value)
   }
 end
 
-local function processAuthorMeta(meta)
+local function processAuthorMeta(meta, bookAffiliations)
 
   -- prevents the front matter for markdown from containing
   -- all the rendered author information that we generate
@@ -1081,6 +1097,26 @@ local function processAuthorMeta(meta)
   -- the normalized affilations
   local affiliations = {}
 
+  -- Reserve explicit IDs during both book and chapter normalization.
+  -- Chapters receive the book's affiliations after they are normalized.
+  local reservedIds
+  if param("single-file-book", false) then
+    reservedIds = {}
+    local function reserveIds(values)
+      if not values then return end
+      for _, value in ipairs(values[kId] and {values} or values) do
+        if value[kId] then
+          reservedIds[pandoc.utils.stringify(value[kId])] = true
+        end
+      end
+    end
+    reserveIds(bookAffiliations)
+    reserveIds(meta[kAffiliations])
+    for _, raw in ipairs(authorsRaw or {}) do
+      reserveIds(raw[kAffiliations] or raw[kAffiliation])
+    end
+  end
+
   if authorsRaw then
     for i,v in ipairs(authorsRaw) do
       local authorAndAffiliations = processAuthor(v)
@@ -1099,7 +1135,7 @@ local function processAuthorMeta(meta)
       -- assigning an id if needed
       if authorAffils ~= nil then
         for i,v in ipairs(authorAffils) do
-          local affiliation = maybeAddAffiliation(v, affiliations)
+          local affiliation = maybeAddAffiliation(v, affiliations, reservedIds)
           setAffiliation(author, { ref=affiliation[kId] })
         end
       end
@@ -1115,7 +1151,7 @@ local function processAuthorMeta(meta)
     local explicitAffils = processAffiliation(nil, affiliationsRaw)
     if explicitAffils then
       for i,affiliation in ipairs(explicitAffils) do
-        local addedAffiliation = maybeAddAffiliation(affiliation, affiliations)
+        local addedAffiliation = maybeAddAffiliation(affiliation, affiliations, reservedIds)
 
         -- for any authors that are using this affiliation, fix up their reference
         if affiliation[kId] ~= addedAffiliation[kId] then
@@ -1133,7 +1169,7 @@ local function processAuthorMeta(meta)
     for i,institute in ipairs(instituteRaw) do
       -- add the affiliation
       local affiliation = processAffilationObj({ name=institute })
-      local addedAffiliation = maybeAddAffiliation(affiliation, affiliations)
+      local addedAffiliation = maybeAddAffiliation(affiliation, affiliations, reservedIds)
 
       -- note the reference on the author
       -- if there aren't enough authors, attach the affiliations to the
@@ -1148,7 +1184,18 @@ local function processAuthorMeta(meta)
     end
   end
 
-  -- validate that every author affiliation has a corresponding 
+  -- A chapter may reference an affiliation from the book. Resolve local
+  -- definitions (including inline ones) first, then fill only missing IDs.
+  if bookAffiliations then
+    for _, affiliation in ipairs(bookAffiliations) do
+      local id = affiliation[kId]
+      if id and not findAffiliation(id, affiliations) and #findAffiliationAuthors(id, authors) > 0 then
+        affiliations[#affiliations + 1] = processAffilationObj(affiliation)
+      end
+    end
+  end
+
+  -- validate that every author affiliation has a corresponding
   -- affiliation defined in the affiliations key
   validateRefs(authors, affiliations)
 

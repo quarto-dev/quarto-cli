@@ -1,0 +1,8 @@
+---
+title: Linked author
+author:
+  name: Katherine Johnson
+  url: https://example.org/person
+---
+
+An author link does not require an affiliation.

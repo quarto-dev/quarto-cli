@@ -1,0 +1,17 @@
+---
+title: Affiliated author
+author: Ignored Author
+authors:
+  - name: Independent Author
+  - name: Yale Colleague
+    affiliation: Yale University
+  - name: Grace Hopper
+    affiliations:
+      - ref: lab
+affiliations:
+  - id: lab
+    name: Yale University
+date: 2024-03-07
+---
+
+An explicit authors list and chapter-local affiliations take precedence.
