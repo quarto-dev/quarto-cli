@@ -430,18 +430,34 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       }
     };
 
+    // Entirely inside: a control partly outside may still be sliding out.
+    const isInViewport = (candidate) => {
+      const rect = candidate.getBoundingClientRect();
+      return (
+        rect.top >= 0 &&
+        rect.left >= 0 &&
+        rect.bottom <= window.innerHeight &&
+        rect.right <= window.innerWidth
+      );
+    };
+
     // Focuses the first candidate that can take focus now: `focus()` is a
     // no-op on hidden or disabled elements. Below the breakpoints `el` is
     // hidden, so fall back to the hamburger button (websites), then to the
     // skip link's target, the main content, which has tabindex="-1".
+    // Controls outside the viewport also accept focus (the hamburger button
+    // while the header is scrolled away), so skip them, except `node`, which
+    // already had focus, and the main content, which can exceed the viewport.
     const kFocusableSelector =
       'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
     const restoreFocus = (node) => {
       const skipLink = window.document.getElementById("quarto-skip-link");
       const candidates = [
         node,
-        ...el.querySelectorAll(kFocusableSelector),
-        window.document.querySelector(".quarto-btn-toggle"),
+        ...[
+          ...el.querySelectorAll(kFocusableSelector),
+          ...window.document.querySelectorAll(".quarto-btn-toggle"),
+        ].filter(isInViewport),
         skipLink
           ? window.document.getElementById(skipLink.hash.slice(1))
           : null,
