@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Afiliasi"
 title-block-published: "Diterbitkan"
 title-block-modified: "Diubah"
 title-block-keywords: "Kata kunci"
+title-block-author-email-label: "Kirim email ke {0}"
+title-block-author-orcid-label: "Profil ORCID {0}"
 
 callout-tip-title: "Tip"
 callout-note-title: "Catatan"

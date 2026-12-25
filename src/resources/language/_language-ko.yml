@@ -34,6 +34,8 @@ title-block-affiliation-plural: "소속"
 title-block-published: "공개"
 title-block-modified: "수정"
 title-block-keywords: "키워드"
+title-block-author-email-label: "{0}에게 이메일 보내기"
+title-block-author-orcid-label: "{0}의 ORCID 프로필"
 
 callout-tip-title: "힌트"
 callout-note-title: "노트"

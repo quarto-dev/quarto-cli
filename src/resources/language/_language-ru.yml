@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Принадлежности"
 title-block-published: "Дата публикации"
 title-block-modified: "Файл изменен"
 title-block-keywords: "Ключевые слова"
+title-block-author-email-label: "Электронная почта: {0}"
+title-block-author-orcid-label: "Профиль ORCID: {0}"
 
 callout-tip-title: "Совет"
 callout-note-title: "Уведомление"

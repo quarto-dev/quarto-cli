@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Afiliacions"
 title-block-published: "Publicat"
 title-block-modified: "Modificat"
 title-block-keywords: "Paraules clau"
+title-block-author-email-label: "Envia un correu electrònic a {0}"
+title-block-author-orcid-label: "Perfil ORCID de {0}"
 
 callout-tip-title: "Consell"
 callout-note-title: "Nota"

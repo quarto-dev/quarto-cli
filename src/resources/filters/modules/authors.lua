@@ -206,6 +206,11 @@ local kAbstractLbl = 'abstract'
 local kKeywordsLbl = 'keywords'
 local kRelatedFormats = 'related_formats'
 
+-- labels of an individual author: the accessible names of the icon-only links
+-- to the author's email and ORCID profile
+local kEmailLbl = 'email'
+local kOrcidLbl = 'orcid'
+
 -- affiliation fields that might be parsed into other fields
 -- (e.g. if we see affiliation-url with author, we make that affiliation/url)
 local kAffiliationUrl = 'affiliation-url'
@@ -922,6 +927,42 @@ local function computeLabels(authors, affiliations, meta)
   return meta
 end
 
+-- Fills the {0} placeholder of a localized string with an author's name.
+-- The name is inserted as inlines rather than as text, so that shortcodes
+-- in the name are still resolved.
+local function authorLabel(template, name)
+  local before, after = template:match("^(.-){0}(.*)$")
+  if before == nil then
+    return pandoc.Inlines({pandoc.Str(template)})
+  end
+  local label = pandoc.Inlines({pandoc.Str(before)})
+  label:extend(quarto.utils.as_inlines(name))
+  label:insert(pandoc.Str(after))
+  return label
+end
+
+-- Resolve localized labels for the links of each author
+local function computeAuthorLabels(authors)
+  if _quarto.format.isAstOutput() then
+    return
+  end
+
+  local language = param("language", nil);
+  for _, author in ipairs(authors) do
+    local name = author[kName] and author[kName][kLiteralName]
+    local labels = {}
+    if author[kEmail] then
+      labels[kEmailLbl] = authorLabel(language["title-block-author-email-label"], name)
+    end
+    if author[kOrcid] then
+      labels[kOrcidLbl] = authorLabel(language["title-block-author-orcid-label"], name)
+    end
+    if next(labels) ~= nil then
+      author[kLabels] = labels
+    end
+  end
+end
+
 -- Get a letter for a number 
 local function letter(number)
   number = number%26
@@ -1161,6 +1202,9 @@ local function processAuthorMeta(meta)
     auth[kNumber] = i
     auth[kLetter] = letter(i)
   end
+
+  -- Provide localized labels for the links of each author
+  computeAuthorLabels(authors)
 
   -- Write the normalized data back to metadata
   if #authors ~= 0 then

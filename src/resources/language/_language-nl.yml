@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Affiliaties"
 title-block-published: "Publicatiedatum"
 title-block-modified: "Gewijzigd"
 title-block-keywords: "Trefwoorden"
+title-block-author-email-label: "E-mail sturen naar {0}"
+title-block-author-orcid-label: "ORCID-profiel van {0}"
 
 callout-tip-title: "Tip"
 callout-note-title: "Opmerking"

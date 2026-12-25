@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Affiliations"
 title-block-published: "Date de publication"
 title-block-modified: "Modifié"
 title-block-keywords: "Mots clés"
+title-block-author-email-label: "Envoyer un e-mail à {0}"
+title-block-author-orcid-label: "Profil ORCID de {0}"
 
 callout-tip-title: "Astuce"
 callout-note-title: "Note"
