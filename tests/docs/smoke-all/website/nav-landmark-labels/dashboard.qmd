@@ -1,0 +1,23 @@
+---
+title: Tableau de bord
+format: dashboard
+lang: fr
+page-layout: full
+_quarto:
+  tests:
+    dashboard:
+      ensureHtmlElements:
+        -
+          - '#quarto-header > nav.navbar[aria-label="Site web"]'
+          - 'nav.page-navigation[aria-label="Page"]'
+          - '#quarto-dashboard-header > nav[aria-label="Page (Tableau de bord)"]'
+          - '#quarto-dashboard-header button[aria-controls="dashboard-collapse"][aria-label="Basculer la navigation"]'
+---
+
+# Résumé
+
+The dashboard tabs, website navbar and page navigation need distinct names (#14809).
+
+# Détails
+
+The button that reveals the tabs uses the document language.

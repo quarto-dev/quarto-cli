@@ -4,7 +4,11 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 
-import { kToggleDarkMode } from "../../config/constants.ts";
+import {
+  kNavigationPageLabel,
+  kToggleDarkMode,
+  kToggleNavigation,
+} from "../../config/constants.ts";
 import { FormatLanguage } from "../../config/types.ts";
 import { Document, Element } from "../../core/deno-dom.ts";
 import { recursiveApplyFillClasses } from "./format-dashboard-layout.ts";
@@ -32,6 +36,28 @@ export function processPages(
   dashboardMeta: DashboardMeta,
   language: FormatLanguage,
 ) {
+  // The header is present even without page tabs. Set labels on the DOM so
+  // quotes in language overrides are escaped when the HTML is serialized.
+  const navbarEl = doc.querySelector("#quarto-dashboard-header .navbar");
+  const togglerEl = navbarEl?.querySelector(".navbar-toggler");
+  if (navbarEl && !navbarEl.hasAttribute("aria-label")) {
+    let label = language[kNavigationPageLabel]?.trim() || "Page";
+    // A website's previous/next links already use the page label.
+    if (doc.querySelector("nav.page-navigation")) {
+      const title = navbarEl.querySelector(".navbar-title-text")?.textContent
+        .trim() ||
+        doc.querySelector("title")?.textContent.trim() || "Dashboard";
+      label += ` (${title})`;
+    }
+    navbarEl.setAttribute("aria-label", label);
+  }
+  if (togglerEl && !togglerEl.hasAttribute("aria-label")) {
+    togglerEl.setAttribute(
+      "aria-label",
+      language[kToggleNavigation]?.trim() || "Toggle navigation",
+    );
+  }
+
   // Find the pages, if any
   const pageNodes = doc.querySelectorAll(`.${kPageClass}`);
   if (pageNodes.length === 0) {
@@ -45,8 +71,6 @@ export function processPages(
     contentEl.classList.add(kDashboardPagesClass);
   }
 
-  // Find the navbar, which will be using to make navigation
-  const navbarEl = doc.querySelector("#quarto-dashboard-header .navbar");
   if (!navbarEl) {
     throw new Error(
       "Expected a navbar in the dashboard output since pages are specified.",
@@ -62,10 +86,7 @@ export function processPages(
   }
 
   // Mark the toggle button visible
-  const navbarTogglerEl = navbarEl.querySelector(".navbar-toggler");
-  if (navbarTogglerEl) {
-    navbarTogglerEl.classList.remove("hidden");
-  }
+  togglerEl?.classList.remove("hidden");
 
   // Add a dark mode toggle if needed
   // If dark and light themes are provided, inject a toggle into the correct spot

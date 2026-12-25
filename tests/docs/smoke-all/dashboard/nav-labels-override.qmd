@@ -1,0 +1,18 @@
+---
+format: dashboard
+language:
+  navigation-page-label: 'Pages "A & B"'
+  toggle-navigation: 'Show "A & B"'
+_quarto:
+  tests:
+    dashboard:
+      ensureHtmlElements:
+        -
+          - >-
+            #quarto-dashboard-header > nav[aria-label='Pages "A & B"']
+          - >-
+            #quarto-dashboard-header button[aria-label='Show "A & B"']
+---
+
+Even without a title or page tabs, the dashboard header should preserve
+quotes and ampersands in custom labels (#14809).
