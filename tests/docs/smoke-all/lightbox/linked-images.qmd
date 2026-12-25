@@ -1,0 +1,38 @@
+---
+format: html
+lightbox: auto
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        - - 'a.custom[href="https://quarto.org"][title="Quarto"] > img'
+          - '.quarto-layout-cell a[href="https://quarto.org/docs/guide/"] > img'
+          - '.quarto-layout-cell a[href="https://quarto.org/docs/reference/"] > img'
+          - '.column-margin > .quarto-figure a[href="https://example.org/margin"] > img'
+          - '#fig-linked a[href="https://example.org/figure"] > img'
+          - '#fig-left a[href="https://example.org/subfigure"] > img'
+          - '#fig-right a.lightbox > img'
+      ensureHtmlElementCount:
+        selectors: '.lightbox'
+        counts: 1
+---
+
+[![Quarto](images/mv-0.jpg)](https://quarto.org "Quarto"){.custom}
+
+::: {layout-ncol=2}
+[![Guide](images/mv-1.jpg)](https://quarto.org/docs/guide/)
+
+[![Reference](images/mv-2.jpg)](https://quarto.org/docs/reference/)
+:::
+
+[![Margin](images/mv-0.jpg){.column-margin}](https://example.org/margin)
+
+[![Linked figure](images/mv-0.jpg){#fig-linked}](https://example.org/figure)
+
+::: {#fig-pair layout-ncol=2}
+[![Linked](images/mv-1.jpg){#fig-left}](https://example.org/subfigure)
+
+![Unlinked](images/mv-2.jpg){#fig-right}
+
+Only the unlinked image should open in a lightbox.
+:::
