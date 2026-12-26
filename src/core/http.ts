@@ -18,6 +18,8 @@ import {
   isPdfContent,
   isTextContent,
   kTextHtml,
+  kTextMarkdown,
+  kTextPlain,
 } from "./mime.ts";
 import { logError } from "./log.ts";
 import { pathWithForwardSlashes } from "./path.ts";
@@ -44,9 +46,10 @@ export function httpFileRequestHandler(
       fileResponse = await options.onFile(filePath, req);
     }
     if (!fileResponse) {
+      const body = readFileSync(filePath);
       fileResponse = {
-        contentType: contentType(filePath),
-        body: readFileSync(filePath),
+        contentType: contentType(filePath) ?? utf8TextContentType(body),
+        body,
       };
     }
 
@@ -187,6 +190,28 @@ export function httpControlRequestHandler(
   };
 }
 
+// Keep the original type (or none) unless the entire file is UTF-8 text.
+function utf8TextContentType(content: Uint8Array, type?: string) {
+  if (content.length === 0 || content.includes(0)) {
+    return type;
+  }
+  // Validate large files without allocating a string the size of the file.
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const chunkSize = 64 * 1024;
+  try {
+    for (let start = 0; start < content.length; start += chunkSize) {
+      const end = start + chunkSize;
+      decoder.decode(content.subarray(start, end), {
+        stream: end < content.length,
+      });
+    }
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e;
+    return type;
+  }
+  return `${type ?? kTextPlain}; charset=utf-8`;
+}
+
 export function httpContentResponse(
   content: Uint8Array | string,
   contentType?: string,
@@ -197,6 +222,10 @@ export function httpContentResponse(
   // content headers
   const headers = new Headers();
   headers.set("Content-Length", content.byteLength.toString());
+  // Avoid overriding encoding declarations in HTML, XML, SVG and CSS.
+  if (contentType === kTextPlain || contentType === kTextMarkdown) {
+    contentType = utf8TextContentType(content, contentType);
+  }
   if (contentType) {
     headers.set("Content-Type", contentType);
   }
