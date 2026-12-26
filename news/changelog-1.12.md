@@ -4,6 +4,7 @@ All changes included in 1.12:
 
 - ([#15394](https://github.com/quarto-dev/quarto-cli/issues/15394)): Fix Word callouts ending with an extra empty line when their content ends with text, a list or a code block (regression introduced in v1.8.1), and `simple` and `minimal` callouts ending with a table making Word refuse to open the document and LibreOffice show their content outside the callout box. (reported by @JoKeyser)
 - ([#15486](https://github.com/quarto-dev/quarto-cli/issues/15486)): Fix Quarto installing and starting on macOS older than 14 (Sonoma), where HTML renders and `quarto check` then failed with `Theme file compilation failed` (regression introduced in v1.10.18, whose bundled Dart Sass needs macOS 14). The macOS installer now refuses to install on older macOS, and `quarto` stops with an error explaining the requirement, which `QUARTO_SKIP_MACOS_VERSION_CHECK=1` bypasses. With `QUARTO_DART_SASS` pointing to an existing Sass, which replaces the bundled one, `quarto` requires macOS 12 instead, but the installer still requires macOS 14, so use the macOS tarball on macOS 12 and 13.
+- ([#15551](https://github.com/quarto-dev/quarto-cli/pull/15551)): Fix the `quarto preview` service for Python Shiny documents not listening on the port it reports, so IDE re-render and stop requests for those documents failed (regression introduced in v1.8.3). See [PSA-2026-0021](https://docs.posit.co/announcements/posts/PSA-2026-0021.html).
 
 ## Dependencies
 
@@ -124,6 +125,9 @@ All changes included in 1.12:
 
 - ([#14783](https://github.com/quarto-dev/quarto-cli/issues/14783)): Fix `quarto preview` ignoring project metadata contributed by an extension, such as `brand`. Contributed project metadata now applies to every command that builds a project context, `quarto inspect` included. (author: @mcanouil)
 - ([#15266](https://github.com/quarto-dev/quarto-cli/issues/15266)): Fix `quarto preview` keeping the project metadata an extension contributed at startup, such as `brand`, after its `_extension.yml` changes.
+- ([#15550](https://github.com/quarto-dev/quarto-cli/issues/15550)): Fix `quarto preview` returning an error for a folder whose name contains `%`, a space or a non-ASCII character when it is opened without a trailing slash. The redirect that adds the trailing slash now percent-encodes the folder name.
+- ([#15551](https://github.com/quarto-dev/quarto-cli/pull/15551)): Fix security issues in the `quarto preview` server. See [PSA-2026-0011](https://docs.posit.co/announcements/posts/PSA-2026-0011.html).
+- ([#15551](https://github.com/quarto-dev/quarto-cli/pull/15551)): Remove the legacy re-render requests sent by RStudio 2022.07 and earlier. Re-render on save no longer works in those versions; preview and stop still do. See [PSA-2026-0011](https://docs.posit.co/announcements/posts/PSA-2026-0011.html).
 
 ### `quarto render`
 
@@ -134,6 +138,10 @@ All changes included in 1.12:
 
 - ([#15490](https://github.com/quarto-dev/quarto-cli/pull/15490)): `quarto run`, project `pre-render`/`post-render` scripts and `ipynb-filters` now print a one-time warning when they run a TypeScript or JavaScript script on Deno: starting with Quarto 1.13 these scripts run on Node by default, and scripts that use the `Deno` API or `stdlib/*` imports may need changes (see <https://quarto.org/docs/projects/scripts-deno-to-node.html>). Quarto's own bundled scripts never show it. Set `QUARTO_RUN_DENO_NOTICE=0` to hide the warning.
 
+### `quarto use`
+
+- ([#14907](https://github.com/quarto-dev/quarto-cli/issues/14907)): Fix the `vscode.svg` image shipped with `quarto use binder` making macOS Finder, Spotlight and QuickLook thumbnailing consume hundreds of gigabytes of memory.
+
 ## Extensions
 
 - ([#15063](https://github.com/quarto-dev/quarto-cli/issues/15063)): Fix a format extension's own `language` file stopping the render with a "does not exist" error, and its `metadata-files` being ignored. Both now resolve relative to the extension's directory, and per-language files such as `_language-fr.yml` load beside the `language` file. (author: @mcanouil)
@@ -141,7 +149,7 @@ All changes included in 1.12:
 
 ## Other fixes and improvements
 
-- ([#15545](https://github.com/quarto-dev/quarto-cli/issues/15545)): Detect circular includes between included files and report the file that caused the loop instead of overflowing the stack or exhausting memory.
+- ([#13498](https://github.com/quarto-dev/quarto-cli/issues/13498)): Add `categories` to the document schema, so it is completed, validated and listed in the HTML reference.
 - ([#14389](https://github.com/quarto-dev/quarto-cli/pull/14389)): Add `ar` (Arabic) language translation. The `skip-to-content`, `navigation-*-label`, `scrollable-*-label`, `link-external-newwindow-label`, `announcement-dismiss-label` and `revealjs-menu-button-label` keys use reviewed machine translation. (author: @ezAldinWaez)
 - ([#14822](https://github.com/quarto-dev/quarto-cli/issues/14822)): Translate the `tools-share`, `tools-download`, and `skip-to-content` language keys in Greek. (author: @sogav21)
 - ([#14822](https://github.com/quarto-dev/quarto-cli/issues/14822)): The Lithuanian search label and the Swedish caution callout title no longer fall back to English.
@@ -155,3 +163,4 @@ All changes included in 1.12:
 - ([#15325](https://github.com/quarto-dev/quarto-cli/issues/15325)): Validate and offer completion for `column`, `fig-column` and `tbl-column` in document front matter for HTML, PDF/LaTeX and Typst, the formats that lay them out. They already took effect there, but an invalid value was silently accepted.
 - ([#15341](https://github.com/quarto-dev/quarto-cli/issues/15341)): Fix non-ASCII characters in large output from external tools such as Pandoc, knitr or LaTeX occasionally turning into `�`.
 - ([#15427](https://github.com/quarto-dev/quarto-cli/pull/15427)): Sort directory entries by name in a locale-independent order when listing themes in `quarto capabilities`, choosing a brand extension with `quarto use brand`, loading bslib component SCSS files, writing MECA manifest entries for files in supporting directories, and discovering extensions, where the new order can change which extension Quarto uses for a duplicate ID or which value it uses for a conflicting project option such as `execute-dir`.
+- ([#15545](https://github.com/quarto-dev/quarto-cli/issues/15545)): Detect circular includes between included files and report the file that caused the loop instead of overflowing the stack or exhausting memory.

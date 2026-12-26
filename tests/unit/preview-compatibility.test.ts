@@ -53,7 +53,7 @@ unitTest(
       // undefined, the preview process was started with flags.to = "html".
       // The check must return false so the IDE restarts the process.
       const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: undefined },
+        { path: file, format: undefined },
         project,
         "html",
       );
@@ -91,7 +91,7 @@ unitTest(
 
       // No frontmatter edit — still html, process locked to html.
       const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: undefined },
+        { path: file, format: undefined },
         project,
         "html",
       );
@@ -132,7 +132,7 @@ unitTest(
       );
 
       const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: undefined },
+        { path: file, format: undefined },
         project,
         "typst",
       );
@@ -186,7 +186,7 @@ unitTest(
       HttpDevServerRenderMonitor.onRenderStart();
       try {
         const compatible = await previewRenderRequestIsCompatible(
-          { version: 2, path: file, format: undefined },
+          { path: file, format: undefined },
           project,
           "html",
         );
@@ -474,45 +474,6 @@ unitTest(
 );
 
 unitTest(
-  "previewRenderRequestIsCompatible - version 1 short-circuits without consulting project",
-  async () => {
-    await initYamlIntelligenceResourcesFromFilesystem();
-
-    const tmpDir = Deno.makeTempDirSync({ prefix: "quarto-test" });
-    const file = join(tmpDir, "test.qmd");
-
-    try {
-      Deno.writeTextFileSync(
-        file,
-        "---\ntitle: test\nformat: html\n---\n",
-      );
-
-      const nbContext = notebookContext();
-      const project = await singleFileProjectContext(file, nbContext);
-
-      // v1 requests originate from RStudio's preview pipeline, which
-      // manages its own compatibility state. The function must return
-      // true without consulting the project or the file's frontmatter.
-      // Passing a format that would normally fail (typst vs html
-      // frontmatter) proves the short-circuit ignores format entirely.
-      const compatible = await previewRenderRequestIsCompatible(
-        { version: 1, path: file, format: undefined },
-        project,
-        "typst",
-      );
-
-      assertEquals(
-        compatible,
-        true,
-        "v1 must return true unconditionally regardless of format mismatch",
-      );
-    } finally {
-      Deno.removeSync(tmpDir, { recursive: true });
-    }
-  },
-);
-
-unitTest(
   "previewRenderRequestIsCompatible - pinned request.format matches flags.to without invalidating cache",
   async () => {
     await initYamlIntelligenceResourcesFromFilesystem();
@@ -537,7 +498,7 @@ unitTest(
       // or consulting fileInformationCache. The compatibility verdict
       // therefore depends only on the pinned format vs flags.to.
       const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: "html" },
+        { path: file, format: "html" },
         project,
         "html",
       );
@@ -588,7 +549,7 @@ unitTest(
       // flags.to. The verdict reflects the pinned value directly; the
       // file's frontmatter (also html) is not consulted.
       const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: "typst" },
+        { path: file, format: "typst" },
         project,
         "html",
       );
@@ -641,7 +602,7 @@ unitTest(
       );
 
       const compatible = await previewRenderRequestIsCompatible(
-        { version: 2, path: file, format: undefined },
+        { path: file, format: undefined },
         project,
         "html",
       );
