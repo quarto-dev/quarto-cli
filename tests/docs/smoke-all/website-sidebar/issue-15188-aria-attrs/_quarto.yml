@@ -5,7 +5,7 @@ website:
   title: "ARIA attributes"
   navbar:
     left:
-      - text: "Guides"
+      - text: "**Guides**"
         menu:
           - text: "One"
             href: index.qmd

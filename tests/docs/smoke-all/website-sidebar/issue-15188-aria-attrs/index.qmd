@@ -8,7 +8,7 @@ _quarto:
     html:
       ensureHtmlElements:
         -
-          - 'a.nav-link.dropdown-toggle[role="button"]'
+          - 'button.nav-link.dropdown-toggle[type="button"][aria-expanded="false"] .menu-text strong'
           - 'a.quarto-navigation-tool.dropdown-toggle[role="button"]'
           - '#quarto-sidebar a.sidebar-link.active[aria-current="page"]'
           - '#quarto-sidebar a.sidebar-link[href$="page2.html"]:not([aria-current])'

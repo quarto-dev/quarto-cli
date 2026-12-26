@@ -213,6 +213,16 @@ nav .dropdown-item i {
   padding-right: 0.6rem;
 }
 
+// Match the full-width links in a collapsed navbar. Inherit navbar typography
+// (e.g. lux) with low specificity so themes can still style .nav-link directly.
+.navbar-nav :where(button.nav-link) {
+  width: 100%;
+  text-align: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  text-shadow: inherit;
+}
+
 nav .nav-item.compact .nav-link {
   padding-left: 0.5rem;
   padding-right: 0.5rem;
