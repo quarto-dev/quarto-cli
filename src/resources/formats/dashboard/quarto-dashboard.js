@@ -135,21 +135,21 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   }
 
   // A held arrow can exceed the browser's history API rate limit. Push the
-  // first page immediately, then replace that entry with the final page.
+  // first activated page immediately, then replace only that history entry.
   let arrowNavigation;
   function setPageHash(hash, replace = false) {
     const baseUrl = QuartoDashboardUtils.urlWithoutHash(window.location.href);
     try {
+      const previous = history.state;
       QuartoDashboardUtils.setLocation(baseUrl + hash, replace);
+      // Each push creates a new state object, even after going Back when
+      // history.length may stay the same.
+      return history.state !== previous ? history.state : undefined;
     } catch (error) {
       if (error.name !== "SecurityError") throw error;
       // If the limit was already reached, use a native fragment navigation
       // once, on release. A fragment jump can move focus out of the tablist.
-      if (arrowNavigation) {
-        arrowNavigation.hash = hash;
-        arrowNavigation.replace = false;
-        return;
-      }
+      if (arrowNavigation) return;
       const focused = document.activeElement;
       if (replace) {
         window.location.replace(hash);
@@ -162,9 +162,9 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   function finishArrowNavigation() {
     const pending = arrowNavigation;
     arrowNavigation = undefined;
-    if (pending?.hash && pending.hash !== window.location.hash) {
-      setPageHash(pending.hash, pending.replace);
-    }
+    if (!pending?.hash || pending.hash === window.location.hash) return;
+    if (pending.entry && pending.entry !== history.state) return;
+    setPageHash(pending.hash, Boolean(pending.entry));
   }
   window.addEventListener("keyup", (event) => {
     if (event.key === arrowNavigation?.key) {
@@ -172,6 +172,9 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
     }
   });
   window.addEventListener("blur", finishArrowNavigation);
+  // Record the visible page before a click (including an in-page link)
+  // can navigate away from it.
+  window.addEventListener("pointerdown", finishArrowNavigation, true);
 
   // navigate to a tab when the history changes
   window.addEventListener("popstate", function (e) {
@@ -206,19 +209,17 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   // Hook tabs and use that to update history / active tabs
   const navItems = document.querySelectorAll(".navbar .nav-item .nav-link");
   for (const navItem of navItems) {
-    const linkHref = navItem.getAttribute("href");
+    const hash = navItem.hash;
+    if (!hash) continue;
+
     // Capture before Bootstrap handles the key and moves focus to another tab.
     navItem.addEventListener("keydown", (event) => {
-      if (event.repeat && event.key === arrowNavigation?.key) {
-        arrowNavigation.repeating = true;
-      } else {
-        finishArrowNavigation();
-        if (event.key.startsWith("Arrow")) {
-          arrowNavigation = { key: event.key, replace: true };
-        }
+      if (event.repeat && event.key === arrowNavigation?.key) return;
+      finishArrowNavigation();
+      if (event.key.startsWith("Arrow")) {
+        arrowNavigation = { key: event.key };
       }
     }, true);
-    navItem.addEventListener("pointerdown", finishArrowNavigation);
 
     // Bootstrap activates tabs with the arrow keys without firing a click.
     navItem.addEventListener("shown.bs.tab", () => {
@@ -227,12 +228,16 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
         updatePageFlow(scrolling.toLowerCase() === "true");
       }
 
-      const hash = QuartoDashboardUtils.urlHash(linkHref);
-      if (arrowNavigation?.repeating) {
-        arrowNavigation.hash = hash;
-      } else {
+      if (!arrowNavigation) {
         setPageHash(hash);
+        return;
       }
+      // A keydown can move focus without activating a tab. Only the first
+      // actual activation in this key hold gets to push a history entry.
+      if (!arrowNavigation.hash) {
+        arrowNavigation.entry = setPageHash(hash);
+      }
+      arrowNavigation.hash = hash;
     });
   }
 

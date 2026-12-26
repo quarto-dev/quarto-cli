@@ -117,6 +117,44 @@ test('releasing an arrow key does not undo Back', async ({ page }) => {
   await expect(heatPane(page)).toBeVisible();
 });
 
+test('holding an arrow after Back preserves the entry we returned to', async ({ page }) => {
+  await page.goto(dashboard);
+  await page.locator('#tab-heat').press('ArrowRight');
+  await page.goBack();
+  await expect(heatPane(page)).toBeVisible();
+
+  // After Back, focus can still be on Cool. The first keydown then moves
+  // focus to the already active Heat tab without activating a new page.
+  await page.locator('#tab-cool').focus();
+  await page.keyboard.down('ArrowRight');
+  await expect(heatPane(page)).toBeVisible();
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.up('ArrowRight');
+  await expect(page).toHaveURL(`${dashboard}#cool`);
+
+  await page.goBack();
+  await expect(page).toHaveURL(dashboard);
+  await expect(heatPane(page)).toBeVisible();
+});
+
+test('following a footnote while holding an arrow preserves the page in history', async ({ page }) => {
+  await page.goto(dashboard);
+  await page.locator('#tab-heat').focus();
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('ArrowRight');
+  await expect(heatPane(page)).toBeVisible();
+  await page.locator('#fnref1').click();
+  await page.keyboard.up('ArrowRight');
+  await expect(page).toHaveURL(`${dashboard}#fn1`);
+
+  await page.goBack();
+  await expect(page).toHaveURL(`${dashboard}#heat`);
+  await expect(heatPane(page)).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(`${dashboard}#fn1`);
+  await expect(heatPane(page)).toBeVisible();
+});
+
 test('a rejected history write still leaves the selected page usable', async ({ page }) => {
   await page.goto(dashboard);
   await page.evaluate(() => {
