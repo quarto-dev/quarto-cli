@@ -1,0 +1,14 @@
+---
+title: "Giscus loading lazy"
+_quarto:
+  tests:
+    html:
+      ensureFileRegexMatches:
+        -
+          - 'script\.dataset\.loading = "lazy";'
+          - 'script\.dataset\.theme = getTheme\(\);'
+---
+
+This test verifies that configuring `comments.giscus.loading: lazy` sets
+`script.dataset.loading = "lazy"` on the dynamically created Giscus script tag
+while preserving dynamic theme selection.

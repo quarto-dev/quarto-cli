@@ -26,6 +26,9 @@
     script.dataset.inputPosition = "<%- giscus['input-position'] %>";
     script.dataset.theme = getTheme();
     script.dataset.lang = "<%- giscus.language %>";
+    <% if (giscus.loading) { %>
+    script.dataset.loading = "<%- giscus.loading %>";
+    <% } %>
     script.crossOrigin = "anonymous";
 
     // Append the script to the desired div instead of at the end of the body
