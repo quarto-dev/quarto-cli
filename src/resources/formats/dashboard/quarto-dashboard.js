@@ -134,8 +134,48 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
     window.document.documentElement.classList.remove("hidden");
   }
 
+  // A held arrow can exceed the browser's history API rate limit. Push the
+  // first page immediately, then replace that entry with the final page.
+  let arrowNavigation;
+  function setPageHash(hash, replace = false) {
+    const baseUrl = QuartoDashboardUtils.urlWithoutHash(window.location.href);
+    try {
+      QuartoDashboardUtils.setLocation(baseUrl + hash, replace);
+    } catch (error) {
+      if (error.name !== "SecurityError") throw error;
+      // If the limit was already reached, use a native fragment navigation
+      // once, on release. A fragment jump can move focus out of the tablist.
+      if (arrowNavigation) {
+        arrowNavigation.hash = hash;
+        arrowNavigation.replace = false;
+        return;
+      }
+      const focused = document.activeElement;
+      if (replace) {
+        window.location.replace(hash);
+      } else {
+        window.location.hash = hash;
+      }
+      focused?.focus({ preventScroll: true });
+    }
+  }
+  function finishArrowNavigation() {
+    const pending = arrowNavigation;
+    arrowNavigation = undefined;
+    if (pending?.hash && pending.hash !== window.location.hash) {
+      setPageHash(pending.hash, pending.replace);
+    }
+  }
+  window.addEventListener("keyup", (event) => {
+    if (event.key === arrowNavigation?.key) {
+      finishArrowNavigation();
+    }
+  });
+  window.addEventListener("blur", finishArrowNavigation);
+
   // navigate to a tab when the history changes
   window.addEventListener("popstate", function (e) {
+    arrowNavigation = undefined;
     const hash = decodeHash(window.location.hash);
     // only switch pages for a hash that names one; any other hash change
     // must leave the pages alone, otherwise showPage hides all of them
@@ -167,16 +207,31 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   const navItems = document.querySelectorAll(".navbar .nav-item .nav-link");
   for (const navItem of navItems) {
     const linkHref = navItem.getAttribute("href");
+    // Capture before Bootstrap handles the key and moves focus to another tab.
+    navItem.addEventListener("keydown", (event) => {
+      if (event.repeat && event.key === arrowNavigation?.key) {
+        arrowNavigation.repeating = true;
+      } else {
+        finishArrowNavigation();
+        if (event.key.startsWith("Arrow")) {
+          arrowNavigation = { key: event.key, replace: true };
+        }
+      }
+    }, true);
+    navItem.addEventListener("pointerdown", finishArrowNavigation);
+
     // Bootstrap activates tabs with the arrow keys without firing a click.
     navItem.addEventListener("shown.bs.tab", () => {
-      const baseUrl = QuartoDashboardUtils.urlWithoutHash(window.location.href);
-      const hash = QuartoDashboardUtils.urlHash(linkHref);
-      const href = baseUrl + hash;
-      QuartoDashboardUtils.setLocation(href);
-
       const scrolling = navItem.getAttribute("data-scrolling");
       if (scrolling !== null) {
         updatePageFlow(scrolling.toLowerCase() === "true");
+      }
+
+      const hash = QuartoDashboardUtils.urlHash(linkHref);
+      if (arrowNavigation?.repeating) {
+        arrowNavigation.hash = hash;
+      } else {
+        setPageHash(hash);
       }
     });
   }
@@ -246,9 +301,13 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
 
 // utils
 window.QuartoDashboardUtils = {
-  setLocation: function (href) {
+  setLocation: function (href, replace = false) {
     if (history && history.pushState) {
-      history.pushState({}, null, href);
+      if (replace) {
+        history.replaceState(history.state, null, href);
+      } else {
+        history.pushState({}, null, href);
+      }
       // post "hashchange" for tools looking for it
       if (window.parent?.postMessage) {
         window.parent.postMessage(
