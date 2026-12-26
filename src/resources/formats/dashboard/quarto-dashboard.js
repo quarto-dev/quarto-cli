@@ -1,5 +1,10 @@
 const fillDivClasseses = ["widget-subarea", "lm-Widget", "leaflet-container"];
 
+// A website navbar can sit alongside the dashboard navbar. Only dashboard
+// page tabs should update the URL or change their active state on navigation.
+const dashboardPageTabSelector =
+  '#quarto-dashboard-header a[data-bs-toggle="tab"][href]';
+
 function requiresFill(el) {
   if (el.tagName === "DIV") {
     return fillDivClasseses.some((cls) => {
@@ -164,7 +169,7 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   }
 
   // Hook tabs and use that to update history / active tabs
-  const navItems = document.querySelectorAll(".navbar .nav-item .nav-link");
+  const navItems = document.querySelectorAll(dashboardPageTabSelector);
   for (const navItem of navItems) {
     const linkHref = navItem.getAttribute("href");
     navItem.addEventListener("click", () => {
@@ -312,7 +317,7 @@ window.QuartoDashboardUtils = {
     }
 
     // Find the tab and activate it
-    const tabNodes = document.querySelectorAll(".navbar .nav-item .nav-link");
+    const tabNodes = document.querySelectorAll(dashboardPageTabSelector);
     for (const tabEl of tabNodes) {
       const target = tabEl.getAttribute("data-bs-target");
       if (target === hash) {

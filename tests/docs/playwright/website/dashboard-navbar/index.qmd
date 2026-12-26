@@ -1,0 +1,16 @@
+---
+title: Dashboard
+format: dashboard
+---
+
+# First
+
+## Row
+
+First page.
+
+# Second
+
+## Row
+
+Second page.

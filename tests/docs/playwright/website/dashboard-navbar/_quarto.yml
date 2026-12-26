@@ -1,0 +1,12 @@
+project:
+  type: website
+
+website:
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - text: Menu
+        menu:
+          - href: index.qmd
+            text: Dashboard
