@@ -4,24 +4,25 @@
  * Copyright (C) 2026 Posit Software, PBC
  */
 
-import { assert } from "testing/asserts";
+import { assert } from "../asserts.ts";
 import { join } from "../../src/deno_ral/path.ts";
+import { writeTextFileSync } from "../../src/deno_ral/fs.ts";
 import { standaloneInclude } from "../../src/core/handlers/include-standalone.ts";
 import { LanguageCellHandlerContext } from "../../src/core/handlers/types.ts";
 import { unitTest } from "../test.ts";
+import { withTempDir } from "../utils.ts";
 
 unitTest(
   "include-standalone detects circular includes between included files",
   async () => {
-    const dir = Deno.makeTempDirSync({ prefix: "quarto-include-cycle-" });
-    try {
+    await withTempDir(async (dir) => {
       const main = join(dir, "main.qmd");
-      Deno.writeTextFileSync(main, "{{< include a.qmd >}}\n");
-      Deno.writeTextFileSync(
+      writeTextFileSync(main, "{{< include a.qmd >}}\n");
+      writeTextFileSync(
         join(dir, "a.qmd"),
         "A\n\n{{< include b.qmd >}}\n",
       );
-      Deno.writeTextFileSync(
+      writeTextFileSync(
         join(dir, "b.qmd"),
         "B\n\n{{< include a.qmd >}}\n",
       );
@@ -47,8 +48,6 @@ unitTest(
         ),
         message,
       );
-    } finally {
-      Deno.removeSync(dir, { recursive: true });
-    }
+    }, "quarto-include-cycle-");
   },
 );
