@@ -1,0 +1,21 @@
+---
+format:
+  typst:
+    keep-typ: true
+    margin:
+      x: 2cm
+      y: 2cm
+_quarto:
+  tests:
+    typst:
+      ensureTypstFileRegexMatches:
+        - ['marginalia\.setup\.with\(', 'top: 2cm,', 'bottom: 2cm,']
+        - []
+      noErrors: default
+---
+
+Main text.
+
+::: {.column-margin}
+Margin note.
+:::

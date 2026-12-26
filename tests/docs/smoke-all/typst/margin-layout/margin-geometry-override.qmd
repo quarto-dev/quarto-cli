@@ -4,6 +4,9 @@ papersize: us-letter
 format:
   typst:
     keep-typ: true
+    margin:
+      y: 2cm
+      top: 3cm
     margin-geometry:
       outer:
         width: "3in"
@@ -13,7 +16,7 @@ _quarto:
     typst:
       ensureTypstFileRegexMatches:
         # Verify user overrides are applied
-        - ['width: 3in', 'clearance: 16pt']
+        - ['width: 3in', 'clearance: 16pt', 'top: 3cm,', 'bottom: 2cm,']
         # Verify computed defaults are preserved for non-overridden values
         - ['width: 1\\.62']  # This should NOT match since we override to 3in
       noErrors: default

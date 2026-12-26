@@ -97,6 +97,7 @@ All changes included in 1.12:
   - Horizontal rules are full-width, using Typst 0.15's native `divider`. A Typst binary set with `QUARTO_TYPST` must be 0.15 or later.
   - In a tight definition list, a one-paragraph definition now sits on the same line as its term.
   - Bibliographies apply the hanging indent and entry spacing of the CSL style, which were dropped before.
+- ([#15400](https://github.com/quarto-dev/quarto-cli/issues/15400)): Fix Typst ignoring `margin.y` when a document has margin content. Explicit `margin.top` and `margin.bottom` values still take precedence. (author: @Dopetaiga)
 - ([#15414](https://github.com/quarto-dev/quarto-cli/issues/15414)): Add the callout `kind` and `appearance` as named arguments to the Typst `callout()` function. Templates and extensions that redefine `callout()` must accept them, for example with `..args`. (author: @mcanouil)
 - ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix Typst compilation failing for cross-referenced callouts when a callout title or prefix set under `language:` contains a double quote.
 - ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix untitled callouts without a cross-reference showing their type's name as a title when their appearance is not `default`, such as "None" for a plain `.callout`. As in other formats, they now have no title bar. Templates and extensions that redefine `callout()` receive `title: none` for these callouts.
