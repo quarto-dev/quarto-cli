@@ -18,7 +18,7 @@ _quarto:
         # Verify user overrides are applied
         - ['width: 3in', 'clearance: 16pt', 'top: 3cm,', 'bottom: 2cm,']
         # Verify computed defaults are preserved for non-overridden values
-        - ['width: 1\\.62']  # This should NOT match since we override to 3in
+        - ['width: 1\.62']  # This should NOT match since we override to 3in
       noErrors: default
 ---
 
