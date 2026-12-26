@@ -1,0 +1,12 @@
+---
+title: Home
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        -
+          - 'nav.navbar a.nav-link[href$="index.html"].active[aria-current="page"]'
+          - 'nav.navbar a.nav-link[href$="start.html"]:not(.active):not([aria-current])'
+---
+
+Home.

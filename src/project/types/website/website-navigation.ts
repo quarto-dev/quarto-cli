@@ -414,6 +414,7 @@ export async function websiteNavigationExtras(
           project,
           format,
           source,
+          href,
           markdownPipeline,
           format.language,
         ),
@@ -454,11 +455,11 @@ function navigationHtmlPostprocessor(
   project: ProjectContext,
   format: Format,
   source: string,
+  pageHref: string,
   markdownPipeline: MarkdownPipeline,
   language: FormatLanguage,
 ) {
   const sourceRelative = relative(project.dir, source);
-  const href = inputFileHref(sourceRelative);
 
   const showBreadCrumbs = websiteConfigBoolean(
     kBreadCrumbNavigation,
@@ -527,7 +528,7 @@ function navigationHtmlPostprocessor(
     markdownPipeline.processRenderedMarkdown(doc);
 
     // Mark the body with a sidebar, if present
-    const sidebar = sidebarForHref(href, format);
+    const sidebar = sidebarForHref(inputFileHref(sourceRelative), format);
     // Check whether the sidebar was explicitly hidden
     const sidebarHidden = format.metadata[kSiteSidebar] === false;
 
@@ -556,24 +557,22 @@ function navigationHtmlPostprocessor(
       doc.body.classList.add("nav-fixed");
     }
 
-    // latch active nav link
-    const navLinks = doc.querySelectorAll("a.nav-link");
-    for (let i = 0; i < navLinks.length; i++) {
-      const navLink = navLinks[i] as Element;
-      const navLinkHref = navLink.getAttribute("href");
-
-      const sidebarLink = doc.querySelector(
-        '.sidebar-navigation a[href="' + navLinkHref +
+    // Prefer the current page over the first navbar link into this sidebar.
+    const navLinks = Array.from(
+      doc.querySelectorAll("#quarto-header nav.navbar a.nav-link[href]"),
+    ) as Element[];
+    const pageLink = navLinks.find((link) =>
+      link.getAttribute("href") === pageHref
+    );
+    const activeLink = pageLink ?? navLinks.find((link) =>
+      doc.querySelector(
+        '.sidebar-navigation a[href="' + link.getAttribute("href") +
           '"]:not(.sidebar-logo-link)',
-      );
-      // if the link is either for the current window href or appears on the
-      // sidebar then set it to active
-      if (sidebarLink || (navLinkHref === href)) {
-        navLink.classList.add("active");
-        navLink.setAttribute("aria-current", "page");
-        // terminate (only one nav link should be active)
-        break;
-      }
+      )
+    );
+    if (activeLink) {
+      activeLink.classList.add("active");
+      activeLink.setAttribute("aria-current", pageLink ? "page" : "true");
     }
 
     // Resolve any links to project inputs
