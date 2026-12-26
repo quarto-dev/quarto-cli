@@ -55,6 +55,30 @@ test('page navigation and history still work', async ({ page }) => {
   await expect(coolPane(page)).toHaveClass(/active/);
 });
 
+// https://github.com/quarto-dev/quarto-cli/issues/14829
+test('arrow keys update the page URL and scrolling layout', async ({ page }) => {
+  await page.goto(dashboard);
+  const content = page.locator('.quarto-dashboard-content');
+  await expect(page.locator('body')).toHaveClass(/dashboard-fill/);
+
+  await page.locator('#tab-heat').press('ArrowRight');
+  await expect(coolPane(page)).toBeVisible();
+  await expect(page).toHaveURL(`${dashboard}#cool`);
+  await expect(content).toHaveClass(/dashboard-scrolling/);
+  await expect(page.locator('body')).not.toHaveClass(/dashboard-fill/);
+
+  await page.goBack();
+  await expect(heatPane(page)).toBeVisible();
+  await expect(page).toHaveURL(dashboard);
+  await expect(page.locator('body')).toHaveClass(/dashboard-fill/);
+  await expect(content).not.toHaveClass(/dashboard-scrolling/);
+
+  await page.goForward();
+  await expect(coolPane(page)).toBeVisible();
+  await expect(page).toHaveURL(`${dashboard}#cool`);
+  await expect(content).toHaveClass(/dashboard-scrolling/);
+});
+
 // https://github.com/quarto-dev/quarto-cli/issues/14819
 test('landing on a page hash starts tabbing at the top of the document', async ({ page, browserName }) => {
   await page.goto(`${dashboard}#cool`);

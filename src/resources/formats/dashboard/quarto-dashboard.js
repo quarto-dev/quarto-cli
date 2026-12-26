@@ -167,7 +167,8 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   const navItems = document.querySelectorAll(".navbar .nav-item .nav-link");
   for (const navItem of navItems) {
     const linkHref = navItem.getAttribute("href");
-    navItem.addEventListener("click", () => {
+    // Bootstrap activates tabs with the arrow keys without firing a click.
+    navItem.addEventListener("shown.bs.tab", () => {
       const baseUrl = QuartoDashboardUtils.urlWithoutHash(window.location.href);
       const hash = QuartoDashboardUtils.urlHash(linkHref);
       const href = baseUrl + hash;
@@ -177,8 +178,6 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       if (scrolling !== null) {
         updatePageFlow(scrolling.toLowerCase() === "true");
       }
-
-      return false;
     });
   }
 
