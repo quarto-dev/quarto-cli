@@ -62,7 +62,7 @@ export const standaloneInclude = async (
       throw new Error(errMsg.join("\n"));
     }
 
-    retrievedFiles.push(filename);
+    retrievedFiles.push(path);
 
     let rangeStart = 0;
     for (const { substring, range } of rangedLines(includeSrc.value)) {
