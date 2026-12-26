@@ -50,6 +50,7 @@ unitTest("preview validates UTF-8 across the whole file", async () => {
   const text = new TextEncoder().encode("a".repeat(64 * 1024 - 1) + "←");
   await checkFiles(text, { "example.bpl": "text/plain; charset=utf-8" });
   await checkFiles(text.subarray(0, -1), { "example.bpl": null });
+  await checkFiles(text.subarray(0, -2), { "example.bpl": null });
 });
 
 unitTest(
