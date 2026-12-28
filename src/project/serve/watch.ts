@@ -117,11 +117,14 @@ export function watchProject(
   renderManager: ServeRenderManager,
   stopServer: VoidFunction,
 ): Promise<ProjectWatcher> {
-  const nbContext = notebookContext();
   const flags = renderOptions.flags;
   // helper to refresh project config
   const refreshProjectConfig = async () => {
-    project = await refreshProjectContext(project, nbContext, renderOptions);
+    project = await refreshProjectContext(
+      project,
+      notebookContext(),
+      renderOptions,
+    );
   };
 
   // proj dir
@@ -202,8 +205,8 @@ export function watchProject(
             },
           );
           if (inputs.length) {
-            // render
-            const services = renderServices(nbContext);
+            // render (a reused notebook context has stale outputs, #13464)
+            const services = renderServices(notebookContext());
             try {
               const result = await renderManager.submitRender(async () => {
                 // A changed extension file invalidates the extension metadata
@@ -339,7 +342,7 @@ export function watchProject(
   // (ensures that we wait for bulk file copying to complete
   // before triggering the reload)
   const reloadClients = debouncedWatchChanges(async (changes) => {
-    const services = renderServices(nbContext);
+    const services = renderServices(notebookContext());
     try {
       // fully render project if we aren't already rendering on reload (e.g. for pdf)
       if (!changes.output && !renderingOnReload) {
