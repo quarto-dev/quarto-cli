@@ -26,8 +26,8 @@ $if(margin-geometry)$
     width: $margin-geometry.outer.width$,
     sep: $margin-geometry.outer.separation$,
   ),
-  top: $if(margin.top)$$margin.top$$else$1.25in$endif$,
-  bottom: $if(margin.bottom)$$margin.bottom$$else$1.25in$endif$,
+  top: $if(margin.top)$$margin.top$$elseif(margin.y)$$margin.y$$else$1.25in$endif$,
+  bottom: $if(margin.bottom)$$margin.bottom$$elseif(margin.y)$$margin.y$$else$1.25in$endif$,
   book: false,
   clearance: $margin-geometry.clearance$,
 )
