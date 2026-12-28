@@ -1,0 +1,44 @@
+---
+author:
+  - name: Book Author
+    id: writer
+funding:
+  awards:
+    - source: NSF
+      recipient:
+        ref: writer
+date: 2023-10-12
+_quarto:
+  tests:
+    epub:
+      ensureEpubFileRegexMatches:
+        - path: EPUB/text/ch005.xhtml
+          regexes:
+            - ['<a href="https://example\.org/person">Katherine Johnson</a>']
+            - ['\| <a', 'href=""']
+        - path: EPUB/text/ch006.xhtml
+          regexes:
+            - ['Irène Joliot-Curie \(<a href="https://example\.org/lab">Research Lab</a>\)', 'Pierre Curie \(Research Lab\)']
+            - []
+        - path: EPUB/text/ch007.xhtml
+          regexes:
+            - ['Adele Goldberg \(Computing Lab\)', 'Joan Clarke \(Local Lab\)', 'Guest Writer \(Annex\)']
+            - ['Joan Clarke \(Research Lab\)']
+    docx:
+      ensureDocxXpath:
+        -
+          - '//w:body[count(.//w:t[.="Book Author"]) = 1 and count(.//w:t[.="October 12, 2023"]) = 1]'
+          - '//w:p[.//w:t="Chapter subtitle"]/following-sibling::w:p[1][.//w:t="Ada Lovelace"]'
+          - '//w:p[.//w:t="Ada Lovelace" and .//w:br and .//w:t="2024-03-05"]'
+          - '//w:p[.//w:t="2024-03-06"]'
+          - '//w:p[.//w:t="Independent Author" and .//w:t="Yale Colleague (Yale University)" and .//w:t="Grace Hopper (Yale University)" and .//w:t="2024-03-07"]'
+          - '//w:p[.//w:t="Marie Curie" and .//w:hyperlink/w:r/w:t="Research Lab" and .//w:t="Pierre Curie (Research Lab)" and .//w:t="2024-03-08" and count(.//w:br) = 3]'
+          - '//w:p[.//w:t="Alan Kay (Personal Computing Group)" and .//w:t="Adele Goldberg (Computing Lab)"]'
+          - '//w:p[.//w:t="Alan Turing (Local Lab)" and .//w:t="Joan Clarke (Local Lab)" and .//w:t="Max Newman (Computing Centre)"]'
+          - '//w:body[count(.//w:t[starts-with(., "2024-03-")]) = 4]'
+        -
+          - '//w:t[contains(., "Ignored Author")]'
+          - '//w:t[.="2023-10-12"]'
+---
+
+# Preface

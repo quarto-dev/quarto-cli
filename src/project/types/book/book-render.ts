@@ -490,6 +490,14 @@ async function mergeExecutedFiles(
           const titleBlockMarkdown = bookTitleBlockMarkdown(
             resourcePath("projects/book/pandoc/title-block.md"),
             partitioned.yaml,
+            file === files[0]
+              ? {
+                // Match the metadata precedence used when invoking Pandoc.
+                date: options.flags?.pandocMetadata?.[kDate] ||
+                  bookConfig(kDate, project.config) ||
+                  recipe.format.metadata[kDate],
+              }
+              : undefined,
           );
           const bodyMarkdown = partitioned.yaml?.title
             ? partitioned.srcMarkdownNoYaml
@@ -716,13 +724,19 @@ function cleanupExecutedFile(
 export function bookTitleBlockMarkdown(
   templatePath: string,
   yaml?: Metadata,
+  book?: { date: unknown },
 ) {
   if (yaml) {
     const titleAttr = `template=${pandocQuotedAttrValue(templatePath)}`;
+    // Compare dates before the book's date-format is applied.
+    const indexAttr = book ? " book-index=true" : "";
+    const dateAttr = book && yaml[kDate] && ld.isEqual(yaml[kDate], book.date)
+      ? " book-date=true"
+      : "";
     const frontMatter = `---\n${stringify(yaml, { indent: 2 })}\n---\n`;
 
     return "```````{.quarto-title-block " +
-      titleAttr + "}\n" +
+      titleAttr + indexAttr + dateAttr + "}\n" +
       frontMatter +
       "\n```````\n\n";
   } else {
