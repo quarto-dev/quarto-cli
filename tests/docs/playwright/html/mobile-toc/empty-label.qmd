@@ -1,0 +1,10 @@
+---
+title: "Mobile TOC empty close label"
+language:
+  toc-sheet-close-label: ""
+format:
+  html:
+    toc: true
+---
+
+{{< include _sections.md >}}
