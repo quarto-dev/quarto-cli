@@ -1,3 +1,35 @@
+// Dart Sass 2 removed these global color functions. Quarto, Bootstrap,
+// Bootswatch and user themes still call them, so define them here with
+// their legacy behavior on top of `sass:color`. Themes can still override
+// them (slate does). Rounding and gamut clipping match the old functions.
+@function red($color) {
+  @return quarto-math.round(quarto-color.channel($color, "red", $space: rgb));
+}
+
+@function green($color) {
+  @return quarto-math.round(
+    quarto-color.channel($color, "green", $space: rgb)
+  );
+}
+
+@function blue($color) {
+  @return quarto-math.round(quarto-color.channel($color, "blue", $space: rgb));
+}
+
+@function lighten($color, $amount) {
+  @return quarto-color.to-gamut(
+    quarto-color.adjust($color, $lightness: $amount, $space: hsl),
+    $method: clip
+  );
+}
+
+@function darken($color, $amount) {
+  @return quarto-color.to-gamut(
+    quarto-color.adjust($color, $lightness: -$amount, $space: hsl),
+    $method: clip
+  );
+}
+
 @function colorToRGB($color) {
   @return "rgb(" + red($color) + ", " + green($color) + ", " + blue($color) +
     ")";

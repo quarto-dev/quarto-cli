@@ -337,9 +337,9 @@
 // Calculate the luminance for a color.
 // See https://www.w3.org/TR/WCAG20-TECHS/G17.html#G17-tests
 @function luminance($color) {
-  $red: _linear-channel-value(quarto-color.red($color));
-  $green: _linear-channel-value(quarto-color.green($color));
-  $blue: _linear-channel-value(quarto-color.blue($color));
+  $red: _linear-channel-value(red($color));
+  $green: _linear-channel-value(green($color));
+  $blue: _linear-channel-value(blue($color));
 
   @return 0.2126 * $red + 0.7152 * $green + 0.0722 * $blue;
 }
