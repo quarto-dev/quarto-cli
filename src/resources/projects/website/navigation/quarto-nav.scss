@@ -138,6 +138,19 @@ header.headroom--unpinned {
   display: inline-flex;
 }
 
+// A logo and a title share one link. Keep the spacing, alignment and
+// truncation they had as two links.
+.navbar-brand.navbar-brand-with-title {
+  margin-right: var(--bs-navbar-brand-margin-end);
+  align-items: center;
+
+  .navbar-title {
+    margin-left: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 .navbar-toggler {
   flex-basis: content;
   flex-shrink: 0;

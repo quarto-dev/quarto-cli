@@ -1,0 +1,5 @@
+---
+title: Home
+---
+
+The navbar has a logo and a title. Both go to the home page, so they are one link, and the logo has empty alt text because the title names the link (#15442).
