@@ -33,6 +33,23 @@ const scrollToId = async (page: Page, id: string): Promise<void> => {
   }, id);
 };
 
+// Scrolls down to `id` and waits until the header has slid off screen.
+// Headroom only starts watching the scroll 100ms after load, when it adds
+// `headroom--top`: scrolling before that leaves the header in place.
+const scrollToIdHidingHeader = async (page: Page, id: string): Promise<void> => {
+  const header = page.locator("#quarto-header");
+  await expect(header).toHaveClass(/headroom--top/);
+  await scrollToId(page, id);
+  await expect(header).toHaveClass(/headroom--unpinned/);
+  await expect(header).not.toBeInViewport();
+};
+
+// Scrolls back up a little, still in the same block, to bring the header back.
+const revealHeader = async (page: Page): Promise<void> => {
+  await page.evaluate(() => window.scrollBy(0, -50));
+  await expect(page.locator("#quarto-header")).toBeInViewport({ ratio: 1 });
+};
+
 const toggle = (page: Page, id: string): Locator => page.locator(`#${id}`);
 
 const toggleTitle = (page: Page, id: string): Locator =>
@@ -514,8 +531,10 @@ test.describe("Collapsed sidebar and TOC menus", () => {
     await expect(toggle(page, "quarto-toc-toggle")).toHaveCount(0);
     await expect(page.locator("#quarto-margin-sidebar a").first()).toBeFocused();
 
+    // With the header in view, the hamburger button gets the focus.
     await page.goto(getUrl(overlapUrl));
-    await scrollToId(page, "first-block");
+    await scrollToIdHidingHeader(page, "first-block");
+    await revealHeader(page);
     const narrowTocButton = button(page, "quarto-toc-toggle", "On this page");
     await expect(narrowTocButton).toHaveCount(1);
     await narrowTocButton.focus();
@@ -525,7 +544,8 @@ test.describe("Collapsed sidebar and TOC menus", () => {
 
     await page.setViewportSize({ width: 1400, height: 900 });
     await page.goto(getUrl(overlapUrl));
-    await scrollToId(page, "first-block");
+    await scrollToIdHidingHeader(page, "first-block");
+    await revealHeader(page);
     const sidebarButton = button(
       page,
       "quarto-sidebarnav-toggle",
@@ -550,6 +570,58 @@ test.describe("Collapsed sidebar and TOC menus", () => {
     await page.setViewportSize({ width: 700, height: 900 });
     await expect(toggle(page, "quarto-lefttoc-toggle")).toHaveCount(0);
     await expect(page.locator("#quarto-document-content")).toBeFocused();
+  });
+
+  // #15525
+  for (
+    const { menu, id, name, width } of [
+      {
+        menu: "sidebar",
+        id: "quarto-sidebarnav-toggle",
+        name: "TOC menu with content overlapping the sidebars",
+        width: 900,
+      },
+      {
+        menu: "TOC",
+        id: "quarto-toc-toggle",
+        name: "On this page",
+        width: 700,
+      },
+    ]
+  ) {
+    test(`restoring the ${menu} menu skips a hamburger button hidden with the header`, async ({
+      page,
+    }) => {
+      await page.goto(getUrl(overlapUrl));
+      await scrollToIdHidingHeader(page, "first-block");
+      const b = button(page, id, name);
+      await expect(b).toHaveCount(1);
+      await b.focus();
+      await page.setViewportSize({ width, height: 900 });
+      await expect(toggle(page, id)).toHaveCount(0);
+
+      const hamburger = page.locator(".quarto-btn-toggle");
+      await expect(hamburger).toBeVisible();
+      await expect(hamburger).not.toBeInViewport();
+      await expect(page.locator("#quarto-document-content")).toBeFocused();
+    });
+  }
+
+  // Not RED for #15525: guards the focused link's exemption from the check.
+  test("restoring a menu keeps focus on a link outside the viewport", async ({
+    page,
+  }) => {
+    await page.goto(getUrl(readerUrl));
+    await readerOn(page);
+    await toggleTitle(page, "quarto-toc-toggle").click();
+    const link = page.locator('#TOC a[data-scroll-target="#last-section"]');
+    await link.focus();
+    await page.setViewportSize({ width: 1400, height: 120 });
+    // Toggles reader mode off.
+    await readerOn(page);
+    await expect(toggle(page, "quarto-toc-toggle")).toHaveCount(0);
+    await expect(link).not.toBeInViewport();
+    await expect(link).toBeFocused();
   });
 
   test("search shortcut opens the collapsed sidebar menu", async ({ page }) => {
