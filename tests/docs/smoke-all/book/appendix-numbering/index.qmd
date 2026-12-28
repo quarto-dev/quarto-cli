@@ -1,0 +1,55 @@
+---
+_quarto:
+  render-project: true
+  tests:
+    docx:
+      ensureDocxXpath:
+        -
+          - "//w:p[.//w:t='1. Main chapter']"
+          - "//w:p[.//w:t='2. Second main heading']"
+          - "//w:p[.//w:t='Appendix A — First appendix']"
+          - "//w:p[.//w:t='A.1 Details']"
+          - "//w:p[.//w:t='Unnumbered appendix heading']"
+          - "//w:p[.//w:t='Appendix B — Next heading in first file']"
+          - "//w:p[.//w:t='Appendix C — Last appendix']"
+          - "//w:p[.//w:t='Figure\u00a0A.1: First figure']"
+          - "//w:p[.//w:t='Figure\u00a0A.2: Detail figure']"
+          - "//w:p[.//w:t='Figure\u00a0B.1: Next figure']"
+          - "//w:p[.//w:t='Figure\u00a0C.1: Last figure']"
+          - "//w:hyperlink[@w:anchor='{{bookmark:sec-next}}']//w:t[text()='Appendix\u00a0B']"
+          - "//w:hyperlink[@w:anchor='{{bookmark:fig-next}}']//w:t[text()='Figure\u00a0B.1']"
+          - "//w:hyperlink[@w:anchor='{{bookmark:sec-last}}']//w:t[text()='Appendix\u00a0C']"
+          - "//w:hyperlink[@w:anchor='{{bookmark:fig-last}}']//w:t[text()='Figure\u00a0C.1']"
+    epub:
+      ensureEpubFileRegexMatches:
+        - path: EPUB/nav.xhtml
+          regexes:
+            -
+              - 'href="text/ch007\.xhtml#sec-next">Appendix <span class="header-section-number">B</span> — Next heading in first file'
+              - 'href="text/ch008\.xhtml#sec-last">Appendix <span class="header-section-number">C</span> — Last appendix'
+        - path: EPUB/text/ch005.xhtml
+          regexes:
+            -
+              - 'Appendix <span class="header-section-number">A</span> — First appendix'
+              - '<span class="header-section-number">A\.1</span> Details'
+              - 'Figure\sA\.1: First figure'
+              - 'Figure\sA\.2: Detail figure'
+              - 'href="ch007\.xhtml#sec-next" class="quarto-xref">Appendix\sB</a>'
+              - 'href="ch007\.xhtml#fig-next" class="quarto-xref">Figure\sB\.1</a>'
+              - 'href="ch008\.xhtml#sec-last" class="quarto-xref">Appendix\sC</a>'
+              - 'href="ch008\.xhtml#fig-last" class="quarto-xref">Figure\sC\.1</a>'
+        - path: EPUB/text/ch007.xhtml
+          regexes:
+            -
+              - 'Appendix <span class="header-section-number">B</span> — Next heading in first file'
+              - 'Figure\sB\.1: Next figure'
+        - path: EPUB/text/ch008.xhtml
+          regexes:
+            -
+              - 'Appendix <span class="header-section-number">C</span> — Last appendix'
+              - 'Figure\sC\.1: Last figure'
+---
+
+# Preface {.unnumbered}
+
+Unnumbered preface text.

@@ -265,6 +265,10 @@ end
 function formatChapterIndex(index)
   local fileMetadata = currentFileMetadataState()
   if fileMetadata.appendix then
+    -- Count numbered headings, not input files, just as appendix cross-references do.
+    if param("single-file-book", false) and crossref.startAppendix ~= nil then
+      return string.char(64 + index - crossref.startAppendix + 1)
+    end
     return string.char(64 + fileMetadata.file.bookItemNumber)
   elseif crossrefOption("chapters-alpha", false) then
     return string.char(64 + index)

@@ -1,0 +1,25 @@
+---
+_quarto:
+  tests:
+    run:
+      skip: "Rendered as part of the book"
+---
+
+# First appendix {#sec-first}
+
+![First figure](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGM40WCEBzGMSmNDAKe9k6khT7Z9AAAAAElFTkSuQmCC){#fig-first}
+
+See @sec-first, @fig-first, @sec-detail, @fig-detail, @sec-next,
+@fig-next, @sec-last, @fig-last.
+
+## Details {#sec-detail}
+
+![Detail figure](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGM40WCEBzGMSmNDAKe9k6khT7Z9AAAAAElFTkSuQmCC){#fig-detail}
+
+# Unnumbered appendix heading {.unnumbered}
+
+This heading must not advance the appendix counter.
+
+# Next heading in first file {#sec-next}
+
+![Next figure](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGM40WCEBzGMSmNDAKe9k6khT7Z9AAAAAElFTkSuQmCC){#fig-next}

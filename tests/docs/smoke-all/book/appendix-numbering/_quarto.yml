@@ -1,0 +1,16 @@
+project:
+  type: book
+
+book:
+  title: Appendix numbering
+  author: Book Editor
+  chapters:
+    - index.qmd
+    - chapter.qmd
+  appendices:
+    - app-first.qmd
+    - app-second.qmd
+
+format:
+  docx: default
+  epub: default

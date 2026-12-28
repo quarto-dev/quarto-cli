@@ -1,0 +1,10 @@
+---
+_quarto:
+  tests:
+    run:
+      skip: "Rendered as part of the book"
+---
+
+# Last appendix {#sec-last}
+
+![Last figure](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGM40WCEBzGMSmNDAKe9k6khT7Z9AAAAAElFTkSuQmCC){#fig-last}

@@ -1,0 +1,18 @@
+---
+_quarto:
+  tests:
+    run:
+      skip: "Rendered as part of the book"
+---
+
+# Main chapter {#sec-main}
+
+![Regular figure](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGM40WCEBzGMSmNDAKe9k6khT7Z9AAAAAElFTkSuQmCC){#fig-main}
+
+# Second main heading {#sec-main2}
+
+![Second regular figure](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGM40WCEBzGMSmNDAKe9k6khT7Z9AAAAAElFTkSuQmCC){#fig-main2}
+
+# Unnumbered heading {.unnumbered}
+
+This heading must not advance the counter.

@@ -56,6 +56,8 @@ All changes included in 1.12:
 - ([#15371](https://github.com/quarto-dev/quarto-cli/issues/15371)): Fix authors written with only a given name being dropped from the title block and JATS output, or getting the given name repeated as the family name in JATS.
 - ([#15378](https://github.com/quarto-dev/quarto-cli/issues/15378)): Fix `cap-location: margin` failing to compile in beamer and being ignored in revealjs and dashboards. Formats without a margin column now place the caption at the bottom and print a warning.
 
+- ([#15473](https://github.com/quarto-dev/quarto-cli/issues/15473)): Fix appendix heading letters in single-file books disagreeing with figure captions and cross-references when an appendix file contains multiple numbered level-one headings.
+
 ### `html`
 
 - ([#9606](https://github.com/quarto-dev/quarto-cli/issues/9606)): Fix `format-links` entries written as `{format, text}` adding a second, default link for the same format instead of renaming its link.
