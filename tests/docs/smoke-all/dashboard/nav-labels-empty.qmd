@@ -1,0 +1,21 @@
+---
+format: dashboard
+language:
+  navigation-page-label: "  "
+  toggle-navigation: ""
+_quarto:
+  tests:
+    dashboard:
+      ensureHtmlElements:
+        -
+          - '#quarto-dashboard-header > nav[aria-label="Page"]'
+          - '#quarto-dashboard-header button[aria-controls="dashboard-collapse"][aria-label="Toggle navigation"]'
+---
+
+# First
+
+Empty labels should fall back to accessible names (#14809).
+
+# Second
+
+The toggle is visible on narrow screens.

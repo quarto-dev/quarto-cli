@@ -18,6 +18,7 @@ website:
       - override.qmd
       - no-navbar.qmd
       - lang-de.qmd
+      - dashboard.qmd
 
 format:
   html:
