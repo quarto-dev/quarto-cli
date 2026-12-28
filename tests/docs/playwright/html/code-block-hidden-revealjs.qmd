@@ -1,0 +1,10 @@
+---
+format: revealjs
+code-copy: true
+---
+
+## Slide
+
+```{.python .visually-hidden}
+x = 1  # still visible in revealjs
+```

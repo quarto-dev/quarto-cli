@@ -16,6 +16,7 @@ test("code-tools Show/Hide All Code toggles folded and hidden code with code-cop
   const details = page.locator(".cell details.code-fold");
   const hiddenCode = page.locator("div.sourceCode.cell-code.hidden");
   const unhiddenCode = page.locator("div.sourceCode.cell-code.unhidden");
+  const hiddenCodeCopy = details.nth(1).locator(".code-copy-button");
 
   // Baseline: two folded cells, both collapsed; the echo:false cell's source
   // is emitted hidden (keep-hidden).
@@ -24,6 +25,8 @@ test("code-tools Show/Hide All Code toggles folded and hidden code with code-cop
   await expect(details.nth(1)).toHaveJSProperty("open", false);
   await expect(hiddenCode).toHaveCount(1);
   await expect(unhiddenCode).toHaveCount(0);
+  await expect(hiddenCodeCopy).toHaveCount(1);
+  await expect(hiddenCodeCopy).toHaveCSS("display", "none");
 
   // Show All Code: every <details> opens, the hidden source becomes unhidden.
   await page.locator("#quarto-code-tools-menu").click();
@@ -33,6 +36,8 @@ test("code-tools Show/Hide All Code toggles folded and hidden code with code-cop
   await expect(details.nth(1)).toHaveJSProperty("open", true);
   await expect(hiddenCode).toHaveCount(0);
   await expect(unhiddenCode).toHaveCount(1);
+  // The copy button follows its code (#15562).
+  await expect(hiddenCodeCopy).not.toHaveCSS("display", "none");
 
   // Hide All Code: every <details> closes, the source goes back to hidden.
   await page.locator("#quarto-code-tools-menu").click();
@@ -42,4 +47,5 @@ test("code-tools Show/Hide All Code toggles folded and hidden code with code-cop
   await expect(details.nth(1)).toHaveJSProperty("open", false);
   await expect(hiddenCode).toHaveCount(1);
   await expect(unhiddenCode).toHaveCount(0);
+  await expect(hiddenCodeCopy).toHaveCSS("display", "none");
 });
