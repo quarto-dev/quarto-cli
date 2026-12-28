@@ -73,6 +73,10 @@ All changes included in 1.12:
 - ([#15373](https://github.com/quarto-dev/quarto-cli/pull/15373)): Fix name particles such as `de` or `van` missing from editor names in the `citation_editor` Google Scholar meta tags, and `undefined` shown for an editor without a given name.
 - ([#15430](https://github.com/quarto-dev/quarto-cli/issues/15430)): Fix `template-partials` with `title-metadata.html` failing to render when the title block is turned off with `title-block-style: none`.
 
+### `epub`
+
+- ([#15573](https://github.com/quarto-dev/quarto-cli/issues/15573)): Fix `.panel-tabset` producing malformed XHTML that made some EPUB readers stop at the first tab. Each tab now renders as a heading followed by its content.
+
 ### `pdf`
 
 - ([#15082](https://github.com/quarto-dev/quarto-cli/issues/15082)): Fix automatic installation of missing hyphenation patterns when babel loads a PDF document’s language from a locale file.

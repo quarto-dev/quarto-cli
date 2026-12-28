@@ -259,7 +259,7 @@ _quarto.ast.add_handler({
     local tabs = tmap(node.tabs, function(tab) return render_quarto_tab(tab, node) end)
     if hasBootstrap() then
       return render_tabset(node.attr, tabs, bootstrapTabs())
-    elseif _quarto.format.isHtmlOutput() then
+    elseif quarto.doc.is_format("html:js") then
       return render_tabset(node.attr, tabs, tabbyTabs())
     elseif _quarto.format.isLatexOutput() or _quarto.format.isDocxOutput() or _quarto.format.isEpubOutput() or _quarto.format.isJatsOutput() then
       return pandoc.Div(render_tabset_with_l4_headings(tabs), node.attr)
