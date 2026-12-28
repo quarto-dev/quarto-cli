@@ -73,6 +73,7 @@ export async function criClient(appPath?: string, port?: number) {
     // Page.navigate() below replaces this placeholder immediately.
     url: "about:blank",
     awaitPageTarget: true,
+    isolatedProfile: true,
     logPrefix: "CHROMIUM",
   });
   port = browser.port;
@@ -82,11 +83,9 @@ export async function criClient(appPath?: string, port?: number) {
 
   const result = {
     close: async () => {
-      await client.close();
-      // FIXME: 2024-10
-      // We have a bug where `client.close()` doesn't return properly and we don't go below
-      // meaning the `browser` process is not killed here, and it will be handled in exitWithCleanup().
-
+      // Not awaited: a browser that stops responding would never confirm the
+      // close, and then it would never be killed below.
+      client?.close().catch(() => {});
       await browser.close();
     },
 

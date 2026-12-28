@@ -8,6 +8,7 @@ import { assert } from "testing/asserts";
 import { join } from "path";
 import { criClient } from "../../src/core/cri/cri.ts";
 import { findOpenPort } from "../../src/core/port.ts";
+import { existsSync } from "../../src/deno_ral/fs.ts";
 import { unitTest } from "../test.ts";
 import { writeFakeExecutable } from "./chrome-launch-fixtures.ts";
 
@@ -77,6 +78,8 @@ unitTest(
     const port = findOpenPort();
     const dir = await Deno.makeTempDir({ prefix: "chrome-launch-flags-" });
     let primaryError: unknown;
+    let client: Awaited<ReturnType<typeof criClient>> | undefined;
+    let profileDir: string | undefined;
     try {
       const argvOutPath = join(dir, "argv.json");
       const fakeChrome = await writeFakeChromeExecutable(
@@ -97,7 +100,7 @@ unitTest(
         ? "--headless"
         : `--headless=${ambientHeadlessMode}`;
 
-      await criClient(fakeChrome, port);
+      client = await criClient(fakeChrome, port);
 
       const argv = JSON.parse(
         await Deno.readTextFile(argvOutPath),
@@ -110,10 +113,16 @@ unitTest(
       assert(argv.includes("--disable-gpu"));
       assert(argv.includes("--renderer-process-limit=1"));
       assert(argv.includes(`--remote-debugging-port=${port}`));
+      // Without a profile dir of its own, the browser picks one that Quarto
+      // does not know about and cannot remove.
+      profileDir = argv.find((a) => a.startsWith("--user-data-dir="))
+        ?.slice("--user-data-dir=".length);
       assert(
-        !argv.some((a) => a.startsWith("--user-data-dir")),
-        `expected no --user-data-dir in ${JSON.stringify(argv)}`,
+        profileDir !== undefined && existsSync(profileDir),
+        `expected an existing --user-data-dir in ${JSON.stringify(argv)}`,
       );
+      // A keychain prompt for the throwaway profile would block the browser.
+      assert(argv.includes("--use-mock-keychain"));
       // criClient passes url: "about:blank" so chrome-headless-shell creates
       // a page target on its own during startup -- without it, a Chrome
       // launched with no positional URL reports zero targets at all, and
@@ -133,6 +142,12 @@ unitTest(
     const cleanupErrors: unknown[] = [];
     await fetch(`http://localhost:${port}/shutdown`).catch(() => {});
     const closed = await waitForPortClosed(port);
+    // The browser is already gone, and no page was ever opened: close() must
+    // cope with both and still remove the profile.
+    await client?.close().catch((e) => cleanupErrors.push(e));
+    if (profileDir !== undefined && existsSync(profileDir)) {
+      cleanupErrors.push(new Error(`close() left ${profileDir} in place`));
+    }
     if (!closed) {
       cleanupErrors.push(
         new Error(

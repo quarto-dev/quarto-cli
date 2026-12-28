@@ -112,9 +112,10 @@ quarto's CDP drivers start headless Chrome — this scanner and cri.ts.
 flag set, the
 `QUARTO_CHROMIUM_HEADLESS_MODE` escape hatch, stderr draining, exit cleanup,
 and the wait for the CDP endpoint; callers pass in only what they genuinely
-disagree about — `--hide-scrollbars` and a throwaway profile dir here (so a
-scan cannot attach to, or be short-circuited by, a Chrome the user already has
-running), `--renderer-process-limit=1` for mermaid. Browser *discovery* is
+disagree about — `--hide-scrollbars` here, `--renderer-process-limit=1` for
+mermaid. Both ask for a throwaway profile dir, so that the launch cannot attach
+to, or be short-circuited by, a Chrome the user already has running, and so
+that Quarto knows which profile to remove afterwards. Browser *discovery* is
 shared a level up again: `getBrowserExecutablePath()`
 (`src/core/puppeteer.ts`) encodes `QUARTO_CHROMIUM` → installed
 `chrome-headless-shell` → system Chrome/Edge.
