@@ -129,15 +129,26 @@ function lightbox()
     end
   end
   
+  -- A lightbox adds a link, so never wrap images inside an existing link.
+  local function skipLink()
+    return nil, false
+  end
+
   local function processFigure(figEl)
-    local inMargin  = false
-   local resolvedFigEl = _quarto.ast.walk(figEl, {
+    local image
+    local resolvedFigEl = _quarto.ast.walk(figEl, {
+      traverse = 'topdown',
+      Link = function(link)
+        -- A linked image still determines the figure's margin placement.
+        image = quarto.utils.match("[1]/Image")(link) or image
+        return skipLink()
+      end,
       Image = function(imgEl)
-        inMargin = imgEl.classes:includes("column-margin")
-        return processImg(imgEl, { automatic = true, caption = figEl.caption.long })
+        image = imgEl
+        return processImg(imgEl, { automatic = true, caption = figEl.caption.long }), false
       end
     })
-    if resolvedFigEl and inMargin then
+    if resolvedFigEl and image and image.classes:includes("column-margin") then
       resolvedFigEl.attr.classes:insert("column-margin")
     end
     return resolvedFigEl;
@@ -155,6 +166,7 @@ function lightbox()
     local subFloatModified = false
     subFloatEl = _quarto.ast.walk(subFloatEl, {
       traverse = 'topdown',
+      Link = skipLink,
       Image = function(imgEl)
         local caption_content = get_caption_content(subFloatEl)
         local caption = full_caption_prefix(parentFloat, subFloatEl)
@@ -185,15 +197,7 @@ function lightbox()
         auto = _quarto.modules.lightbox.automatic(meta) == true
         imgCount = 0
       end,
-      -- Find images that are already within links
-      -- we'll use this to filter out these images if
-      -- the most is auto
-      Link = function()
-        -- don't walk images, figures, etc... that are already within a link
-        -- since we rely on being able to Link the image in order to 
-        -- lightbox it
-        return nil, false
-      end,
+      Link = skipLink,
       Div = function(div)
         -- Walk code cells and forward any lightbox parameters through to
         -- the image class that holds them
@@ -270,6 +274,7 @@ function lightbox()
           local floatmodified = false
           floatEl = _quarto.ast.walk(floatEl, {
             traverse = 'topdown',
+            Link = skipLink,
             Image = function(imgEl)
               local caption_content = get_caption_content(floatEl)
               local caption = full_caption_prefix(floatEl)
