@@ -1,0 +1,22 @@
+---
+title: Author link labels set by the user
+lang: fr
+author:
+  - name: Norah Jones
+    email: norah@example.com
+    orcid: 0000-0001-2345-6789
+language:
+  title-block-author-email-label: "{0} (courriel)"
+format:
+  html: default
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        -
+          - 'a.quarto-title-author-email[aria-label="Norah Jones (courriel)"]'
+          - 'a.quarto-title-author-orcid[aria-label="Profil ORCID de Norah Jones"]'
+        - []
+---
+
+A label set in the `language` option replaces the built-in translation, and the other label keeps it (#15542).

@@ -1,0 +1,53 @@
+---
+title: Localized author link labels
+lang: de
+second-author: Jane Doe
+author:
+  - name: Norah Jones
+    email: norah@example.com
+    orcid: 0000-0001-2345-6789
+  - name: "{{< meta second-author >}}"
+    email: jane@example.com
+    orcid: 0000-0003-4444-5555
+  - name: Q & A 100% %1 {0}
+    email: qa@example.com
+    orcid: 0000-0002-1111-2222
+format:
+  html: default
+  revealjs: default
+  ipynb: default
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        -
+          - 'a.quarto-title-author-email[aria-label="E-Mail an Norah Jones senden"]'
+          - 'a.quarto-title-author-orcid[aria-label="ORCID-Profil von Norah Jones"]'
+          # name from a shortcode
+          - 'a.quarto-title-author-email[aria-label="E-Mail an Jane Doe senden"]'
+          - 'a.quarto-title-author-orcid[aria-label="ORCID-Profil von Jane Doe"]'
+          # name with characters that are special in HTML, in Lua patterns and in the localized string
+          - 'a.quarto-title-author-email[aria-label="E-Mail an Q & A 100% %1 {0} senden"]'
+          - 'a.quarto-title-author-orcid[aria-label="ORCID-Profil von Q & A 100% %1 {0}"]'
+        -
+          - 'a[aria-label^="Email "]'
+          - 'a[aria-label^="ORCID profile for "]'
+    revealjs:
+      ensureHtmlElements:
+        -
+          - 'a.quarto-title-author-orcid[aria-label="ORCID-Profil von Norah Jones"]'
+          - 'a.quarto-title-author-orcid[aria-label="ORCID-Profil von Jane Doe"]'
+          - 'a.quarto-title-author-orcid[aria-label="ORCID-Profil von Q & A 100% %1 {0}"]'
+        -
+          - 'a[aria-label^="ORCID profile for "]'
+    ipynb:
+      ensureIpynbCellMatches:
+        cellType: markdown
+        matches:
+          - '!\[ORCID-Profil\s+von\s+Norah\s+Jones\]'
+          - '!\[ORCID-Profil\s+von\s+Jane\s+Doe\]'
+        noMatches:
+          - 'ORCID\s+profile\s+for'
+---
+
+The icon-only email and ORCID links of the title block get their accessible names from the localized strings `title-block-author-email-label` and `title-block-author-orcid-label` (#15542). `{0}` stands for the author's name, so a translation can put words after it, as the German email label does.

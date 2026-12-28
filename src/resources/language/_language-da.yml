@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Tilknytninger"
 title-block-published: "Udgivet"
 title-block-modified: "Ændret"
 title-block-keywords: "Nøgleord"
+title-block-author-email-label: "Send e-mail til {0}"
+title-block-author-orcid-label: "ORCID-profil for {0}"
 
 callout-tip-title: "Tip"
 callout-note-title: "Note"

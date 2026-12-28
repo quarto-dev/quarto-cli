@@ -769,6 +769,8 @@ export type FormatLanguage = {
   "title-block-published"?: string;
   "title-block-modified"?: string;
   "title-block-keywords"?: string;
+  "title-block-author-email-label"?: string;
+  "title-block-author-orcid-label"?: string;
   "code-summary"?: string;
   "code-tools-menu-caption"?: string;
   "code-tools-show-all-code"?: string;

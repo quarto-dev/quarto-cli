@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Pripadnosti"
 title-block-published: "Objavljeno"
 title-block-modified: "Spremenjeno"
 title-block-keywords: "Ključne besede"
+title-block-author-email-label: "E-pošta: {0}"
+title-block-author-orcid-label: "Profil ORCID: {0}"
 
 callout-tip-title: "Nasvet"
 callout-note-title: "Opomba"

@@ -288,6 +288,8 @@ export const kTitleBlockAffiliationPlural = "title-block-affiliation-plural";
 export const kTitleBlockPublished = "title-block-published";
 export const kTitleBlockModified = "title-block-modified";
 export const kTitleBlockKeywords = "title-block-keywords";
+export const kTitleBlockAuthorEmailLabel = "title-block-author-email-label";
+export const kTitleBlockAuthorOrcidLabel = "title-block-author-orcid-label";
 export const kCodeSummary = "code-summary";
 export const kCodeLine = "code-line";
 export const kCodeLines = "code-lines";
@@ -533,6 +535,8 @@ export const kLanguageDefaultsKeys = [
   kTitleBlockPublished,
   kTitleBlockModified,
   kTitleBlockKeywords,
+  kTitleBlockAuthorEmailLabel,
+  kTitleBlockAuthorOrcidLabel,
   kNotebookPreviewDownload,
   kNotebookPreviewDownloadSrc,
   kNotebookPreviewBack,

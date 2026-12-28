@@ -34,6 +34,8 @@ title-block-affiliation-plural: "单位"
 title-block-published: "发布于"
 title-block-modified: "修改于"
 title-block-keywords: "关键词"
+title-block-author-email-label: "发送电子邮件给 {0}"
+title-block-author-orcid-label: "{0} 的 ORCID 个人资料"
 
 callout-tip-title: "提示"
 callout-note-title: "注记"

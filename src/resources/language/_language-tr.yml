@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Kurumsal Üyelikler"
 title-block-published: "Yayınlanma Tarihi"
 title-block-modified: "Değiştirilme Tarihi"
 title-block-keywords: "Anahtar kelimeler"
+title-block-author-email-label: "{0} adlı kişiye e-posta gönder"
+title-block-author-orcid-label: "{0} ORCID profili"
 
 callout-tip-title: "İpucu"
 callout-note-title: "Not"

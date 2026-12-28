@@ -42,6 +42,12 @@ title-block-published: "Published"
 # Use the same form as title-block-published (e.g. "Date of modification" if that one is "Date of publication").
 title-block-modified: "Modified"
 title-block-keywords: "Keywords"
+# Accessible names for the icon-only links after an author's name (never shown as visible text).
+# {0} is the author's name; put it where your language needs it. If the name would have to be
+# inflected, use a form that avoids it, such as "E-mail: {0}".
+# The first link opens an email to the author, the second opens the author's page on orcid.org.
+title-block-author-email-label: "Email {0}"
+title-block-author-orcid-label: "ORCID profile for {0}"
 
 callout-tip-title: "Tip"
 callout-note-title: "Note"

@@ -766,6 +766,8 @@ export const ZodFormatLanguage = z.object({
   "title-block-published": z.string(),
   "title-block-modified": z.string(),
   "title-block-keywords": z.string(),
+  "title-block-author-email-label": z.string(),
+  "title-block-author-orcid-label": z.string(),
   "code-summary": z.string(),
   "code-tools-menu-caption": z.string(),
   "code-tools-show-all-code": z.string(),

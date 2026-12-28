@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Anknutna"
 title-block-published: "Utgiven"
 title-block-modified: "Ändrad"
 title-block-keywords: "Nyckelord"
+title-block-author-email-label: "Skicka e-post till {0}"
+title-block-author-orcid-label: "ORCID-profil för {0}"
 
 callout-tip-title: "Tips"
 callout-note-title: "Notera"

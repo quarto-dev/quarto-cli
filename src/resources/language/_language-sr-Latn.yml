@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Afilijacije"
 title-block-published: "Objavljeno"
 title-block-modified: "Izmenjeno"
 title-block-keywords: "Ključne Reči"
+title-block-author-email-label: "E-pošta: {0}"
+title-block-author-orcid-label: "ORCID profil: {0}"
 
 callout-tip-title: "Savet"
 callout-note-title: "Beleška"

@@ -233,6 +233,8 @@ import {
   kTemplate,
   kTitleBlockAffiliationPlural,
   kTitleBlockAffiliationSingle,
+  kTitleBlockAuthorEmailLabel,
+  kTitleBlockAuthorOrcidLabel,
   kTitleBlockAuthorPlural,
   kTitleBlockAuthorSingle,
   kTitleBlockKeywords,
@@ -685,6 +687,8 @@ export interface FormatLanguage {
   [kTitleBlockPublished]?: string;
   [kTitleBlockModified]?: string;
   [kTitleBlockKeywords]?: string;
+  [kTitleBlockAuthorEmailLabel]?: string;
+  [kTitleBlockAuthorOrcidLabel]?: string;
   [kSectionTitleFootnotes]?: string;
   [kSectionTitleReferences]?: string;
   [kSectionTitleAppendices]?: string;

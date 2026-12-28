@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Affiliaatiot"
 title-block-published: "Julkaistu"
 title-block-modified: "Muokattu"
 title-block-keywords: "Avainsanat"
+title-block-author-email-label: "Sähköposti: {0}"
+title-block-author-orcid-label: "ORCID-profiili: {0}"
 
 callout-tip-title: "Vihje"
 callout-note-title: "Huomautus"

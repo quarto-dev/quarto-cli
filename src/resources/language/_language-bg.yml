@@ -34,6 +34,8 @@ title-block-affiliation-plural: "Институции"
 title-block-published: "Публикувано"
 title-block-modified: "Променено"
 title-block-keywords: "Ключови думи"
+title-block-author-email-label: "Изпрати имейл до {0}"
+title-block-author-orcid-label: "ORCID профил на {0}"
 
 callout-tip-title: "Съвет"
 callout-note-title: "Бележка"

@@ -34,6 +34,8 @@ title-block-affiliation-plural: "隸屬"
 title-block-published: "發佈於"
 title-block-modified: "修改於"
 title-block-keywords: "關鍵字"
+title-block-author-email-label: "傳送電子郵件給 {0}"
+title-block-author-orcid-label: "{0} 的 ORCID 個人檔案"
 
 callout-tip-title: "提示"
 callout-note-title: "註釋"

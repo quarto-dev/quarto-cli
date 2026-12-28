@@ -34,6 +34,8 @@ title-block-affiliation-plural: "שיוכים"
 title-block-published: "פורסם"
 title-block-modified: "שונה"
 title-block-keywords: "מילות מפתח"
+title-block-author-email-label: "שלח דוא״ל אל {0}"
+title-block-author-orcid-label: "פרופיל ORCID של {0}"
 
 callout-tip-title: "עצה"
 callout-note-title: "הערה"
