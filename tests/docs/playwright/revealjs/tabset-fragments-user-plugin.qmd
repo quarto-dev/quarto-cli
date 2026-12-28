@@ -1,0 +1,28 @@
+---
+title: tabset-fragments with a plugin that adds fragments
+format:
+  revealjs:
+    tabset-fragments: true
+    revealjs-plugins:
+      - add-fragment
+---
+
+## P1 fragment added by a plugin {#p1}
+
+::: {.panel-tabset}
+
+## Tab A
+
+::: {.add-fragment}
+A text
+:::
+
+## Tab B
+
+B text
+
+:::
+
+## End
+
+End.
