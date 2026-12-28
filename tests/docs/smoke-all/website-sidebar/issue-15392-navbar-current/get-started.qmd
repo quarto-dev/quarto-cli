@@ -1,0 +1,15 @@
+---
+title: Get started
+format:
+  html:
+    output-file: start
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        -
+          - 'nav.navbar a.nav-link[href$="start.html"].active[aria-current="page"]'
+          - 'nav.navbar a.nav-link[href$="index.html"]:not(.active):not([aria-current])'
+---
+
+The current page takes priority over the first navbar link in this sidebar.

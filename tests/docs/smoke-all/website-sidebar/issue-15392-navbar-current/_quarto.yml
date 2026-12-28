@@ -1,0 +1,15 @@
+project:
+  type: website
+
+website:
+  navbar:
+    left:
+      - index.qmd
+      - get-started.qmd
+  sidebar:
+    contents:
+      - get-started.qmd
+      - index.qmd
+      - details.qmd
+
+format: html

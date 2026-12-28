@@ -1,0 +1,15 @@
+---
+title: Details
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        -
+          - 'nav.navbar a.nav-link[href$="index.html"].active[aria-current="true"]'
+          - 'nav.navbar a.nav-link[href$="start.html"]:not(.active):not([aria-current])'
+          - '#quarto-sidebar a.sidebar-link[href$="details.html"].active[aria-current="page"]'
+          - 'main a.nav-link:not(.active):not([aria-current])'
+---
+
+The first navbar link identifies the section, even with a
+<a href="/details.html" class="nav-link">link to this page</a> in the body.
