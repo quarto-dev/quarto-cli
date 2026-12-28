@@ -125,6 +125,7 @@ All changes included in 1.12:
 
 - ([#14783](https://github.com/quarto-dev/quarto-cli/issues/14783)): Fix `quarto preview` ignoring project metadata contributed by an extension, such as `brand`. Contributed project metadata now applies to every command that builds a project context, `quarto inspect` included. (author: @mcanouil)
 - ([#15266](https://github.com/quarto-dev/quarto-cli/issues/15266)): Fix `quarto preview` keeping the project metadata an extension contributed at startup, such as `brand`, after its `_extension.yml` changes.
+- ([#15548](https://github.com/quarto-dev/quarto-cli/issues/15548)): Fix garbled characters in `quarto preview` when opening UTF-8 plain text, Markdown, or text files with unrecognized extensions. (author: @Dopetaiga)
 - ([#15550](https://github.com/quarto-dev/quarto-cli/issues/15550)): Fix `quarto preview` returning an error for a folder whose name contains `%`, a space or a non-ASCII character when it is opened without a trailing slash. The redirect that adds the trailing slash now percent-encodes the folder name.
 - ([#15551](https://github.com/quarto-dev/quarto-cli/pull/15551)): Fix security issues in the `quarto preview` server. See [PSA-2026-0011](https://docs.posit.co/announcements/posts/PSA-2026-0011.html).
 - ([#15551](https://github.com/quarto-dev/quarto-cli/pull/15551)): Remove the legacy re-render requests sent by RStudio 2022.07 and earlier. Re-render on save no longer works in those versions; preview and stop still do. See [PSA-2026-0011](https://docs.posit.co/announcements/posts/PSA-2026-0011.html).
