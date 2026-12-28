@@ -165,8 +165,9 @@ function layout_meta_inject_latex_packages()
         end
       end
 
-      -- enable column layout for Typst (configure page geometry for margin notes)
-      if (layoutState.hasColumns or marginReferences() or marginCitations()) and _quarto.format.isTypstOutput() then
+      -- Explicit margin geometry needs the same defaults even without margin content.
+      if _quarto.format.isTypstOutput() and
+          (meta["margin-geometry"] or layoutState.hasColumns or marginReferences() or marginCitations()) then
         -- Use specified papersize, or default to us-letter (matches Quarto's Typst template default)
         local paperWidth = typstPaperWidth(meta.papersize) or kPaperWidthsIn["letter"]
         if paperWidth then

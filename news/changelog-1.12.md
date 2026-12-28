@@ -100,6 +100,7 @@ All changes included in 1.12:
 - ([#15414](https://github.com/quarto-dev/quarto-cli/issues/15414)): Add the callout `kind` and `appearance` as named arguments to the Typst `callout()` function. Templates and extensions that redefine `callout()` must accept them, for example with `..args`. (author: @mcanouil)
 - ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix Typst compilation failing for cross-referenced callouts when a callout title or prefix set under `language:` contains a double quote.
 - ([#15481](https://github.com/quarto-dev/quarto-cli/pull/15481)): Fix untitled callouts without a cross-reference showing their type's name as a title when their appearance is not `default`, such as "None" for a plain `.callout`. As in other formats, they now have no title bar. Templates and extensions that redefine `callout()` receive `title: none` for these callouts.
+- ([#15558](https://github.com/quarto-dev/quarto-cli/issues/15558)): Fix Typst PDF compilation when a document without margin content sets only part of `margin-geometry`. Omitted values now use the computed defaults.
 
 ## Projects
 
