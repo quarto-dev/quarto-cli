@@ -55,6 +55,118 @@ test('page navigation and history still work', async ({ page }) => {
   await expect(coolPane(page)).toHaveClass(/active/);
 });
 
+// https://github.com/quarto-dev/quarto-cli/issues/14829
+test('arrow keys update the page URL and scrolling layout', async ({ page }) => {
+  await page.goto(dashboard);
+  const content = page.locator('.quarto-dashboard-content');
+  await expect(page.locator('body')).toHaveClass(/dashboard-fill/);
+
+  await page.locator('#tab-heat').press('ArrowRight');
+  await expect(coolPane(page)).toBeVisible();
+  await expect(page).toHaveURL(`${dashboard}#cool`);
+  await expect(content).toHaveClass(/dashboard-scrolling/);
+  await expect(page.locator('body')).not.toHaveClass(/dashboard-fill/);
+
+  await page.goBack();
+  await expect(heatPane(page)).toBeVisible();
+  await expect(page).toHaveURL(dashboard);
+  await expect(page.locator('body')).toHaveClass(/dashboard-fill/);
+  await expect(content).not.toHaveClass(/dashboard-scrolling/);
+
+  await page.goForward();
+  await expect(coolPane(page)).toBeVisible();
+  await expect(page).toHaveURL(`${dashboard}#cool`);
+  await expect(content).toHaveClass(/dashboard-scrolling/);
+});
+
+test('holding an arrow key updates the layout on every tab but adds one history entry', async ({ page }) => {
+  await page.goto(dashboard);
+  await page.locator('#tab-heat').focus();
+  await page.keyboard.down('ArrowRight');
+  await expect(page).toHaveURL(`${dashboard}#cool`);
+
+  // Repeated keydowns without a keyup simulate holding the key.
+  const content = page.locator('.quarto-dashboard-content');
+  await page.keyboard.down('ArrowRight');
+  await expect(content).not.toHaveClass(/dashboard-scrolling/);
+  // Replacing the URL on every repeat also hits the browser's rate limit.
+  await expect(page).toHaveURL(`${dashboard}#cool`);
+  await page.keyboard.down('ArrowRight');
+  await expect(content).toHaveClass(/dashboard-scrolling/);
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.up('ArrowRight');
+  await expect(page).toHaveURL(`${dashboard}#heat`);
+  await expect(heatPane(page)).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(dashboard);
+  await page.goForward();
+  await expect(page).toHaveURL(`${dashboard}#heat`);
+});
+
+test('releasing an arrow key does not undo Back', async ({ page }) => {
+  await page.goto(dashboard);
+  await page.locator('#tab-heat').focus();
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('ArrowRight');
+  await expect(heatPane(page)).toBeVisible();
+
+  await page.goBack();
+  await page.keyboard.up('ArrowRight');
+  await expect(page).toHaveURL(dashboard);
+  await expect(heatPane(page)).toBeVisible();
+});
+
+test('holding an arrow after Back preserves the entry we returned to', async ({ page }) => {
+  await page.goto(dashboard);
+  await page.locator('#tab-heat').press('ArrowRight');
+  await page.goBack();
+  await expect(heatPane(page)).toBeVisible();
+
+  // After Back, focus can still be on Cool. The first keydown then moves
+  // focus to the already active Heat tab without activating a new page.
+  await page.locator('#tab-cool').focus();
+  await page.keyboard.down('ArrowRight');
+  await expect(heatPane(page)).toBeVisible();
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.up('ArrowRight');
+  await expect(page).toHaveURL(`${dashboard}#cool`);
+
+  await page.goBack();
+  await expect(page).toHaveURL(dashboard);
+  await expect(heatPane(page)).toBeVisible();
+});
+
+test('following a footnote while holding an arrow preserves the page in history', async ({ page }) => {
+  await page.goto(dashboard);
+  await page.locator('#tab-heat').focus();
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('ArrowRight');
+  await expect(heatPane(page)).toBeVisible();
+  await page.locator('#fnref1').click();
+  await page.keyboard.up('ArrowRight');
+  await expect(page).toHaveURL(`${dashboard}#fn1`);
+
+  await page.goBack();
+  await expect(page).toHaveURL(`${dashboard}#heat`);
+  await expect(heatPane(page)).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(`${dashboard}#fn1`);
+  await expect(heatPane(page)).toBeVisible();
+});
+
+test('a rejected history write still leaves the selected page usable', async ({ page }) => {
+  await page.goto(dashboard);
+  await page.evaluate(() => {
+    history.pushState = () => { throw new DOMException('Rate limit', 'SecurityError'); };
+  });
+  await page.locator('#tab-heat').press('ArrowRight');
+  await expect(coolPane(page)).toBeVisible();
+  await expect(page.locator('.quarto-dashboard-content')).toHaveClass(/dashboard-scrolling/);
+  await expect(page).toHaveURL(`${dashboard}#cool`);
+  await expect(page.locator('#tab-cool')).toBeFocused();
+});
+
 // https://github.com/quarto-dev/quarto-cli/issues/14819
 test('landing on a page hash starts tabbing at the top of the document', async ({ page, browserName }) => {
   await page.goto(`${dashboard}#cool`);

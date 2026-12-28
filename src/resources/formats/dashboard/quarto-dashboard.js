@@ -134,8 +134,51 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
     window.document.documentElement.classList.remove("hidden");
   }
 
+  // A held arrow can exceed the browser's history API rate limit. Push the
+  // first activated page immediately, then replace only that history entry.
+  let arrowNavigation;
+  function setPageHash(hash, replace = false) {
+    const baseUrl = QuartoDashboardUtils.urlWithoutHash(window.location.href);
+    try {
+      const previous = history.state;
+      QuartoDashboardUtils.setLocation(baseUrl + hash, replace);
+      // Each push creates a new state object, even after going Back when
+      // history.length may stay the same.
+      return history.state !== previous ? history.state : undefined;
+    } catch (error) {
+      if (error.name !== "SecurityError") throw error;
+      // If the limit was already reached, use a native fragment navigation
+      // once, on release. A fragment jump can move focus out of the tablist.
+      if (arrowNavigation) return;
+      const focused = document.activeElement;
+      if (replace) {
+        window.location.replace(hash);
+      } else {
+        window.location.hash = hash;
+      }
+      focused?.focus({ preventScroll: true });
+    }
+  }
+  function finishArrowNavigation() {
+    const pending = arrowNavigation;
+    arrowNavigation = undefined;
+    if (!pending?.hash || pending.hash === window.location.hash) return;
+    if (pending.entry && pending.entry !== history.state) return;
+    setPageHash(pending.hash, Boolean(pending.entry));
+  }
+  window.addEventListener("keyup", (event) => {
+    if (event.key === arrowNavigation?.key) {
+      finishArrowNavigation();
+    }
+  });
+  window.addEventListener("blur", finishArrowNavigation);
+  // Record the visible page before a click (including an in-page link)
+  // can navigate away from it.
+  window.addEventListener("pointerdown", finishArrowNavigation, true);
+
   // navigate to a tab when the history changes
   window.addEventListener("popstate", function (e) {
+    arrowNavigation = undefined;
     const hash = decodeHash(window.location.hash);
     // only switch pages for a hash that names one; any other hash change
     // must leave the pages alone, otherwise showPage hides all of them
@@ -166,19 +209,35 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   // Hook tabs and use that to update history / active tabs
   const navItems = document.querySelectorAll(".navbar .nav-item .nav-link");
   for (const navItem of navItems) {
-    const linkHref = navItem.getAttribute("href");
-    navItem.addEventListener("click", () => {
-      const baseUrl = QuartoDashboardUtils.urlWithoutHash(window.location.href);
-      const hash = QuartoDashboardUtils.urlHash(linkHref);
-      const href = baseUrl + hash;
-      QuartoDashboardUtils.setLocation(href);
+    const hash = navItem.hash;
+    if (!hash) continue;
 
+    // Capture before Bootstrap handles the key and moves focus to another tab.
+    navItem.addEventListener("keydown", (event) => {
+      if (event.repeat && event.key === arrowNavigation?.key) return;
+      finishArrowNavigation();
+      if (event.key.startsWith("Arrow")) {
+        arrowNavigation = { key: event.key };
+      }
+    }, true);
+
+    // Bootstrap activates tabs with the arrow keys without firing a click.
+    navItem.addEventListener("shown.bs.tab", () => {
       const scrolling = navItem.getAttribute("data-scrolling");
       if (scrolling !== null) {
         updatePageFlow(scrolling.toLowerCase() === "true");
       }
 
-      return false;
+      if (!arrowNavigation) {
+        setPageHash(hash);
+        return;
+      }
+      // A keydown can move focus without activating a tab. Only the first
+      // actual activation in this key hold gets to push a history entry.
+      if (!arrowNavigation.hash) {
+        arrowNavigation.entry = setPageHash(hash);
+      }
+      arrowNavigation.hash = hash;
     });
   }
 
@@ -247,9 +306,13 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
 
 // utils
 window.QuartoDashboardUtils = {
-  setLocation: function (href) {
+  setLocation: function (href, replace = false) {
     if (history && history.pushState) {
-      history.pushState({}, null, href);
+      if (replace) {
+        history.replaceState(history.state, null, href);
+      } else {
+        history.pushState({}, null, href);
+      }
       // post "hashchange" for tools looking for it
       if (window.parent?.postMessage) {
         window.parent.postMessage(
