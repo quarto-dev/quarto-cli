@@ -55,6 +55,62 @@ const current = (page: Page): Locator =>
 const menuTocLink = (page: Page, id: string, target: string): Locator =>
   toggle(page, id).locator(`a[data-scroll-target="${target}"]`);
 
+// How far #first-block starts below the content of the sidebar `id`. The
+// overlap check adds 10px of padding, so the sidebar collapses from 10 down.
+const gapToFirstBlock = async (page: Page, id: string): Promise<number> =>
+  page.evaluate((id) => {
+    const el = document.getElementById(id)!;
+    const last = el.lastElementChild as HTMLElement;
+    const block = document.getElementById("first-block")!;
+    return (
+      block.getBoundingClientRect().top +
+      window.scrollY -
+      (el.offsetTop + last.offsetTop + last.offsetHeight)
+    );
+  }, id);
+
+// Scrolls until #first-block starts 20px below the sidebar's content, just
+// before the sidebar collapses. Polls, because headroom hiding or showing the
+// header moves the sticky sidebar.
+const scrollToGap = async (page: Page, id: string): Promise<void> => {
+  await expect
+    .poll(async () => {
+      const distance = Math.round((await gapToFirstBlock(page, id)) - 20);
+      await page.evaluate((y) => window.scrollBy(0, y), distance);
+      return distance;
+    })
+    .toBe(0);
+};
+
+// Scrolls `steps` times by `step` px, too little for headroom to react. Each
+// step runs the overlap check. Returns how often the menu `id` appeared or
+// disappeared.
+const countMenuChanges = async (
+  page: Page,
+  id: string,
+  step: number,
+  steps: number,
+): Promise<number> =>
+  page.evaluate(
+    async ({ id, step, steps }) => {
+      let changes = 0;
+      let shown = document.getElementById(id) !== null;
+      for (let i = 0; i < steps; i++) {
+        window.scrollBy(0, step);
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve))
+        );
+        const nowShown = document.getElementById(id) !== null;
+        if (nowShown !== shown) {
+          changes++;
+        }
+        shown = nowShown;
+      }
+      return changes;
+    },
+    { id, step, steps },
+  );
+
 test.describe("Collapsed sidebar and TOC menus", () => {
   // #15517
   test("reader mode: the menu marks the section in view", async ({ page }) => {
@@ -181,6 +237,23 @@ test.describe("Collapsed sidebar and TOC menus", () => {
     await scrollToId(page, "first-block");
     await expect(toggle(page, "quarto-toc-toggle")).toHaveCount(1);
 
+    const heights = () =>
+      page.evaluate(() => {
+        const spacer = document.querySelector(
+          "#quarto-margin-sidebar > [aria-hidden='true']",
+        ) as HTMLElement;
+        const panel = document.getElementById("quarto-toc-toggle-contents")!;
+        const first = panel.firstElementChild as HTMLElement;
+        const last = panel.lastElementChild as HTMLElement;
+        return {
+          spacer: spacer.offsetHeight,
+          content:
+            last.getBoundingClientRect().bottom -
+            first.getBoundingClientRect().top,
+        };
+      });
+    const before = await heights();
+
     await scrollToId(page, "sub-of-second");
     // .first() because the baseline has two TOCs.
     await expect(
@@ -190,25 +263,63 @@ test.describe("Collapsed sidebar and TOC menus", () => {
     ).toBeAttached();
 
     // walk() has now expanded the second section's list inside the collapsed
-    // panel; the spacer must follow the moved content's height.
+    // panel; the spacer must grow with the moved content.
     await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const spacer = document.querySelector(
-            "#quarto-margin-sidebar > [aria-hidden='true']",
-          ) as HTMLElement;
-          const panel = document.getElementById("quarto-toc-toggle-contents")!;
-          const first = panel.firstElementChild as HTMLElement;
-          const last = panel.lastElementChild as HTMLElement;
-          const content = Math.round(
-            last.getBoundingClientRect().bottom -
-              first.getBoundingClientRect().top +
-              parseFloat(getComputedStyle(first).marginTop),
-          );
-          return Math.abs(spacer.offsetHeight - content) <= 1;
-        }),
-      )
+      .poll(async () => {
+        const after = await heights();
+        const growth = after.content - before.content;
+        return (
+          growth > 5 && Math.abs(after.spacer - before.spacer - growth) <= 1
+        );
+      })
       .toBe(true);
+  });
+
+  // #15524
+  for (const { name, sidebarId, menuId } of [
+    {
+      name: "sidebar",
+      sidebarId: "quarto-sidebar",
+      menuId: "quarto-sidebarnav-toggle",
+    },
+    {
+      name: "TOC",
+      sidebarId: "quarto-margin-sidebar",
+      menuId: "quarto-toc-toggle",
+    },
+  ]) {
+    test(`the ${name} collapses once when wide content reaches it`, async ({
+      page,
+    }) => {
+      await page.goto(getUrl(overlapUrl));
+      await scrollToGap(page, sidebarId);
+      await expect(toggle(page, menuId)).toHaveCount(0);
+
+      expect(await countMenuChanges(page, menuId, 1, 40)).toBe(1);
+      await expect(toggle(page, menuId)).toHaveCount(1);
+    });
+  }
+
+  // #15524
+  test("the sidebar comes back once after a section opens in the menu", async ({
+    page,
+  }) => {
+    const menuId = "quarto-sidebarnav-toggle";
+    await page.goto(getUrl(overlapUrl));
+    await scrollToGap(page, "quarto-sidebar");
+    expect(await countMenuChanges(page, menuId, 1, 40)).toBe(1);
+
+    await toggleTitle(page, menuId).click();
+    // The fixture has only one sidebar section button.
+    await toggle(page, menuId).locator("[data-bs-target]").first().click();
+    // Bootstrap adds `show` once the section has fully opened.
+    await expect(
+      toggle(page, menuId).locator(".sidebar-section.collapse.show"),
+    ).toHaveCount(1);
+
+    // Far enough up to clear the taller content as well.
+    expect(await countMenuChanges(page, menuId, -1, 100)).toBe(1);
+    await expect(toggle(page, menuId)).toHaveCount(0);
   });
 
   test("plain HTML left TOC: the menu marks the section in view", async ({

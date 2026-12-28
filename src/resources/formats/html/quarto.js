@@ -400,9 +400,17 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       "quarto-sidebar-collapse-item",
     ];
 
-    // Keep the spacer as tall as the moved content, measured the way the
-    // overlap check measured `el`'s last child before the move.
-    const sizeSpacer = () => {
+    // Where the last child of `el` ends inside it, for the overlap check.
+    const contentBottom = () => {
+      const last = el.lastElementChild;
+      return last.offsetTop + last.offsetHeight;
+    };
+
+    // Keep the spacer ending where the moved content would end in `el`. The
+    // content can change height in the panel, but the panel lays it out a bit
+    // differently (margins, width). `bottomInEl`, measured before the move,
+    // gives that difference, which is then added to the panel's height.
+    const sizeSpacer = (bottomInEl) => {
       if (!menu) {
         return;
       }
@@ -411,11 +419,14 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       if (!first) {
         return;
       }
-      const height = Math.round(
+      const panelHeight =
         last.getBoundingClientRect().bottom -
-          first.getBoundingClientRect().top +
-          parseFloat(window.getComputedStyle(first).marginTop)
-      );
+        first.getBoundingClientRect().top +
+        parseFloat(window.getComputedStyle(first).marginTop);
+      if (bottomInEl !== undefined) {
+        menu.layoutDiff = bottomInEl - menu.spacer.offsetTop - panelHeight;
+      }
+      const height = Math.round(panelHeight + menu.layoutDiff);
       if (height !== menu.spacerHeight) {
         menu.spacer.style.height = `${height}px`;
         menu.spacerHeight = height;
@@ -501,6 +512,7 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       };
       elRect = undefined;
       position(); // measures `el` before its children move
+      const bottomInEl = contentBottom();
 
       const title = window.document.createElement("button");
       title.type = "button";
@@ -592,12 +604,13 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
         moved,
         hidEl: isNav,
         spacerHeight: undefined,
+        layoutDiff: 0,
         open: false,
         onScroll,
         onResize,
         onHrChanged,
       };
-      sizeSpacer();
+      sizeSpacer(bottomInEl);
       if (hadFocus) {
         title.focus({ preventScroll: true });
       }
@@ -644,8 +657,7 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       }
 
       sizeSpacer();
-      const lastChildEl = el.lastElementChild;
-      if (!lastChildEl) {
+      if (!el.lastElementChild) {
         return;
       }
 
@@ -655,8 +667,7 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       } else {
         // Find the top and bottom of the element that is being managed
         const elTop = el.offsetTop;
-        const elBottom =
-          elTop + lastChildEl.offsetTop + lastChildEl.offsetHeight;
+        const elBottom = elTop + contentBottom();
 
         if (!isVisible) {
           // If the element is currently not visible reveal it if there are
