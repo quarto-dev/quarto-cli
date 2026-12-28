@@ -46,6 +46,7 @@ All changes included in 1.12:
 - ([#15440](https://github.com/quarto-dev/quarto-cli/issues/15440)): Announce navbar and sidebar links that open a new tab to screen readers, like other links. They still get no external link icon.
 - ([#15447](https://github.com/quarto-dev/quarto-cli/issues/15447)): Fix the dashboard card expand button drawing its icon in black, which made it nearly invisible in dark mode. The icon now uses the button's text color.
 - ([#15517](https://github.com/quarto-dev/quarto-cli/issues/15517)): Fix the collapsed "On this page" menu, shown in reader mode or when wide content overlaps the table of contents, which kept marking the section that was in view when the menu appeared and left the current section's subsections collapsed.
+- ([#15574](https://github.com/quarto-dev/quarto-cli/issues/15574)): Fix EPUBCheck errors for figures with a `#fig-` label and `fig-alt`. Only the image now gets the `alt` attribute.
 
 ## Formats
 
