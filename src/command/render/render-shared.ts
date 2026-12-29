@@ -34,7 +34,7 @@ import { normalizePath } from "../../core/path.ts";
 import { notebookContext } from "../../render/notebook/notebook-context.ts";
 import { singleFileProjectContext } from "../../project/types/single-file/single-file.ts";
 import { ProjectContext } from "../../project/types.ts";
-import { statSync } from "../../deno_ral/fs.ts";
+import { isSubdir, statSync } from "../../deno_ral/fs.ts";
 import { env } from "../../deno_ral/env.ts";
 
 export async function render(
@@ -93,9 +93,7 @@ export async function render(
       const renderDir = normalizePath(path);
       const projectDir = normalizePath(context.dir);
       if (renderDir !== projectDir) {
-        files = context.files.input.filter((file) =>
-          file.startsWith(renderDir)
-        );
+        files = context.files.input.filter((file) => isSubdir(renderDir, file));
       }
       return renderProject(
         context,
