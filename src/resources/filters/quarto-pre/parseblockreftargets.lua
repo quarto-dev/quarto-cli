@@ -39,9 +39,10 @@ function parse_blockreftargets()
     el.identifier = ""
 
     local ref = refType(identifier)
+    local category = ref ~= nil and crossref.categories.by_ref_type[ref] or nil
     local proof_type
-    if ref ~= nil then
-      proof_type = crossref.categories.by_ref_type[ref].name
+    if category ~= nil then
+      proof_type = category.name
     else
       proof_type = el.classes:find_if(function(clz) return proof_types[clz] ~= nil end)
       if proof_type == nil then

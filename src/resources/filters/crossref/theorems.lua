@@ -29,8 +29,8 @@ function crossref_theorems()
     end,
     Proof = function(proof)
       local label = proof.identifier
-      if label == "" then
-        return nil -- it's an unnumbered proof
+      if not is_numbered_proof(label) then
+        return nil
       end
       local type = refType(label)
       local title = quarto.utils.as_blocks(proof.name)
