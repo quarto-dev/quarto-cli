@@ -8,7 +8,7 @@
  * a preview (#15367).
  */
 
-import { assert, assertEquals } from "testing/asserts";
+import { assert, assertEquals } from "../../asserts.ts";
 import { join } from "../../../src/deno_ral/path.ts";
 import { writeTextFileSync } from "../../../src/deno_ral/fs.ts";
 import { execProcess } from "../../../src/core/process.ts";
