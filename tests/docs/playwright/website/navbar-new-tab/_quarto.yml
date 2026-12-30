@@ -1,0 +1,38 @@
+project:
+  type: website
+
+website:
+  title: "navbar-new-tab"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: https://example.com/navbar
+        text: Navbar link
+        target: _blank
+      - text: Menu
+        menu:
+          - href: https://example.com/navbar-menu
+            text: Menu link
+            target: _blank
+      - text: Toggle menu
+        target: _blank
+        menu:
+          - href: index.qmd
+            text: Home
+    right:
+      - icon: github
+        href: https://example.com/navbar-icon
+        aria-label: Icon link
+        target: _blank
+  sidebar:
+    contents:
+      - href: index.qmd
+        text: Home
+      - href: https://example.com/sidebar
+        text: Sidebar link
+        target: _blank
+
+link-external-icon: true
+
+format: html

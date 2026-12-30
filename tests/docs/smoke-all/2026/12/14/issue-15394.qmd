@@ -1,0 +1,154 @@
+---
+title: DOCX callouts end their cell with a paragraph only when needed
+format: docx
+_quarto:
+  tests:
+    docx:
+      ensureDocxXpath:
+        - []
+        -
+          # a callout ending with text gets no empty paragraph after it
+          - "//w:p[.//w:t[starts-with(., 'Ends with text')]]/following-sibling::*"
+          # every table cell ends with a paragraph, or a paragraph and one bookmarkEnd, also around a nested table
+          - "//w:tc[*[last()][not(self::w:p) and not(self::w:bookmarkEnd and preceding-sibling::*[1][self::w:p])]]"
+          # a callout ending with a paragraph inside a div or blockquote gets no empty paragraph after it
+          - "//w:p[.//w:t[starts-with(., 'Ends inside')]]/following-sibling::w:p"
+          # a simple or minimal callout with only a title ends with its title paragraph
+          - "//w:p[.//w:t[starts-with(., 'Title only')]]/following-sibling::w:p"
+          # a callout ending with a list item or a code block gets no empty paragraph after it
+          - "//w:p[.//w:t[starts-with(., 'Ends as last')]]/following-sibling::*"
+---
+
+A Word table cell must end with a paragraph. Callouts are rendered as tables, so a callout whose content ends with a table needs a closing empty paragraph, in every appearance. A callout whose content already ends with a paragraph must not get one, as it shows as a blank line at the bottom of the box (#15394). The content also counts as ending with a paragraph when the paragraph closes a div or a blockquote. One div with an identifier is fine, because Pandoc accepts the bookmark end it writes after the paragraph, but nested divs with identifiers get the closing paragraph, as Pandoc does for its own table cells. Pandoc writes a code block and each list item as paragraphs, so a callout ending with a code block, or with a list whose last item ends with a paragraph, gets no closing paragraph either; a list whose last item ends with a table still needs one.
+
+::: {.callout-note}
+Ends with text, default appearance.
+:::
+
+::: {.callout-note appearance="simple"}
+Ends with text, simple appearance.
+:::
+
+::: {.callout-note appearance="minimal"}
+Ends with text, minimal appearance.
+:::
+
+::: {.callout-tip}
+Ends with a table, default appearance.
+
+| A | B |
+|---|---|
+| 1 | 2 |
+:::
+
+::: {.callout-tip appearance="simple"}
+Ends with a table, simple appearance.
+
+| A | B |
+|---|---|
+| 1 | 2 |
+:::
+
+::: {.callout-tip appearance="minimal"}
+Ends with a table, minimal appearance.
+
+| A | B |
+|---|---|
+| 1 | 2 |
+:::
+
+::: {.callout-important}
+Intro.
+
+::: {.some-class}
+Ends inside a div, default appearance.
+:::
+:::
+
+::: {.callout-important}
+Intro.
+
+::: {#keep-default}
+Ends inside a div with an id, default appearance.
+:::
+:::
+
+::: {.callout-important appearance="minimal"}
+Intro.
+
+::: {#keep-minimal}
+Ends inside a div with an id, minimal appearance.
+:::
+:::
+
+::: {.callout-important appearance="minimal"}
+Intro.
+
+::: {#nested-minimal}
+::: {#nested-minimal-inner}
+Ends with nested divs with an id, minimal appearance.
+:::
+:::
+:::
+
+::: {.callout-note appearance="simple" title="Title only, simple appearance"}
+:::
+
+::: {.callout-note appearance="minimal" title="Title only, minimal appearance"}
+:::
+
+::: {.callout-warning}
+Intro.
+
+> Ends inside a blockquote, default appearance.
+:::
+
+::: {.callout-warning appearance="minimal"}
+Ends with a cross-referenced table, minimal appearance.
+
+| A | B |
+|---|---|
+| 1 | 2 |
+
+: A caption {#tbl-in-callout}
+:::
+
+::: {.callout-caution}
+Intro.
+
+- First item.
+- Ends as last bullet item, default appearance.
+:::
+
+::: {.callout-caution appearance="simple"}
+Intro.
+
+1. First item.
+2. Ends as last numbered item, simple appearance.
+:::
+
+::: {.callout-caution appearance="minimal"}
+Intro.
+
+- First item.
+  - Ends as last nested item, minimal appearance.
+:::
+
+::: {.callout-caution appearance="minimal"}
+Intro.
+
+```
+Ends as last code line, minimal appearance.
+```
+:::
+
+::: {.callout-caution appearance="simple"}
+Intro.
+
+- First item.
+- Item ending with a table, simple appearance.
+
+  | A | B |
+  |---|---|
+  | 1 | 2 |
+:::

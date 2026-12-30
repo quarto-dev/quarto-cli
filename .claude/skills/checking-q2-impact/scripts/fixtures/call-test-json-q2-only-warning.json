@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "14159.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "html",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": true,
+            "error": null
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "ensureFileRegexMatches",
+              "status": "passed",
+              "positive": 2,
+              "negative": 0,
+              "implicit": false,
+              "message": null
+            },
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "failed",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": "Expected no errors or warnings, but found 2:\n  - [WARN] Warning [Q-2-9]: HTML element converted to raw HTML\n      at offset 0\n    ℹ This tag opens a line and names a block-level element, so it is passed through as a raw HTML block\n    ℹ To be explicit, put it in a ```{=html} block — or write a Quarto div instead: ::: {.your-class}\n    \n  - [WARN] Warning [Q-2-9]: HTML element converted to raw HTML\n      at offset 57\n    ℹ HTML in markdown text is passed through unchanged, as a raw HTML inline\n    ℹ To be explicit, use: `<element>`{=html}\n    "
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0,
+    "expected_failures": 0
+  }
+}

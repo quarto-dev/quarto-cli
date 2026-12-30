@@ -34,9 +34,17 @@ fi
 QUARTO_SRC_PATH="$QUARTO_ROOT/src"
 DEV_PATH=$QUARTO_SRC_PATH/quarto.ts
 
+QUARTO_LOCK_ARG=
+QUARTO_LOCK_OPTIONS=--no-lock
+
 if [ -f "$DEV_PATH" ]; then
   QUARTO_DEV_MODE=true
   QUARTO_IMPORT_MAP_ARG=--importmap=$QUARTO_SRC_PATH/import_map.json
+  # Resolve dependencies through the checked-in lockfile, as vendoring does.
+  # Without it, Deno re-resolves npm packages, which needs registry metadata that
+  # the vendored cache doesn't contain (and may pick versions other than the pinned ones).
+  QUARTO_LOCK_ARG=--lock=$QUARTO_ROOT/deno.lock
+  QUARTO_LOCK_OPTIONS=--frozen
   if [ "$1" == "--version" ] || [ "$1" == "-v" ]; then
     if [ "$QUARTO_FORCE_VERSION" != "" ]; then
       echo $QUARTO_FORCE_VERSION
@@ -173,6 +181,27 @@ else
 fi
 
 
+# The bundled Dart Sass runtime needs macOS 14 or newer (#15486, #14890); on older
+# macOS it crashes later with an obscure error. Keep the minimum in sync with
+# package/scripts/macos/distribution.xml. A QUARTO_DART_SASS that points to an
+# existing file replaces the bundled Sass (src/core/dart-sass.ts), so only Deno's
+# macOS 12 minimum applies then.
+if [ "$(uname)" = "Darwin" ] && [ "$QUARTO_SKIP_MACOS_VERSION_CHECK" == "" ]; then
+  MACOS_VERSION="$(sw_vers -productVersion 2>/dev/null)"
+  MACOS_MAJOR="${MACOS_VERSION%%.*}"
+  if [ "$QUARTO_DART_SASS" != "" ] && [ -e "$QUARTO_DART_SASS" ]; then
+    MACOS_MIN="12 (Monterey)"
+  else
+    MACOS_MIN="14 (Sonoma)"
+  fi
+  if [[ $MACOS_MAJOR =~ ^[0-9]+$ ]] && [ "$MACOS_MAJOR" -lt "${MACOS_MIN%% *}" ]; then
+    echo "ERROR: Quarto requires macOS ${MACOS_MIN} or newer, but this Mac runs macOS ${MACOS_VERSION}." >&2
+    echo "Quarto 1.9 is the last release that runs on older macOS: https://github.com/quarto-dev/quarto-cli/releases/tag/v1.9.38" >&2
+    echo "Set QUARTO_SKIP_MACOS_VERSION_CHECK=1 to run anyway." >&2
+    exit 1
+  fi
+fi
+
 if [ "$QUARTO_DENO" == "" ]; then
   DENO_ARCH_DIR=$ARCH_DIR
   export QUARTO_DENO="${SCRIPT_PATH}/tools/${DENO_ARCH_DIR}/deno"
@@ -183,7 +212,7 @@ export DENO_NO_UPDATE_CHECK=1
 # Be sure to include any already defined QUARTO_DENO_OPTIONS
 ## Using --allow-all as there is otherwise an issue in Deno 1.46.3 with --allow-read and --allow-write with network drives
 ## https://github.com/quarto-dev/quarto-cli/issues/11332
-QUARTO_DENO_OPTIONS="--unstable-ffi --unstable-kv --no-config --no-lock ${QUARTO_CACHE_OPTIONS} --allow-all ${QUARTO_DENO_OPTIONS}"
+QUARTO_DENO_OPTIONS="--unstable-ffi --unstable-kv --no-config ${QUARTO_LOCK_OPTIONS} ${QUARTO_CACHE_OPTIONS} --allow-all ${QUARTO_DENO_OPTIONS}"
 
 # --enable-experimental-regexp-engine is required for /regex/l, https://github.com/quarto-dev/quarto-cli/issues/9737
 if [ "$QUARTO_DENO_V8_OPTIONS" != "" ]; then
@@ -200,10 +229,10 @@ fi
 
 if [ "$QUARTO_TS_PROFILE" != "" ]; then
   QUARTO_DENO_EXTRA_OPTIONS="--inspect-brk ${QUARTO_DENO_EXTRA_OPTIONS}"
-  QUARTO_TS_PROFILE=true "${QUARTO_DENO}" ${QUARTO_ACTION} ${QUARTO_DENO_OPTIONS} ${QUARTO_DENO_EXTRA_OPTIONS} "${QUARTO_IMPORT_MAP_ARG}" "${QUARTO_TARGET}" "$@"
+  QUARTO_TS_PROFILE=true "${QUARTO_DENO}" ${QUARTO_ACTION} ${QUARTO_DENO_OPTIONS} ${QUARTO_DENO_EXTRA_OPTIONS} "${QUARTO_IMPORT_MAP_ARG}" ${QUARTO_LOCK_ARG:+"$QUARTO_LOCK_ARG"} "${QUARTO_TARGET}" "$@"
 else
   if [ "$QUARTO_DEV_MODE" == true ]; then
-    "${QUARTO_DENO}" ${QUARTO_ACTION} ${QUARTO_DENO_OPTIONS} ${QUARTO_DENO_EXTRA_OPTIONS} "${QUARTO_IMPORT_MAP_ARG}" "${QUARTO_TARGET}" "$@" 
+    "${QUARTO_DENO}" ${QUARTO_ACTION} ${QUARTO_DENO_OPTIONS} ${QUARTO_DENO_EXTRA_OPTIONS} "${QUARTO_IMPORT_MAP_ARG}" ${QUARTO_LOCK_ARG:+"$QUARTO_LOCK_ARG"} "${QUARTO_TARGET}" "$@" 
   else
     "${QUARTO_DENO}" ${QUARTO_ACTION} ${QUARTO_DENO_OPTIONS} ${QUARTO_DENO_EXTRA_OPTIONS} "${QUARTO_TARGET}" "$@" 
   fi

@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "callout-typeless.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "html",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": false,
+            "error": "Error: Lua filter error: runtime error: <dir>\\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')\nstack traceback:\n\t<dir>\\callout-typeless.lua:2: in function 'Pandoc'\n"
+          },
+          "failures": [
+            {
+              "kind": "render",
+              "message": "Error: Lua filter error: runtime error: <dir>\\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')\nstack traceback:\n\t<dir>\\callout-typeless.lua:2: in function 'Pandoc'\n"
+            }
+          ],
+          "assertions": [
+            {
+              "kind": "noErrors",
+              "status": "not-run",
+              "positive": 0,
+              "negative": 0,
+              "implicit": false,
+              "message": null
+            }
+          ]
+        },
+        {
+          "format": "latex",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": false,
+            "error": "Error: Lua filter error: runtime error: <dir>\\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')\nstack traceback:\n\t<dir>\\callout-typeless.lua:2: in function 'Pandoc'\n"
+          },
+          "failures": [
+            {
+              "kind": "render",
+              "message": "Error: Lua filter error: runtime error: <dir>\\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')\nstack traceback:\n\t<dir>\\callout-typeless.lua:2: in function 'Pandoc'\n"
+            }
+          ],
+          "assertions": [
+            {
+              "kind": "noErrors",
+              "status": "not-run",
+              "positive": 0,
+              "negative": 0,
+              "implicit": false,
+              "message": null
+            }
+          ]
+        },
+        {
+          "format": "docx",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": false,
+            "error": "Error: Lua filter error: runtime error: <dir>\\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')\nstack traceback:\n\t<dir>\\callout-typeless.lua:2: in function 'Pandoc'\n"
+          },
+          "failures": [
+            {
+              "kind": "render",
+              "message": "Error: Lua filter error: runtime error: <dir>\\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')\nstack traceback:\n\t<dir>\\callout-typeless.lua:2: in function 'Pandoc'\n"
+            }
+          ],
+          "assertions": [
+            {
+              "kind": "noErrors",
+              "status": "not-run",
+              "positive": 0,
+              "negative": 0,
+              "implicit": false,
+              "message": null
+            }
+          ]
+        },
+        {
+          "format": "typst",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": false,
+            "error": "Error: Lua filter error: runtime error: <dir>\\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')\nstack traceback:\n\t<dir>\\callout-typeless.lua:2: in function 'Pandoc'\n"
+          },
+          "failures": [
+            {
+              "kind": "render",
+              "message": "Error: Lua filter error: runtime error: <dir>\\callout-typeless.lua:2: attempt to call a nil value (field 'Callout')\nstack traceback:\n\t<dir>\\callout-typeless.lua:2: in function 'Pandoc'\n"
+            }
+          ],
+          "assertions": [
+            {
+              "kind": "noErrors",
+              "status": "not-run",
+              "positive": 0,
+              "negative": 0,
+              "implicit": false,
+              "message": null
+            },
+            {
+              "kind": "ensureTypstFileRegexMatches",
+              "status": "not-run",
+              "positive": 2,
+              "negative": 0,
+              "implicit": false,
+              "message": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0,
+    "expected_failures": 0
+  }
+}

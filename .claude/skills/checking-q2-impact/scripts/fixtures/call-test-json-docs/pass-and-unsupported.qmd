@@ -1,0 +1,18 @@
+---
+title: Passing and unsupported formats
+format:
+  html: default
+  docx: default
+_quarto:
+  tests:
+    html:
+      ensureFileRegexMatches:
+        - []
+        - ['Goodbye']
+    docx:
+      ensureDocxXpath:
+        - ['//w:p']
+        - []
+---
+
+Hello

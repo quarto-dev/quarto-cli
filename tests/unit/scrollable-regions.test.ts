@@ -139,9 +139,8 @@ unitTest(
   "hasUsableSize - a visually-hidden region clipped to 1px is not usable",
   // deno-lint-ignore require-await
   async () => {
-    // `.visually-hidden` clips to 1px and sets overflow hidden on one axis;
-    // CSS computes the other to auto, so the full content height reads as
-    // overflow. Marking it would add an invisible tab stop.
+    // `.visually-hidden` clips to 1px, so nobody can scroll it. Marking it
+    // would add an invisible tab stop.
     assertEquals(hasUsableSize({ clientWidth: 1, clientHeight: 1 }), false);
   },
 );

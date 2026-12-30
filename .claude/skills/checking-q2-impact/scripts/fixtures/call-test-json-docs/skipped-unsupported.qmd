@@ -1,0 +1,14 @@
+---
+title: Skipped test with an unsupported assertion
+format: html
+_quarto:
+  tests:
+    run:
+      ci: false
+    html:
+      ensureDocxXpath:
+        - ['//w:p']
+        - []
+---
+
+Hello

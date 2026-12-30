@@ -1,0 +1,23 @@
+---
+title: Cross-referenced callout whose localized prefix is a number
+format:
+  typst:
+    keep-typ: true
+language:
+  crossref-note-prefix: 123
+_quarto:
+  tests:
+    typst:
+      noErrors: default
+      ensureTypstFileRegexMatches:
+        - ['supplement:\s*"123"']
+        - []
+---
+
+::: {#nte-numeric .callout-note}
+Body.
+:::
+
+See @nte-numeric.
+
+A localized prefix given as a YAML number still becomes the Typst figure supplement.

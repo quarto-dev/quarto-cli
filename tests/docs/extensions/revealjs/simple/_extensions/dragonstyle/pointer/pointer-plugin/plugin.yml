@@ -9,3 +9,7 @@ config:
     color: "red"
     pointerSize: 16
     alwaysVisible: false
+  pointer-options:
+    enabled: true
+  pointer-defaults:
+    enabled: true

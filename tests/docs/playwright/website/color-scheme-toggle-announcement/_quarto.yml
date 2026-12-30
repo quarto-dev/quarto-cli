@@ -1,0 +1,19 @@
+project:
+  type: website
+
+website:
+  title: "Toggle focus order (#14838)"
+  navbar: false
+  sidebar:
+    style: docked
+    contents:
+      - index.qmd
+  announcement:
+    content: "Version 2.0 is out."
+    dismissable: true
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly

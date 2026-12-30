@@ -12,7 +12,7 @@ import {
   join,
   relative,
 } from "../../deno_ral/path.ts";
-import { existsSync } from "../../deno_ral/fs.ts";
+import { existsSync, readFile, statSync } from "../../deno_ral/fs.ts";
 
 import * as ld from "../../core/lodash.ts";
 
@@ -34,8 +34,6 @@ import {
 import { isHtmlContent, isPdfContent, isTextContent } from "../../core/mime.ts";
 import { PromiseQueue } from "../../core/promise.ts";
 import { inputFilesDir } from "../../core/render.ts";
-
-import { kQuartoRenderCommand } from "../render/constants.ts";
 
 import {
   previewUnableToRenderResponse,
@@ -169,9 +167,10 @@ export async function preview(
   // Reuse the project context from cmd.ts if provided, avoiding redundant
   // context creation and transient notebook file duplication (#14281).
   const nbContext = pProject?.notebookContext ?? notebookContext();
-  const project = pProject ??
+  let project = pProject ??
     (await projectContext(file, nbContext)) ??
     (await singleFileProjectContext(file, nbContext));
+  let extensionsChanged = false;
   onCleanup(() => {
     project.cleanup();
   });
@@ -184,6 +183,19 @@ export async function preview(
   // render for preview (create function we can pass to watcher then call it)
   let isRendering = false;
   const render = async (to?: string) => {
+    // An extension file changed since the last render: rebuild the context
+    // first so the render uses the newly contributed metadata. The flag is
+    // cleared before the await (a change landing during the rebuild sets it
+    // again) and set back if the rebuild fails, so no change is lost.
+    if (extensionsChanged) {
+      extensionsChanged = false;
+      const next = await refreshPreviewProject(file, project);
+      if (next === project) {
+        extensionsChanged = true;
+      } else {
+        project = next;
+      }
+    }
     const renderFlags = { ...flags, to: to || flags.to };
     const services = renderServices(nbContext);
     try {
@@ -234,6 +246,11 @@ export async function preview(
     reloader,
     render,
     options[kProjectWatchInputs]!,
+    undefined,
+    undefined,
+    () => {
+      extensionsChanged = true;
+    },
   );
 
   // create file request handler (hook clients up to reloader, provide
@@ -247,11 +264,11 @@ export async function preview(
       options.port!,
       reloader,
       changeHandler.render,
-      project,
+      () => project,
     )
     : project && !project.isSingleFile
     ? projectHtmlFileRequestHandler(
-      project,
+      () => project,
       normalizePath(file),
       flags,
       result.format,
@@ -265,7 +282,7 @@ export async function preview(
       result.format,
       reloader,
       changeHandler.render,
-      project,
+      () => project,
     );
 
   // open browser if this is a browseable format
@@ -301,23 +318,35 @@ export async function preview(
   await server.finished;
 }
 
+// Rebuild the preview's project context the way cmd.ts built it, so metadata
+// an extension contributes reaches the next render after _extension.yml
+// changes. A failed rebuild (e.g. a broken _quarto.yml saved during preview)
+// keeps the previous context, and the old context is cleaned up only once
+// the new one exists.
+export async function refreshPreviewProject(
+  file: string,
+  project: ProjectContext,
+): Promise<ProjectContext> {
+  try {
+    const next =
+      (await projectContext(dirname(file), project.notebookContext)) ??
+        (await singleFileProjectContext(file, project.notebookContext));
+    project.cleanup();
+    return next;
+  } catch (e) {
+    logError(e);
+    return project;
+  }
+}
+
 export interface PreviewRenderRequest {
-  version: 1 | 2;
   path: string;
   format?: string;
 }
 
 export function isPreviewRenderRequest(req: Request) {
-  if (req.url.includes(kQuartoRenderCommand)) {
-    return true;
-  } else {
-    const token = renderToken();
-    if (token) {
-      return req.url.includes(token);
-    } else {
-      return false;
-    }
-  }
+  const token = renderToken();
+  return token ? req.url.includes(token) : false;
 }
 
 export function isPreviewTerminateRequest(req: Request) {
@@ -325,34 +354,43 @@ export function isPreviewTerminateRequest(req: Request) {
   return req.url.includes(kTerminateToken);
 }
 
+// Control requests come from IDEs on the same machine, server side: no
+// Origin or Sec-Fetch-Site header (Chromium and Firefox add at least one of
+// them to requests to localhost, 127.0.0.1 and [::1]) and one of these hosts.
+export function isTrustedControlRequest(req: Request): boolean {
+  if (req.headers.has("Origin") || req.headers.has("Sec-Fetch-Site")) {
+    return false;
+  }
+  return ["localhost", "127.0.0.1", "[::1]"].includes(
+    new URL(req.url).hostname,
+  );
+}
+
+// A subresource load (img, script, fetch) initiated by a page of another
+// origin, including another port on localhost. Rendering runs document code,
+// so the preview server must not render for it. Same-origin is exempt because
+// our own pages fetch outputs (e.g. pdf.js fetching the PDF); navigations are
+// exempt because IDE viewers load the preview in a cross-site iframe. No
+// Sec-Fetch headers (IDEs, curl) is not a cross-site request.
+export function isCrossSiteSubresourceRequest(req: Request): boolean {
+  const site = req.headers.get("Sec-Fetch-Site");
+  return site !== null && site !== "same-origin" && site !== "none" &&
+    req.headers.get("Sec-Fetch-Mode") !== "navigate";
+}
+
 export function previewRenderRequest(
   req: Request,
   hasClients: boolean,
-  baseDir?: string,
 ): PreviewRenderRequest | undefined {
-  // look for v1 rstudio format (requires baseDir b/c its a relative path)
-  const match = req.url.match(
-    new RegExp(`/${kQuartoRenderCommand}/(.*)$`),
-  );
-  if (match && baseDir) {
-    return {
-      version: 1,
-      path: join(baseDir, match[1]),
-    };
-  } else {
-    const token = renderToken();
-    if (token && req.url.includes(token)) {
-      const url = new URL(req.url);
-      const path = url.searchParams.get("path");
-      if (path) {
-        if (hasClients) {
-          return {
-            version: 2,
-            path,
-            format: url.searchParams.get("format") || undefined,
-          };
-        }
-      }
+  const token = renderToken();
+  if (token && req.url.includes(token)) {
+    const url = new URL(req.url);
+    const path = url.searchParams.get("path");
+    if (path && hasClients) {
+      return {
+        path,
+        format: url.searchParams.get("format") || undefined,
+      };
     }
   }
 }
@@ -362,38 +400,34 @@ export async function previewRenderRequestIsCompatible(
   project: ProjectContext,
   format?: string,
 ) {
-  if (request.version === 1) {
-    return true; // rstudio manages its own request compatibility state
-  } else {
-    // When the caller does not pin a format, the compatibility check
-    // resolves the format from the file via renderFormats, which consults
-    // fileInformationCache. The cache may carry frontmatter from a prior
-    // render; invalidate it here so a format edit since the last render
-    // is detected on this request (#14533).
-    //
-    // Skip the invalidation while a render is in flight. invalidateForFile
-    // removes the transient .quarto_ipynb that the in-flight render is
-    // writing or reading, which would either throw from safeRemoveSync
-    // (Windows file lock) or orphan the inode (Linux). The in-flight
-    // render's own renderForPreview already invalidates and repopulates
-    // the cache at its start, so the cache reflects the in-flight render's
-    // view until it completes. A frontmatter edit made during the
-    // in-flight window is picked up on the next compatibility check after
-    // the render finishes.
-    if (
-      request.format === undefined &&
-      !HttpDevServerRenderMonitor.isRendering()
-    ) {
-      project.fileInformationCache?.invalidateForFile(request.path);
-    }
-    const reqFormat = await previewFormat(
-      request.path,
-      project,
-      request.format,
-      undefined,
-    );
-    return reqFormat === format;
+  // When the caller does not pin a format, the compatibility check
+  // resolves the format from the file via renderFormats, which consults
+  // fileInformationCache. The cache may carry frontmatter from a prior
+  // render; invalidate it here so a format edit since the last render
+  // is detected on this request (#14533).
+  //
+  // Skip the invalidation while a render is in flight. invalidateForFile
+  // removes the transient .quarto_ipynb that the in-flight render is
+  // writing or reading, which would either throw from safeRemoveSync
+  // (Windows file lock) or orphan the inode (Linux). The in-flight
+  // render's own renderForPreview already invalidates and repopulates
+  // the cache at its start, so the cache reflects the in-flight render's
+  // view until it completes. A frontmatter edit made during the
+  // in-flight window is picked up on the next compatibility check after
+  // the render finishes.
+  if (
+    request.format === undefined &&
+    !HttpDevServerRenderMonitor.isRendering()
+  ) {
+    project.fileInformationCache?.invalidateForFile(request.path);
   }
+  const reqFormat = await previewFormat(
+    request.path,
+    project,
+    request.format,
+    undefined,
+  );
+  return reqFormat === format;
 }
 
 // determine the format to preview
@@ -548,6 +582,7 @@ export function createChangeHandler(
   renderOnChange: boolean,
   reloadFileFilter: (file: string) => boolean = () => true,
   ignoreChanges?: (files: string[]) => boolean,
+  onExtensionChange?: () => void,
 ): ChangeHandler {
   const renderQueue = new PromiseQueue<RenderForPreviewResult | undefined>();
   let watcher: Watcher | undefined;
@@ -607,7 +642,10 @@ export function createChangeHandler(
       // the changes as they do w/ e.g. css files)
       watches.push({
         files: result.extensionFiles,
-        handler: ld.debounce(renderHandler, 50),
+        handler: ld.debounce(async () => {
+          onExtensionChange?.();
+          await renderHandler();
+        }, 50),
       });
 
       // reload on output or resource changed (but wait for
@@ -707,7 +745,7 @@ function previewWatcher(
 }
 
 function projectHtmlFileRequestHandler(
-  context: ProjectContext,
+  project: () => ProjectContext,
   inputFile: string,
   flags: RenderFlags,
   format: Format,
@@ -716,14 +754,15 @@ function projectHtmlFileRequestHandler(
 ) {
   return httpFileRequestHandler(
     htmlFileRequestHandlerOptions(
-      projectOutputDir(context),
+      // output-dir is fixed at startup; a refresh never changes it
+      projectOutputDir(project()),
       "index.html",
       inputFile,
       flags,
       format,
       reloader,
       renderHandler,
-      context,
+      project,
     ),
   );
 }
@@ -735,7 +774,7 @@ function htmlFileRequestHandler(
   format: Format,
   reloader: HttpDevServer,
   renderHandler: (to?: string) => Promise<RenderForPreviewResult | undefined>,
-  context: ProjectContext,
+  project: () => ProjectContext,
 ) {
   return httpFileRequestHandler(
     htmlFileRequestHandlerOptions(
@@ -746,12 +785,12 @@ function htmlFileRequestHandler(
       format,
       reloader,
       renderHandler,
-      context,
+      project,
     ),
   );
 }
 
-function htmlFileRequestHandlerOptions(
+export function htmlFileRequestHandlerOptions(
   baseDir: string,
   defaultFile: string,
   inputFile: string,
@@ -759,7 +798,7 @@ function htmlFileRequestHandlerOptions(
   format: Format,
   devserver: HttpDevServer,
   renderHandler: (to?: string) => Promise<RenderForPreviewResult | undefined>,
-  project: ProjectContext,
+  project: () => ProjectContext,
 ): HttpFileRequestOptions {
   // if we an alternate format on the fly we need to do a full re-render
   // to get the correct state back. this flag will be set whenever
@@ -772,13 +811,13 @@ function htmlFileRequestHandlerOptions(
     onRequest: async (req: Request) => {
       if (devserver.handle(req)) {
         return Promise.resolve(devserver.request(req));
+      } else if (
+        (isPreviewTerminateRequest(req) || isPreviewRenderRequest(req)) &&
+        !isTrustedControlRequest(req)
+      ) {
+        return Promise.resolve(new Response("Forbidden", { status: 403 }));
       } else if (isPreviewTerminateRequest(req)) {
         exitWithCleanup(0);
-      } else if (req.url.endsWith("/quarto-render/")) {
-        // don't wait for the promise so the
-        // caller gets an immediate reply
-        renderHandler();
-        return Promise.resolve(httpContentResponse("rendered"));
       } else if (isPreviewRenderRequest(req)) {
         const outputFile = format.pandoc[kOutputFile];
         const prevReq = previewRenderRequest(
@@ -790,7 +829,7 @@ function htmlFileRequestHandlerOptions(
           prevReq &&
           existsSync(prevReq.path) &&
           pathsEqual(prevReq.path, inputFile) &&
-          await previewRenderRequestIsCompatible(prevReq, project, flags.to)
+          await previewRenderRequestIsCompatible(prevReq, project(), flags.to)
         ) {
           // don't wait for the promise so the
           // caller gets an immediate reply
@@ -838,12 +877,15 @@ function htmlFileRequestHandlerOptions(
       let renderFormat = format;
       if (project) {
         const input = await inputFileForOutputFile(
-          project,
+          project(),
           relative(baseDir, file),
         );
         if (input) {
           renderFormat = input.format;
-          if (renderFormat !== format && fileRequiresRender(input.file, file)) {
+          if (
+            renderFormat !== format && fileRequiresRender(input.file, file) &&
+            !isCrossSiteSubresourceRequest(req)
+          ) {
             invalidateDevServerReRender = true;
             await renderHandler(renderFormat.identifier[kTargetFormat]);
           }
@@ -865,7 +907,7 @@ function htmlFileRequestHandlerOptions(
         if (renderFormat.formatPreviewFile) {
           file = renderFormat.formatPreviewFile(file, renderFormat);
         }
-        const fileContents = await Deno.readFile(file);
+        const fileContents = await readFile(file);
         return devserver.injectClient(req, fileContents, inputFile);
       } else if (isTextContent(file)) {
         return previewTextContent(
@@ -882,8 +924,8 @@ function htmlFileRequestHandlerOptions(
 
 function fileRequiresRender(inputFile: string, outputFile: string) {
   if (safeExistsSync(outputFile)) {
-    return (Deno.statSync(inputFile).mtime?.valueOf() || 0) >
-      (Deno.statSync(outputFile).mtime?.valueOf() || 0);
+    return (statSync(inputFile).mtime?.valueOf() || 0) >
+      (statSync(outputFile).mtime?.valueOf() || 0);
   } else {
     return true;
   }
@@ -901,7 +943,7 @@ function pdfFileRequestHandler(
   port: number,
   reloader: HttpDevServer,
   renderHandler: () => Promise<RenderForPreviewResult | undefined>,
-  project: ProjectContext,
+  project: () => ProjectContext,
 ) {
   // start w/ the html handler (as we still need it's http reload injection)
   const pdfOptions = htmlFileRequestHandlerOptions(

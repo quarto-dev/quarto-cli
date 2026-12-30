@@ -7,7 +7,7 @@
 import { dirname } from "../../deno_ral/path.ts";
 
 import { info } from "../../deno_ral/log.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import {
   projectContext,
@@ -34,6 +34,8 @@ import { normalizePath } from "../../core/path.ts";
 import { notebookContext } from "../../render/notebook/notebook-context.ts";
 import { singleFileProjectContext } from "../../project/types/single-file/single-file.ts";
 import { ProjectContext } from "../../project/types.ts";
+import { statSync } from "../../deno_ral/fs.ts";
+import { env } from "../../deno_ral/env.ts";
 
 export async function render(
   path: string,
@@ -47,7 +49,10 @@ export async function render(
   const nbContext = pContext?.notebookContext || notebookContext();
 
   // determine target context/files
-  let context = pContext || (await projectContext(path, nbContext, options));
+  let context = pContext ||
+    (await projectContext(path, nbContext, options, false, {
+      extensionMetadataPolicy: "fatal",
+    }));
 
   // Create a synthetic project when --output-dir is used without a real project.
   // Triggers in two situations:
@@ -58,7 +63,9 @@ export async function render(
   // The synthetic project provides a temporary .quarto directory so output-dir
   // handling works the same as for real projects (see #9745, #13625).
   if (options.flags?.outputDir && (!context || context.isSingleFile)) {
-    context = await projectContextForDirectory(path, nbContext, options);
+    context = await projectContextForDirectory(path, nbContext, options, {
+      extensionMetadataPolicy: "fatal",
+    });
 
     // forceClean signals this is a synthetic project that needs full cleanup
     // including removing the .quarto scratch directory after rendering (#13625)
@@ -67,16 +74,18 @@ export async function render(
 
   // Fall back to single file context if we still don't have a context
   if (!context) {
-    context = await singleFileProjectContext(path, nbContext, options);
+    context = await singleFileProjectContext(path, nbContext, options, {
+      extensionMetadataPolicy: "fatal",
+    });
   }
 
   // set env var if requested
   if (context && options.setProjectDir) {
     // FIXME we can't set environment variables like this with asyncs flying around
-    Deno.env.set("QUARTO_PROJECT_DIR", context.dir);
+    env.set("QUARTO_PROJECT_DIR", context.dir);
   }
 
-  if (Deno.statSync(path).isDirectory) {
+  if (statSync(path).isDirectory) {
     // if the path is a sub-directory of the project, then create
     // a files list that is only those files in the subdirectory
     let files: string[] | undefined;
@@ -181,8 +190,8 @@ let quartoRenderToken: string | null | undefined;
 export function renderToken(): string | null {
   const kQuartoRenderToken = "QUARTO_RENDER_TOKEN";
   if (quartoRenderToken === undefined) {
-    quartoRenderToken = Deno.env.get(kQuartoRenderToken) || null;
-    Deno.env.delete(kQuartoRenderToken);
+    quartoRenderToken = env.get(kQuartoRenderToken) || null;
+    env.delete(kQuartoRenderToken);
   }
   return quartoRenderToken;
 }

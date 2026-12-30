@@ -788,6 +788,7 @@ export type FormatLanguage = {
   "scrollable-output-label"?: string;
   "link-external-newwindow-label"?: string;
   "revealjs-menu-button-label"?: string;
+  "announcement-dismiss-label"?: string;
   "repo-action-links-edit"?: string;
   "repo-action-links-source"?: string;
   "repo-action-links-issue"?: string;
@@ -1024,6 +1025,10 @@ If no `id` is provided for a listing, Quarto will synthesize one when rendering 
   include?: MaybeArrayOf<
     JsonObject
   > /* Items with matching field values will be included in the listing. */;
+  rel?:
+    string /* Value for rel attribute. Multiple space-separated values are permitted.
+See <https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel>
+for details. */;
   sort?:
     | boolean
     | MaybeArrayOf<
@@ -1045,14 +1050,24 @@ Use `sort:false` to use the unsorted original order of items. */;
 - `table`: A table of items
 - `grid`: A grid of item cards
 - `custom`: A custom template, provided by the `template` field */;
-  template?: string; /* The path to a custom listing template. */
+  template?: string /* The path to a custom listing template. */;
+  target?: string; /* Value for target attribute.
+See <https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target>
+for details. */
 };
 
 export type WebsiteListingContentsObject = {
   author?: MaybeArrayOf<string>;
   date?: string;
+  rel?:
+    string /* Value for rel attribute. Multiple space-separated values are permitted.
+See <https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel>
+for details. */;
   subtitle?: string;
   title?: string;
+  target?: string; /* Value for target attribute.
+See <https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a#attr-target>
+for details. */
 };
 
 export type CslDate = string | MaybeArrayOf<number> | {
@@ -1794,7 +1809,10 @@ export type ProjectConfig = {
 
 - `file`: Use the directory of the file that is currently executing.
 - `project`: Use the root directory of the project. */;
-  "output-dir"?: string /* Output directory */;
+  "output-dir"?:
+    string /* Output directory. For website, book and manuscript projects, when
+this is a subdirectory of the project, a full render first deletes
+its contents, unless `--no-clean` is used. */;
   "lib-dir"?: string /* HTML library (JS/CSS/etc.) directory */;
   "pre-render"?: MaybeArrayOf<string>;
   "post-render"?: MaybeArrayOf<string>;

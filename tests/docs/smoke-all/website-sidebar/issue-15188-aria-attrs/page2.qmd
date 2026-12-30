@@ -1,0 +1,12 @@
+---
+title: "Page two"
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        -
+          - '#quarto-sidebar a.sidebar-link[href$="page2.html"].active[aria-current="page"]'
+          - '#quarto-sidebar a.sidebar-link[href$="index.html"]:not([aria-current])'
+---
+
+Content.

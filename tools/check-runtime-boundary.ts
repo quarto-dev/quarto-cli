@@ -25,6 +25,13 @@
 import { existsSync, walkSync } from "../src/deno_ral/fs.ts";
 import { join, relative } from "../src/deno_ral/path.ts";
 import { execProcess } from "../src/core/process.ts";
+import {
+  inScope,
+  kScopes,
+  kSkip,
+  scopesOf,
+  type ScopeSpec,
+} from "./runtime-boundary-scopes.ts";
 import { error, notice, stepSummary, warning } from "../src/tools/github.ts";
 
 export interface BoundaryCounts {
@@ -33,13 +40,6 @@ export interface BoundaryCounts {
 }
 
 export type Baseline = Record<string, BoundaryCounts>;
-
-export interface ScopeSpec {
-  dir: string;
-  exts: string[];
-  exclude: string[];
-  include?: (rel: string) => boolean;
-}
 
 export const kBaselineRelPath = "tools/runtime-boundary-baseline.json";
 
@@ -163,67 +163,6 @@ export function stdModuleOf(specifier: string): string {
   return rest.split("/")[0].replace(/@.*$/, "");
 }
 
-/** Never counted in the `src` scope. A directory entry covers every file beneath it. */
-export const kSrcExclusions: readonly string[] = [
-  "src/deno_ral", // the runtime layer itself
-  "src/vendor", // vendored dependencies
-  "src/resources/extension-subtrees", // git subtree of PumasAI/quarto-julia-engine, maintained upstream
-  "src/resources/scripts", // `quarto run` fixtures under the user-script runtime (PR 35); counted in `resources`
-  "src/resources/create", // .ejs.ts extension templates for users (engine template: PR 36); counted in `resources`
-  "src/webui/quarto-preview/build.ts", // that package's own build script (allow-listed until PR 33 deletes it)
-];
-
-/** Never counted in the `tests` scope. */
-export const kTestsExclusions: readonly string[] = [
-  "tests/docs", // documents and user-script fixtures run by Quarto (PR 35 keeps their Deno.* on purpose)
-  "tests/asserts.ts", // the assertion seam: the one test file that imports @std/assert
-];
-
-const kUserScriptResourceDirs = ["src/resources/scripts/", "src/resources/create/"];
-
-export const kScopes: Readonly<Record<string, ScopeSpec>> = {
-  "src": { dir: "src", exts: [".ts"], exclude: [...kSrcExclusions] },
-  "src-js": {
-    dir: "src",
-    exts: [".js", ".mjs"],
-    exclude: ["src/vendor", "src/resources"],
-  },
-  "resources": {
-    dir: "src/resources",
-    exts: [".js", ".mjs", ".ts"],
-    exclude: [
-      "src/resources/extension-subtrees",
-      "src/resources/deno_std/cache",
-    ],
-    include: (rel) =>
-      !rel.endsWith(".ts") ||
-      kUserScriptResourceDirs.some((d) => rel.startsWith(d)),
-  },
-  "package/src": { dir: "package/src", exts: [".ts"], exclude: [] },
-  "tests": { dir: "tests", exts: [".ts"], exclude: [...kTestsExclusions] },
-};
-
-const kSkip = [/node_modules/, /\.venv/];
-
-function isExcluded(rel: string, exclude: string[]): boolean {
-  return exclude.some((e) => rel === e || rel.startsWith(e + "/"));
-}
-
-function inScope(rel: string, spec: ScopeSpec): boolean {
-  return rel.startsWith(spec.dir + "/") &&
-    spec.exts.some((ext) => rel.endsWith(ext)) &&
-    !kSkip.some((re) => re.test(rel)) &&
-    !isExcluded(rel, spec.exclude) &&
-    (!spec.include || spec.include(rel));
-}
-
-/** The scopes a repository-relative path (forward slashes) is counted in: same exts, exclude, include and kSkip rules as countScope. */
-export function scopesOf(rel: string): string[] {
-  return Object.entries(kScopes)
-    .filter(([_name, spec]) => inScope(rel, spec))
-    .map(([name]) => name);
-}
-
 export function countScope(root: string, spec: ScopeSpec): BoundaryCounts {
   let denoCalls = 0;
   let stdImportFiles = 0;
@@ -311,6 +250,25 @@ export function acceptIncrease(current: Baseline): Baseline {
  * `src-js` plain JavaScript, neither of which can. */
 const kDenoRalImportScopes: readonly string[] = ["src", "package/src", "tests"];
 
+/** The scopes of the fs, temp, errors, env and process keys. `tests` is left out: it keeps deliberate Deno.*
+ * fixtures whose increase a maintainer accepts, and a covered API is an error no acceptance clears. */
+const kRalLayerScopes: readonly string[] = ["src", "package/src"];
+
+/** Builds `kRalDenoReplacements` entries pointing to `src/deno_ral/<module>` for `kRalLayerScopes`. */
+function ralReplacements(
+  module: string,
+  names: readonly string[],
+  renamed: Record<string, string> = {},
+): Record<string, { hint: string; scopes: readonly string[] }> {
+  const entries = [...names.map((name) => [name, name]), ...Object.entries(renamed)];
+  return Object.fromEntries(
+    entries.map(([key, name]) => [
+      key,
+      { hint: `${name} from src/deno_ral/${module}`, scopes: kRalLayerScopes },
+    ]),
+  );
+}
+
 /** Keyed by exact API key. A PR that adds a deno_ral replacement adds its keys here. */
 export const kRalDenoReplacements: Readonly<
   Record<string, { hint: string; scopes?: readonly string[] }>
@@ -323,6 +281,64 @@ export const kRalDenoReplacements: Readonly<
     hint: "arch from src/deno_ral/platform.ts",
     scopes: kDenoRalImportScopes,
   },
+  ...ralReplacements("fs.ts", [
+    "readTextFileSync", "readTextFile", "readFileSync", "readFile",
+    "writeTextFileSync", "writeTextFile", "writeFileSync", "writeFile",
+    "statSync", "stat", "lstatSync", "lstat", "mkdirSync", "mkdir",
+    "removeSync", "remove", "renameSync", "rename", "copyFileSync", "copyFile",
+    "readDirSync", "readDir", "symlinkSync", "symlink", "readLinkSync",
+    "realPath", "chmodSync", "chmod", "utimeSync", "truncateSync",
+    "open", "openSync", "create", "FileInfo", "DirEntry", "FsFile",
+  ]),
+  realPathSync: {
+    hint: "canonicalPathSync from src/deno_ral/fs.ts (resolves symlinks, throws when the path does not exist), " +
+      "or normalizePath from src/core/path.ts (what the patched Deno.realPathSync does)",
+    scopes: kRalLayerScopes,
+  },
+  ...ralReplacements("temp.ts", [
+    "makeTempDirSync", "makeTempDir", "makeTempFileSync", "makeTempFile",
+  ], { MakeTempOptions: "TempOptions" }),
+  ...ralReplacements("errors.ts", [], {
+    "errors.NotFound": "isNotFound",
+    "errors.AlreadyExists": "isAlreadyExists",
+    "errors.PermissionDenied": "isPermissionDenied",
+    "errors.AddrInUse": "isAddrInUse",
+    "errors.ConnectionRefused": "isConnectionRefused",
+  }),
+  ...ralReplacements("env.ts", ["env.get", "env.set", "env.delete", "env.toObject"]),
+  ...ralReplacements("process.ts", [
+    "exit", "cwd", "chdir", "args", "execPath", "pid",
+  ], {
+    Command: "spawn, exec or execSync",
+    run: "exec or execSync",
+    kill: "killProcess",
+    addSignalListener: "onSignal",
+    stdin: "readStdin, readStdinLines or isTerminal",
+    stdout: "writeStdoutSync or isTerminal",
+    stderr: "writeStderrSync or isTerminal",
+    // a call is keyed by the stream and its member (`Deno.stdout.writeSync()` is `stdout.writeSync`)
+    "stdout.writeSync": "writeStdoutSync",
+    "stderr.writeSync": "writeStderrSync",
+    "stdin.readable": "readStdin or readStdinLines",
+    "stdin.close": "readStdinLines (closes stdin when the loop stops early)",
+    "stdin.isTerminal": "isTerminal",
+    "stdout.isTerminal": "isTerminal",
+    "stderr.isTerminal": "isTerminal",
+    ChildProcess: "ChildProcess",
+    CommandOptions: "SpawnOptions",
+    CommandStatus: "ExitStatus",
+    CommandOutput: "ExecOutput",
+  }),
+  ...Object.fromEntries(
+    ["BrokenPipe", "NotConnected", "ConnectionAborted", "ConnectionReset"].map((name) => [
+      `errors.${name}`,
+      {
+        hint: "isConnectionError from src/deno_ral/errors.ts (matches all five connection errors; " +
+          "add a predicate to errors.ts if you need to check only one)",
+        scopes: kRalLayerScopes,
+      },
+    ]),
+  ),
 };
 
 /** Keyed by stdModuleOf(). `module` is repository-relative. A suggestion only: never turns a finding into an error. */
@@ -335,12 +351,14 @@ export const kStdSuggestions: Readonly<
   "assert": { module: "tests/asserts.ts", scopes: ["tests"] },
 };
 
-/** Code that also runs in the browser (the YAML intelligence web worker imports it), so it cannot
- * import src/deno_ral/: a covered API there is only ever a warning. */
-const kBrowserSharedPaths: readonly string[] = ["src/core/lib/"];
+/** Code in a counted scope that cannot import src/deno_ral/, so a covered API there is only ever a
+ * warning: src/core/lib also runs in the browser (the YAML intelligence web worker imports it);
+ * src/resources/tools holds standalone scripts run without the import map (ast-diagram) or in the
+ * browser (ast-tracing). */
+const kNoRalImportPaths: readonly string[] = ["src/core/lib/", "src/resources/tools/"];
 
-const isBrowserShared = (path: string) =>
-  kBrowserSharedPaths.some((prefix) => path.startsWith(prefix));
+const cannotImportRal = (path: string) =>
+  kNoRalImportPaths.some((prefix) => path.startsWith(prefix));
 
 export function denoReplacement(api: string, scope: string): string | undefined {
   const entry = Object.hasOwn(kRalDenoReplacements, api)
@@ -389,10 +407,10 @@ const sum = (counts: Record<string, number>) =>
 
 function firstAddedLine(
   change: FileChange,
-  needle: string,
+  matches: (line: string) => boolean,
 ): number | undefined {
   const lines = (change.after ?? "").split("\n");
-  return change.addedLines.find((n) => lines[n - 1]?.includes(needle));
+  return change.addedLines.find((n) => matches(lines[n - 1] ?? ""));
 }
 
 export function diffChanges(changes: FileChange[]): DeltaReport {
@@ -429,11 +447,19 @@ export function diffChanges(changes: FileChange[]): DeltaReport {
       for (const api of apis) {
         const own = (e: typeof inScope[number]) =>
           (e.after.deno[api] ?? 0) - (e.before.deno[api] ?? 0);
-        if (inScope.reduce((n, e) => n + own(e), 0) <= 0) {
-          continue;
-        }
+        const net = (es: typeof inScope) => es.reduce((n, e) => n + own(e), 0);
+        // An error nets only against code that can import deno_ral: a call added where it cannot
+        // neither blocks a call moved between regular files nor hides one moved out into them.
+        const netAll = net(inScope);
+        const netRal = net(inScope.filter((e) => !cannotImportRal(e.change.path)));
         for (const e of inScope) {
           if (own(e) <= 0) {
+            continue;
+          }
+          const replacement = cannotImportRal(e.change.path)
+            ? undefined
+            : denoReplacement(api, scope);
+          if ((replacement !== undefined ? netRal : netAll) <= 0) {
             continue;
           }
           const finding: Finding = {
@@ -443,11 +469,8 @@ export function diffChanges(changes: FileChange[]): DeltaReport {
             name: api,
             delta: own(e),
           };
-          const line = firstAddedLine(e.change, "Deno." + api);
+          const line = firstAddedLine(e.change, (text) => (countText(text).deno[api] ?? 0) > 0);
           if (line !== undefined) finding.line = line;
-          const replacement = isBrowserShared(e.change.path)
-            ? undefined
-            : denoReplacement(api, scope);
           if (replacement !== undefined) finding.replacement = replacement;
           findings.push(finding);
         }
@@ -468,7 +491,7 @@ export function diffChanges(changes: FileChange[]): DeltaReport {
           name,
           delta: 1,
         };
-        const line = firstAddedLine(e.change, name);
+        const line = firstAddedLine(e.change, (text) => text.includes(name));
         if (line !== undefined) finding.line = line;
         const suggestion = stdSuggestion(name, scope);
         if (suggestion !== undefined) finding.suggestion = suggestion;

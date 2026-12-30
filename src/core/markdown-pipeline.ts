@@ -3,7 +3,7 @@
  *
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
-import { decodeBase64, encodeBase64 } from "encoding/base64";
+import { decodeBase64, encodeBase64 } from "../deno_ral/encoding.ts";
 import { Document, Element, Node } from "./deno-dom.ts";
 
 export interface PipelineMarkdown {

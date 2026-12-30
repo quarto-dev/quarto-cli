@@ -17,7 +17,10 @@ import {
 import { cloneDeep, orderBy, uniq } from "../../../../core/lodash.ts";
 import {
   existsSync,
+  readTextFileSync,
   safeExistsFileSync,
+  statSync,
+  writeTextFileSync,
 } from "../../../../deno_ral/fs.ts";
 
 import { Format, Metadata } from "../../../../config/types.ts";
@@ -72,11 +75,13 @@ import {
   kListing,
   kMaxDescLength,
   kPageSize,
+  kRel,
   kSortAsc,
   kSortDesc,
   kSortUi,
   kTableHover,
   kTableStriped,
+  kTarget,
   Listing,
   ListingDehydrated,
   ListingDescriptor,
@@ -104,7 +109,7 @@ import {
 } from "../../../../config/constants.ts";
 import { projectRelativeHref } from "../website-shared.ts";
 import { isYamlPath, readYaml } from "../../../../core/yaml.ts";
-import { parseAuthor } from "../../../../core/author.ts";
+import { cslNameToString, parseAuthor } from "../../../../core/author.ts";
 import { parsePandocDate, resolveDate } from "../../../../core/date.ts";
 import { ProjectOutputFile } from "../../types.ts";
 import {
@@ -325,7 +330,7 @@ export function completeListingItems(
       isHtmlOutput(outputFile.format.pandoc, true)
     ) {
       // Read the listing page
-      let fileContents = Deno.readTextFileSync(outputFile.file);
+      let fileContents = readTextFileSync(outputFile.file);
 
       // Get listings from the file
       const listings = readDehydratedListings(
@@ -487,7 +492,7 @@ export function completeListingItems(
       }
       imgRegex.lastIndex = 0;
 
-      Deno.writeTextFileSync(
+      writeTextFileSync(
         outputFile.file,
         fileContents,
       );
@@ -600,7 +605,7 @@ function hydrateListing(
       // If the items have come from metadata, we should just show
       // all the columns in the table. Otherwise, we should use the
       // document default columns
-      const undisplayable = ["path"];
+      const undisplayable = ["path", kTarget, kRel];
       return itemFields.filter((field) => {
         return !undisplayable.includes(field);
       });
@@ -904,7 +909,7 @@ async function readContents(
           );
         }
       } else {
-        const isFile = Deno.statSync(file).isFile;
+        const isFile = statSync(file).isFile;
         if (isFile) {
           debug(`[listing] Reading file ${file}`);
           const item = await listItemFromFile(file, project, listing);
@@ -1207,11 +1212,7 @@ async function listItemFromFile(
       );
     }
     const author = structuredAuthors
-      ? uniq(
-        structuredAuthors.map((auth) =>
-          auth.literal || `${auth.given} ${auth.family}`
-        ),
-      )
+      ? uniq(structuredAuthors.map(cslNameToString))
       : [];
 
     const readingContext = target?.markdown?.markdown
@@ -1454,7 +1455,7 @@ function listingForType(
 
 function fileModifiedDate(input: string) {
   if (safeExistsSync(input)) {
-    const fileInfo = Deno.statSync(input);
+    const fileInfo = statSync(input);
     return fileInfo.mtime !== null ? fileInfo.mtime : undefined;
   } else {
     return undefined;
@@ -1484,7 +1485,7 @@ function expandGlob(
   // not limiting itself to considering project inputs
   const globOrPathAsPath = getPath();
   try {
-    if (Deno.statSync(globOrPathAsPath).isDirectory) {
+    if (statSync(globOrPathAsPath).isDirectory) {
       return { glob: join(globOrPath, "**"), inputs: true };
     } else {
       return { glob: globOrPath, inputs: false };

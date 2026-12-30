@@ -4,8 +4,9 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 
+import { cwd } from "../../deno_ral/process.ts";
 import { dirname, relative } from "../../deno_ral/path.ts";
-import { expandGlobSync } from "../../deno_ral/fs.ts";
+import { expandGlobSync, statSync } from "../../deno_ral/fs.ts";
 import { Command } from "cliffy/command/mod.ts";
 import { debug, info, warning } from "../../deno_ral/log.ts";
 
@@ -38,7 +39,9 @@ export const renderCommand = new Command()
   )
   .option(
     "--output-dir",
-    "Write output to DIR (path is input/project relative)",
+    "Write output to DIR (path is input/project relative). When DIR is a " +
+      "subdirectory of the project, or of the input's directory for a single " +
+      "file, its contents may be deleted before the render (see --no-clean).",
   )
   .option(
     "-M, --metadata",
@@ -161,7 +164,7 @@ export const renderCommand = new Command()
     // if input is missing but there exists an args parameter which is a .qmd or .ipynb file,
     // issue a warning.
     if (!input || input === kCliffyImplicitCwd) {
-      input = Deno.cwd();
+      input = cwd();
       debug(`Render: Using current directory (${input}) as implicit input`);
       const firstArg = args.find((arg) =>
         arg.endsWith(".qmd") || arg.endsWith(".ipynb")
@@ -245,7 +248,7 @@ export const renderCommand = new Command()
       for (const walk of expandGlobSync(input)) {
         const services = renderServices(notebookContext());
         try {
-          renderResultInput = relative(Deno.cwd(), walk.path) || ".";
+          renderResultInput = relative(cwd(), walk.path) || ".";
           if (renderResult) {
             renderResult.context.cleanup();
           }
@@ -272,7 +275,7 @@ export const renderCommand = new Command()
       if (!options.flags?.quiet && options.flags?.output !== kStdOut) {
         const finalOutput = renderResultFinalOutput(
           renderResult,
-          Deno.statSync(renderResultInput).isDirectory
+          statSync(renderResultInput).isDirectory
             ? renderResultInput
             : dirname(renderResultInput),
         );

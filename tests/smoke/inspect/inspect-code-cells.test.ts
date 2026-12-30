@@ -5,7 +5,7 @@
 *
 */
 
-import { assertObjectMatch } from "https://deno.land/std@0.93.0/assert/assert_object_match.ts";
+import { assertObjectMatch } from "../../asserts.ts";
 import {  } from "../../../src/project/types.ts";
 import { testQuartoCmdJson } from "../../test.ts";
 

@@ -97,14 +97,16 @@ import { logError, trace } from "./confluence-logger.ts";
 import { md5HashBytes } from "../../core/hash.ts";
 import { sleep } from "../../core/async.ts";
 import { info } from "../../deno_ral/log.ts";
+import { readFile, readTextFileSync } from "../../deno_ral/fs.ts";
+import { env } from "../../deno_ral/env.ts";
 
 export const CONFLUENCE_ID = "confluence";
 
 const getAccountTokens = (): Promise<AccountToken[]> => {
   const getConfluenceEnvironmentAccount = () => {
-    const server = Deno.env.get("CONFLUENCE_DOMAIN");
-    const name = Deno.env.get("CONFLUENCE_USER_EMAIL");
-    const token = Deno.env.get("CONFLUENCE_AUTH_TOKEN");
+    const server = env.get("CONFLUENCE_DOMAIN");
+    const name = env.get("CONFLUENCE_USER_EMAIL");
+    const token = env.get("CONFLUENCE_AUTH_TOKEN");
     if (server && name && token) {
       return {
         type: AccountTokenType.Environment,
@@ -202,7 +204,7 @@ const resolveTarget = async (
 };
 
 const loadDocument = (baseDirectory: string, rootFile: string): ContentBody => {
-  const documentValue = Deno.readTextFileSync(join(baseDirectory, rootFile));
+  const documentValue = readTextFileSync(join(baseDirectory, rootFile));
 
   const body: ContentBody = wrapBodyForConfluence(documentValue);
 
@@ -346,7 +348,7 @@ async function publish(
       );
 
       try {
-        fileBuffer = await Deno.readFile(path);
+        fileBuffer = await readFile(path);
         fileHash = await md5HashBytes(fileBuffer);
       } catch (error) {
         logError(`${path} not found`, error);

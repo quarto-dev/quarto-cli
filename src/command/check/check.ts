@@ -36,6 +36,8 @@ import { detectBrowser } from "../../core/puppeteer.ts";
 import { executionEngines } from "../../execute/engine.ts";
 import type { ProjectConfigResolution } from "../../project/project-context.ts";
 import { singleFileProjectContext } from "../../project/types/single-file/single-file.ts";
+import { writeTextFile, writeTextFileSync } from "../../deno_ral/fs.ts";
+import { env } from "../../deno_ral/env.ts";
 
 export function getTargets(): readonly string[] {
   const checkableEngineNames = executionEngines()
@@ -125,7 +127,7 @@ export async function check(
     }
 
     if (conf.jsonResult && conf.output) {
-      await Deno.writeTextFile(
+      await writeTextFile(
         conf.output,
         JSON.stringify(conf.jsonResult, null, 2),
       );
@@ -185,7 +187,7 @@ function warnOnBroadProjectRoot(dir: string, configFile: string | null) {
 }
 
 function userHomeDir(): string | undefined {
-  const home = Deno.env.get(isWindows ? "USERPROFILE" : "HOME");
+  const home = env.get(isWindows ? "USERPROFILE" : "HOME");
   if (!home) {
     return undefined;
   }
@@ -300,8 +302,8 @@ async function checkVersions(conf: CheckConfiguration) {
   // file is in an awkward format and it is not packaged
   // with our installers
   const versionConstraints: [string | undefined, string, string][] = [
-    [pandocVersion, "3.10.0", "Pandoc"],
-    [sassVersion, "1.101.0", "Dart Sass"],
+    [pandocVersion, "3.13.0", "Pandoc"],
+    [sassVersion, "1.107.1", "Dart Sass"],
     [denoVersion, "2.9.8", "Deno"],
     [typstVersion, "0.15.1", "Typst"],
   ];
@@ -346,7 +348,7 @@ async function checkInstall(conf: CheckConfiguration) {
     // if they're running a dev version, we assume git is installed
     // and QUARTO_ROOT is set to the root of the quarto-cli repo
     // print the output of git rev-parse HEAD
-    const quartoRoot = Deno.env.get("QUARTO_ROOT");
+    const quartoRoot = env.get("QUARTO_ROOT");
     if (quartoRoot) {
       const gitHead = await execProcess({
         cmd: "git",
@@ -544,7 +546,7 @@ async function checkInstall(conf: CheckConfiguration) {
   }
   const markdownRenderCb = async () => {
     const mdPath = services.temp.createFile({ suffix: "check.md" });
-    Deno.writeTextFileSync(
+    writeTextFileSync(
       mdPath,
       `
 ---

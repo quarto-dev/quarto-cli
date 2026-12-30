@@ -14,7 +14,8 @@ import {
   SEP,
 } from "../deno_ral/path.ts";
 
-import { existsSync, walk, walkSync } from "../deno_ral/fs.ts";
+import { existsSync, statSync, walk, walkSync } from "../deno_ral/fs.ts";
+import { isPermissionDenied } from "../deno_ral/errors.ts";
 import * as ld from "../core/lodash.ts";
 
 import { ProjectType } from "./types/types.ts";
@@ -112,32 +113,106 @@ import { createTempContext } from "../core/temp.ts";
 import { onCleanup } from "../core/cleanup.ts";
 import { ErrorEx } from "../core/lib/error.ts";
 import { tidyverseError, tidyverseInfo } from "../core/lib/errors.ts";
+import { warnOnce } from "../core/log.ts";
+import { ZodError } from "zod";
+import { extensionIdString } from "../extension/extension-shared.ts";
+import { Extension } from "../extension/types.ts";
 import { Zod } from "../resources/types/zod/schema-types.ts";
-import { ExternalEngine } from "../resources/types/schema-types.ts";
+import {
+  ExternalEngine,
+  ProjectConfig as ContributedProjectConfig,
+} from "../resources/types/schema-types.ts";
 
-export const mergeExtensionMetadata = async (
+// Turn a validation failure into one line that names the offending keys, so
+// the caller can report it without dumping the raw validation error
+const projectMetadataError = (extension: Extension, err: unknown) => {
+  const reason = err instanceof ZodError
+    ? err.issues.map((issue) =>
+      issue.path.length
+        ? `${issue.path.join(".")}: ${issue.message}`
+        : issue.message
+    ).join("; ")
+    : err instanceof Error
+    ? err.message
+    : String(err);
+  return new Error(
+    `The extension ${
+      extensionIdString(extension.id)
+    } contributes invalid project metadata (${reason}).`,
+  );
+};
+
+const mergeExtensionMetadata = async (
   context: ProjectContext,
-  pOptions: RenderOptions,
+  extensionContext: ExtensionContext,
+  // called with the extension that failed validation; it either throws to
+  // make the failure fatal, or returns to drop that one contribution
+  onInvalid: (err: Error, extensionId: string) => void,
 ) => {
   // this will mutate context.config.project to merge
   // in any project metadata from extensions
   if (context.config) {
-    const extensions = await pOptions.services.extension.extensions(
+    const extensions = await extensionContext.extensions(
       undefined,
       context.config,
       context.dir,
       { builtIn: false },
     );
-    // Handle project metadata extensions
-    const projectMetadata = extensions.filter((extension) =>
-      extension.contributes.metadata?.project
-    ).map((extension) => {
-      return Zod.ProjectConfig.parse(extension.contributes.metadata!.project);
+    // Handle project metadata extensions, one by one, so that a single
+    // invalid extension does not discard what the others contribute
+    const projectMetadata: ContributedProjectConfig[] = [];
+    for (
+      const extension of extensions.filter((extension) =>
+        extension.contributes.metadata?.project
+      )
+    ) {
+      try {
+        projectMetadata.push(
+          Zod.ProjectConfig.parse(extension.contributes.metadata!.project),
+        );
+      } catch (err) {
+        onInvalid(
+          projectMetadataError(extension, err),
+          extensionIdString(extension.id),
+        );
+      }
+    }
+    if (projectMetadata.length) {
+      context.config.project = mergeProjectMetadata(
+        context.config.project,
+        ...projectMetadata,
+      );
+    }
+  }
+};
+
+// What to do when an extension contributes invalid project metadata:
+// "fatal" stops the command (used by render), "warn" drops that one
+// contribution and carries on (used by preview, inspect and the rest).
+export type ExtensionMetadataPolicy = "fatal" | "warn";
+
+export interface ProjectContextOptions {
+  extensionMetadataPolicy?: ExtensionMetadataPolicy;
+}
+
+// Extension metadata is validated against a strict schema, so an invalid
+// extension makes the merge fail (#14783).
+export const mergeExtensionMetadataForContext = async (
+  context: ProjectContext,
+  extensionContext: ExtensionContext,
+  policy: ExtensionMetadataPolicy,
+) => {
+  try {
+    await mergeExtensionMetadata(context, extensionContext, (err, id) => {
+      if (policy === "fatal") {
+        throw err;
+      }
+      warnOnce(`${err.message} No project metadata from ${id} was applied.`);
     });
-    context.config.project = mergeProjectMetadata(
-      context.config.project,
-      ...projectMetadata,
-    );
+  } catch (err) {
+    // the context already holds an open disk cache
+    context.cleanup();
+    throw err;
   }
 };
 
@@ -146,10 +221,11 @@ export async function projectContext(
   notebookContext: NotebookContext,
   renderOptions?: RenderOptions,
   force = false,
+  options?: ProjectContextOptions,
 ): Promise<ProjectContext | undefined> {
   const flags = renderOptions?.flags;
   const originalDir = normalizePath(
-    Deno.statSync(path).isDirectory ? path : dirname(path),
+    statSync(path).isDirectory ? path : dirname(path),
   );
 
   // create an extension context if one doesn't exist
@@ -173,10 +249,16 @@ export async function projectContext(
   const returnResult = async (
     context: ProjectContext,
   ) => {
-    if (renderOptions) {
-      await mergeExtensionMetadata(context, renderOptions);
-    }
+    // Register cleanup before merging: the merge validates extension metadata
+    // and can throw, and the context already holds an open disk cache
     onCleanup(context.cleanup);
+    // Always merge extension metadata so contributions such as `brand` are
+    // seen even when called without renderOptions (e.g. from preview, #14783)
+    await mergeExtensionMetadataForContext(
+      context,
+      extensionContext,
+      options?.extensionMetadataPolicy ?? "warn",
+    );
     return context;
   };
 
@@ -265,7 +347,7 @@ export async function projectContext(
         // if we are attemping to get the projectConext for a file and the
         // file isn't in list of input files then return a single-file project
         const fullPath = normalizePath(path);
-        if (Deno.statSync(fullPath).isFile && !files.includes(fullPath)) {
+        if (statSync(fullPath).isFile && !files.includes(fullPath)) {
           return undefined;
         }
 
@@ -426,7 +508,7 @@ export async function projectContext(
       },
     };
     try {
-      if (Deno.statSync(path).isDirectory) {
+      if (statSync(path).isDirectory) {
         const { files, engines } = await projectInputFiles(context);
         context.engines = engines;
         context.files.input = files;
@@ -649,7 +731,7 @@ function quartoYamlProjectConfigResolver(
     try {
       configFile = projectConfigFile(dir);
     } catch (e) {
-      if (e instanceof Deno.errors.PermissionDenied) {
+      if (isPermissionDenied(e)) {
         // ignore permission denied errors
       } else {
         throw e;
@@ -694,7 +776,7 @@ type ProjectTypeDetector = {
 // directory that can't be searched would match even if it doesn't exist.
 function detectPathExists(path: string) {
   try {
-    Deno.statSync(path);
+    statSync(path);
     return true;
   } catch {
     return false;
@@ -918,8 +1000,15 @@ export function projectContextForDirectory(
   path: string,
   notebookContext: NotebookContext,
   renderOptions?: RenderOptions,
+  options?: ProjectContextOptions,
 ): Promise<ProjectContext> {
-  return projectContext(path, notebookContext, renderOptions, true) as Promise<
+  return projectContext(
+    path,
+    notebookContext,
+    renderOptions,
+    true,
+    options,
+  ) as Promise<
     ProjectContext
   >;
 }
@@ -964,7 +1053,7 @@ function projectHiddenIgnoreGlob(dir: string) {
 // inputs were being listed, and the _quarto.yml that made it a project
 // (null for an extension-detected root, unset outside a resolved project).
 const kInputWalkProject = Symbol("input-walk-project");
-type InputWalkError = Deno.errors.PermissionDenied & {
+type InputWalkError = Error & {
   [kInputWalkProject]?: { dir: string; configFile?: string | null };
 };
 
@@ -1069,7 +1158,7 @@ async function projectInputFilesInternal(
   };
   // directory traversals (walk, render globs) tag their PermissionDenied
   const tagInputWalkError = (e: unknown) => {
-    if (e instanceof Deno.errors.PermissionDenied) {
+    if (isPermissionDenied(e)) {
       (e as InputWalkError)[kInputWalkProject] = { dir: project.dir };
     }
   };
@@ -1106,7 +1195,7 @@ async function projectInputFilesInternal(
     return inclusions.flat();
   };
   const addEntry = async (entry: string) => {
-    if (Deno.statSync(entry).isDirectory) {
+    if (statSync(entry).isDirectory) {
       return addDir(entry);
     } else {
       return addFile(entry);
@@ -1174,7 +1263,7 @@ function projectConfigResources(
           const path = isAbsolute(value) ? value : join(dir, value);
           // Paths could be invalid paths (e.g. with colons or other weird characters)
           try {
-            if (existsSync(path) && !Deno.statSync(path).isDirectory) {
+            if (existsSync(path) && !statSync(path).isDirectory) {
               resources.push(normalizePath(path));
             }
           } catch {

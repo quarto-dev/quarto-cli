@@ -95,7 +95,7 @@ WARNING: Set QUARTO_RUN_DENO_NOTICE=0 to hide this notice.
 - Create: `src/core/run/deno-notice.ts`
 - Test: `tests/unit/run/deno-notice.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `tests/unit/run/deno-notice.test.ts`:
 
@@ -159,12 +159,12 @@ unitTest("deno-notice - logs once per instance, never when disabled", async () =
 });
 ```
 
-- [ ] **Step 2: Run it and see it fail**
+- [x] **Step 2: Run it and see it fail**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/run/deno-notice.test.ts`
 Expected: FAIL at type-check time, `Module not found ".../src/core/run/deno-notice.ts"`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `src/core/run/deno-notice.ts`:
 
@@ -228,12 +228,12 @@ export const showDenoRunNotice = makeDenoRunNotice(
 );
 ```
 
-- [ ] **Step 4: Run the test**
+- [x] **Step 4: Run the test**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/run/deno-notice.test.ts`
 Expected: `3 passed`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/run/deno-notice.ts tests/unit/run/deno-notice.test.ts
@@ -247,7 +247,7 @@ git commit -m "Add the notice that .ts/.js scripts will run on Node in Quarto 1.
 - Create: `tests/docs/project/prepost/deno-notice/_quarto.yml`, `index.qmd`, `pre.ts`, `post.ts`
 - Test: `tests/smoke/run/run-deno-notice.test.ts`
 
-- [ ] **Step 1: Create the fixture project**
+- [x] **Step 1: Create the fixture project**
 
 `tests/docs/project/prepost/deno-notice/_quarto.yml`:
 ```yaml
@@ -274,7 +274,7 @@ console.log("deno-notice pre-render");
 console.log("deno-notice post-render");
 ```
 
-- [ ] **Step 2: Write the failing smoke test**
+- [x] **Step 2: Write the failing smoke test**
 
 Create `tests/smoke/run/run-deno-notice.test.ts`:
 
@@ -350,12 +350,12 @@ unitTest("run-deno-notice - quarto run prints it", async () => {
 });
 ```
 
-- [ ] **Step 3: Run it and see it fail**
+- [x] **Step 3: Run it and see it fail**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/run/run-deno-notice.test.ts`
 Expected: the first and third tests FAIL with `Values are not equal` (`0` actual, `1` expected); the second passes.
 
-- [ ] **Step 4: Call the notice from the handler**
+- [x] **Step 4: Call the notice from the handler**
 
 In `src/core/run/deno.ts` add the import after line 15 (`import { quartoConfig } from "../quarto.ts";`):
 ```ts
@@ -377,12 +377,12 @@ with
     const denoDir = initDenoCache();
 ```
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/run/run-deno-notice.test.ts unit/run/deno-notice.test.ts`
 Expected: `6 passed`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/core/run/deno.ts tests/smoke/run/run-deno-notice.test.ts tests/docs/project/prepost/deno-notice
@@ -397,7 +397,7 @@ Covers quarto run, project pre-render/post-render and ipynb-filters
 **Files:**
 - Modify: `tests/run-tests.sh:70`, `tests/run-tests.ps1:60`, `tests/run-parallel-tests.sh:3`
 
-- [ ] **Step 1: Set the switch in the runners**
+- [x] **Step 1: Set the switch in the runners**
 
 In `tests/run-tests.sh` after line 70 (`export QUARTO_DEBUG=true`) add:
 ```bash
@@ -416,12 +416,12 @@ In `tests/run-parallel-tests.sh` replace `quarto run run-parallel-tests.ts $*` w
 QUARTO_RUN_DENO_NOTICE=0 quarto run run-parallel-tests.ts $*
 ```
 
-- [ ] **Step 2: Run the suites that run .ts project scripts**
+- [x] **Step 2: Run the suites that run .ts project scripts**
 
 Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent $(find smoke/run -name '*.test.ts') smoke/project/project-prepost.test.ts smoke/website/drafts.test.ts $(find smoke/search -name '*.test.ts')`
 Expected: all passed, and `run-deno-notice.test.ts` still passes (its overlay sets the variable to `1` and `0` explicitly).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add tests/run-tests.sh tests/run-tests.ps1 tests/run-parallel-tests.sh
@@ -434,12 +434,12 @@ git commit -m "Silence the Deno-to-Node script notice in the test runners"
 - Modify: `news/changelog-1.11.md`
 - Modify: `dev-docs/runtime-migration/README.md`
 
-- [ ] **Step 1: Open the PR as a draft and get its number**
+- [x] **Step 1: Open the PR as a draft and get its number**
 
 Run: `git push -u origin rt/00c-quarto-run-deprecation-notice && gh pr create --draft --fill && gh pr view --json number -q .number`
 Expected: the PR number (for example `15102`).
 
-- [ ] **Step 2: Add the changelog entry**
+- [x] **Step 2: Add the changelog entry**
 
 In `news/changelog-1.11.md`, under `## Commands`, after the `### \`check\`` entries, add:
 ```markdown
@@ -449,7 +449,7 @@ In `news/changelog-1.11.md`, under `## Commands`, after the `### \`check\`` entr
 ```
 (with the PR number from Step 1).
 
-- [ ] **Step 3: Put the documentation list in the PR description**
+- [x] **Step 3: Put the documentation list in the PR description**
 
 Add to the PR description (these are `quarto-dev/quarto-web` changes, tracked there, required before 1.11 ships):
 ```markdown
@@ -459,7 +459,7 @@ Documentation (quarto-web):
 - `docs/advanced/environment-vars.qmd` (or the page listing Quarto's environment variables): `QUARTO_RUN_DENO_NOTICE`.
 ```
 
-- [ ] **Step 4: Set the PR 00c row to `in progress` and commit**
+- [x] **Step 4: Set the PR 00c row to `in progress` and commit**
 
 ```bash
 git add news/changelog-1.11.md dev-docs/runtime-migration/README.md
@@ -476,13 +476,13 @@ git push
 
 ## Review checklist
 
-- [ ] The notice is printed from `denoRunHandler.run` only, before the script starts, and never for `options.dev`.
-- [ ] Once per process: `makeDenoRunNotice` keeps the flag in its closure; `showDenoRunNotice` is the only process-wide instance.
-- [ ] Three `warning()` calls, each one line, none starting with `\n` (`llm-docs/error-messages.md`).
-- [ ] `0`/`false` disable it; nothing else does.
-- [ ] No `Deno.` in the new module, tests or fixtures (`getenv` from `src/core/env.ts`).
-- [ ] The URL is exactly `https://quarto.org/docs/projects/scripts-deno-to-node.html` in the code, the test, the changelog and the docs list.
-- [ ] The three test runners set `QUARTO_RUN_DENO_NOTICE=0`.
+- [x] The notice is printed from `denoRunHandler.run` only, before the script starts, and never for `options.dev`.
+- [x] Once per process: `makeDenoRunNotice` keeps the flag in its closure; `showDenoRunNotice` is the only process-wide instance.
+- [x] Three `warning()` calls, each one line, none starting with `\n` (`llm-docs/error-messages.md`).
+- [x] `0`/`false` disable it; nothing else does.
+- [x] No `Deno.` in the new module, tests or fixtures (`getenv` from `src/core/env.ts`).
+- [x] The URL is exactly `https://quarto.org/docs/projects/scripts-deno-to-node.html` in the code, the test, the changelog and the docs list.
+- [x] The three test runners set `QUARTO_RUN_DENO_NOTICE=0`.
 
 ## Risks and rollback
 
@@ -494,3 +494,106 @@ git push
 ## Decisions needed
 
 1. **Once per process vs. once per user.** This plan prints once per Quarto process. A persisted marker (for example a file in `quartoDataDir()`) would show it once per user, but would be shared across Quarto versions installed side by side (review S7) and is easy to miss in CI logs. Recommendation: once per process (this plan), with `QUARTO_RUN_DENO_NOTICE=0` for users who have read it.
+
+## Execution log
+
+### Step 0 (coordinator, 2026-12-09, `main` at `9230683b1`)
+
+Dependencies: PR 02 merged (#15135). No `Plan defect:`/`Plan gap:` item names this plan. Rows of `OPEN-DECISIONS.md` that apply: release correction (1.12 → 1.13), changelog placement, maintainer actions, status steps, pushes, push remote, and the two PR 00c rows added by this step (directory staging, code comments). Windows review: readiness "Conventions" (W01, W02), no plan edit.
+
+Citations, classified against `main`:
+
+| Plan citation | Now | Class |
+|---|---|---|
+| `src/core/run/run.ts:16` `handlerForScript` | `:16` | same |
+| `src/core/run/deno.ts:17-76` `denoRunHandler` | `:22-80` | moved (PR 14 added the `env` import at `:20`) |
+| `src/core/run/deno.ts:15` import anchor `quartoConfig` | `:19` | moved; add the `deno-notice.ts` import after it |
+| `src/core/run/deno.ts:27-28` replaced block | `:32-33`, text identical | moved |
+| `src/command/run/run.ts:34-41` | `:34-43` (`env`, `dev` passed to `handler.run`) | moved |
+| `src/quarto.ts:136-139` run passthrough | `:138-140` | moved |
+| `src/command/render/project.ts:963-990` pre/post-render | `:970-1000` | moved |
+| `src/core/jupyter/jupyter-filters.ts:64` | `:64` | same |
+| `tests/run-tests.sh:70` `export QUARTO_DEBUG=true` | `:70` | same |
+| `tests/run-tests.ps1:60` `$Env:QUARTO_DEBUG = "true"` | `:60` | same |
+| `tests/run-parallel-tests.sh:3` | `:3` | same |
+| `news/changelog-1.11.md` | `news/changelog-1.12.md` (`QUARTO_VERSION=1.12`) | changed (rows above) |
+
+APIs the code blocks use, checked on `main`: `getenv(name, default)` (`src/core/env.ts:10`), `warning` (`src/deno_ral/log.ts:14`), `execProcess(options, stdin, mergeOutput, stderrFilter, respectStreams, timeout)` with stdout and stderr piped and returned (`src/core/process.ts:63`), `quartoDevCmd` (`tests/utils.ts:274`), `docs` (`tests/utils.ts:257`), `quartoSpawnEnvOptions` (`tests/quarto-cmd.ts:92`), `existsSync` and `safeRemoveSync` (`src/deno_ral/fs.ts`), `unitTest(name, fn, context)` with `teardown` (`tests/test.ts:281`). `QUARTO_RUN_DENO_NOTICE` is not in `tests/binary-mode-strip-env.txt`, so the runners' value reaches binary-mode spawns. `runQuarto()` (`tests/quarto-cmd.ts:384`) is not a replacement for the smoke test's `quarto()` helper: in dev mode it renders in-process, so it captures no output and would share the once-per-process flag across tests.
+
+Code-block audit: no indirect `Deno` access, no `Deno.*` call in a `src` block, no mechanical rewrite, no formatting step. The README comment rule and the staging rule are the two PR 00c rows above.
+
+Corrected instructions (the plan text above stays unchanged; follow these where they differ):
+
+- Release (row "PR 00c, Phase 1 plans, …"): every "1.12" that names the Node release becomes "1.13": the notice's first line in Interfaces, the unit test's expected line, `denoRunNoticeLines`, the smoke test's `kNoticeRe` (`/runs on Deno\. Starting with Quarto 1\.13/g`), the header comments of `deno-notice.ts` and `run-deno-notice.test.ts`, the `deno.ts` comment (`move to Node in 1.13`), the Task 1 commit message and the changelog text. "Before 1.11 ships" in the Task 4 Step 3 docs list becomes "before 1.12 ships".
+- Changelog (row "PRs 00c, 06 and 07, changelog placement"): the entry goes in `news/changelog-1.12.md`, under `## Commands`, in a new `### \`quarto run\`` subsection after `### \`quarto render\``.
+- Task 4 (maintainer-actions, status, push and push-remote rows): Step 1 is the maintainer's (push to `upstream`, open the draft PR); the executor stops before it. Step 2 runs in the next session with the PR number. Step 4 skips the README edit (this step set the row to `in progress`), stages `news/changelog-1.12.md` only, and does not push.
+- Task 1 Step 2 fails at module load (the module does not exist yet): a characterisation start, not a behaviour test. Task 2 Step 3 is the failing behaviour test.
+
+### Task 1: The notice module
+
+- Steps 1–2: added `tests/unit/run/deno-notice.test.ts` with the step-0 version correction, then ran the Windows PowerShell runner with the worktree's `package/dist/bin` first on `PATH`, `QUARTO_TESTS_NO_CONFIG=true`, and `--agent unit/run/deno-notice.test.ts`.
+  The expected characterisation start exited 1 at module load, before any behaviour test ran: `TS2307 [ERROR]: Cannot find module '.../src/core/run/deno-notice.ts'.`, followed by two `TS7006` errors for the callbacks whose contextual types were unavailable, `Found 3 errors.`, and `error: Type checking failed.`
+  This is the planned missing-module failure, not a failing behaviour test.
+- Steps 3–4: added `src/core/run/deno-notice.ts` with the step-0 version and header-comment corrections. The same test command exited 0 with `ok | 3 passed | 0 failed (167ms)`.
+- Formatting: with both new files marked intent-to-add, `git diff --shortstat -- src/core/run/deno-notice.ts tests/unit/run/deno-notice.test.ts` printed `2 files changed, 114 insertions(+)` before formatting.
+  `package/dist/bin/tools/x86_64/deno.exe fmt src/core/run/deno-notice.ts tests/unit/run/deno-notice.test.ts` printed `Checked 2 files`; the shortstat afterward was `2 files changed, 123 insertions(+)` because the formatter reflowed long lines in the new test.
+  The post-format test run exited 0 with `ok | 3 passed | 0 failed (196ms)`; `git diff --check` passed. The reuse search found no pre-existing definitions of the new module's exports.
+- Deviations: used the Windows PowerShell runner and `.exe` formatter as required; applied the step-0 corrections and ran the planned test again after formatting. No implementation changes beyond the planned code and its formatting.
+- Outstanding: none in Task 1. Tasks 2–4 remain unticked for later sessions; no maintainer-reserved step occurs in Task 1.
+
+### Task 2: Show it from the Deno run handler
+
+- Steps 1–3: created the four-file fixture project and `tests/smoke/run/run-deno-notice.test.ts` with the step-0 version correction, then ran the Windows PowerShell runner with the worktree's `package/dist/bin` first on `PATH`, `QUARTO_TESTS_NO_CONFIG=true`, and `--agent smoke/run/run-deno-notice.test.ts`.
+  The planned failing behaviour test exited 1: the pre/post-render and `quarto run` cases each reported `Values are not equal` with actual `0` and expected `1`, while the opt-out case passed; the tally was `FAILED | 1 passed | 2 failed (35s)`.
+- Steps 4–5: imported `showDenoRunNotice` in `src/core/run/deno.ts` and called it for non-`--dev` scripts before Deno cache initialization. The runner with `--agent smoke/run/run-deno-notice.test.ts unit/run/deno-notice.test.ts` exited 0 with `ok | 6 passed | 0 failed (23s)`.
+- Formatting: with the new TypeScript files marked intent-to-add, `git diff --shortstat` over the four changed code files printed `4 files changed, 77 insertions(+)` before formatting.
+  `package/dist/bin/tools/x86_64/deno.exe fmt src/core/run/deno.ts tests/smoke/run/run-deno-notice.test.ts tests/docs/project/prepost/deno-notice/pre.ts tests/docs/project/prepost/deno-notice/post.ts` printed `Checked 4 files`; the shortstat afterward was `4 files changed, 91 insertions(+)` because the formatter reflowed the new smoke test. No existing lines outside the planned handler change were reformatted.
+  The post-format test run exited 0 with `ok | 6 passed | 0 failed (47s)`; `git diff --check` passed.
+- Boundary check: `package/dist/bin/quarto.cmd run --dev tools/check-runtime-boundary.ts` exited 1 with `src 87 (baseline 85), tests 776 (baseline 775)`. The increases are caused by the prose `Deno.` in the notice strings, which stay verbatim by maintainer decision. Baseline acceptance is a maintainer step before merge; `--update-baseline` was not run.
+- Deviations: test file reflowed by deno fmt: wrapped calls, trailing commas.
+- Outstanding: none in Task 2. Tasks 3–4 remain unticked for later sessions; Task 4's maintainer-reserved PR and documentation steps remain untouched.
+
+### Task 3: Keep the suite quiet
+
+- Step 1: set `QUARTO_RUN_DENO_NOTICE=0` in `tests/run-tests.sh`, `tests/run-tests.ps1` and `tests/run-parallel-tests.sh`, with the step-0 comment correction (no `(PR 00c)`).
+- Step 2: ran the Windows PowerShell runner with the worktree's `package/dist/bin` first on `PATH`, `QUARTO_TESTS_NO_CONFIG=true`, and `--agent smoke/run/command-passthrough.test.ts smoke/run/run-deno-notice.test.ts smoke/run/run-script.test.ts smoke/run/stdlib-run-version.test.ts smoke/project/project-prepost.test.ts smoke/website/drafts.test.ts smoke/search/check-search-index.test.ts`.
+  The command exited 0 with `ok | 24 passed | 0 failed | 1 ignored (5m16s)`; `run-deno-notice.test.ts` still passed with its explicit per-subprocess setting.
+- Review: `git diff --check` passed. No formatter was run; the edits are limited to the planned lines in the three runner scripts.
+- Deviations: used the Windows PowerShell runner and expanded both `find` substitutions to explicit test-file lists as required.
+- Deviations: maintainer decision: commit the fixture's generated .gitignore (extra commit after Task 3)
+- Outstanding: none in Task 3. Task 4 remains unticked; its maintainer-reserved PR and documentation steps remain untouched.
+
+### Review follow-up (Tasks 2–3)
+
+- Maintainer decision: the smoke test reuses existing helpers. `quartoDevBinCmd()` (`tests/quarto-cmd.ts`) replaces `quartoDevCmd()`: in dev mode it names this checkout's `package/dist/bin/quarto.cmd` instead of resolving `quarto.cmd` through `PATH`; both return `QUARTO_TEST_BIN` in binary mode. `removeIfExists()` (`src/core/path.ts`) replaces the inline `existsSync`/`safeRemoveSync` teardown.
+- Maintainer decision: `.vscode/launch.json` "Run Quarto test" sets `QUARTO_RUN_DENO_NOTICE=0`, as the runners do, since it launches `deno test` directly.
+- `--agent smoke/run/run-deno-notice.test.ts unit/run/deno-notice.test.ts` with the dev bin first on `PATH`: `ok | 6 passed | 0 failed (30s)`. `--agent smoke/run/run-deno-notice.test.ts` with `PATH` resolving `quarto.cmd` to another checkout's build: `ok | 3 passed | 0 failed (37s)`. `deno fmt --check` on the test: `Checked 1 file`.
+- Deviations: the two decisions above; `.vscode/launch.json` is not in the plan's file list.
+
+### Review follow-up: Quarto's own scripts
+
+- Finding: Typst output runs the bundled `src/resources/scripts/juice.ts` through `quarto run` (without `--dev`) once per raw HTML table (`src/resources/filters/normalize/astpipeline.lua:67-69`), so a document with no user scripts printed the notice once per table. The Spec's caller list missed this Lua caller.
+- Maintainer decision: no notice for scripts under `resourcePath()`. `src/core/run/deno.ts` checks `isSubdir(resourcePath(), script)` (`src/deno_ral/fs.ts`) next to the `--dev` check. New smoke test "Quarto's own scripts do not print it" renders `tests/docs/run/deno-notice-internal/raw-html-table.qmd` (Typst, one raw HTML table) with the notice enabled.
+- RED: `--agent smoke/run/run-deno-notice.test.ts` gave `FAILED | 3 passed | 1 failed (43s)`: the new test failed on `assertEquals(count, 0)`, with `WARN: Script '...\src\resources\scripts\juice.ts' runs on Deno. ...` in its output.
+- GREEN: `--agent smoke/run/run-deno-notice.test.ts unit/run/deno-notice.test.ts` gave `ok | 7 passed | 0 failed (51s)`. `deno fmt --check` on both changed files: `Checked 2 files`. Boundary: `src 87 (baseline 85)`, `tests 776 (baseline 775)`, unchanged since Task 2.
+- Deviations: the `--dev`-only guard of Task 2 Step 4 also skips Quarto's own scripts; a fixture and a fourth smoke test beyond the plan.
+- Follow-up from review: project `pre-render`/`post-render` scripts and `ipynb-filters` pass the script relative to `options.cwd` (`src/command/render/project.ts:995-999`, `src/core/jupyter/jupyter-filters.ts:64-66`), so the check resolved `pre.ts` against the CLI's working directory, and a render run from inside the resources directory hid the notice for the user's own hooks. The check now resolves the script against `options.cwd`. New smoke test "project scripts print it when quarto runs from Quarto's resources" renders the fixture project from `src/resources`. RED: `FAILED | 4 passed | 1 failed (1m2s)`, count `0` actual vs `1` expected. GREEN: `ok | 8 passed | 0 failed (42s)` with the unit test. Boundary unchanged (`src 87`, `tests 776`). The `deno.ts` comment now states the current rule instead of the future runtime switch.
+- Follow-up from review: in binary mode (`QUARTO_TEST_BIN`) that test started Quarto from the checkout's `src/resources`, outside the installed binary's share directory, so it could not catch the bug there. It now takes the directory from the launcher under test (`quarto --paths`, second line). With the `deno.ts` fix reverted: `FAILED | 4 passed | 1 failed (1m13s)`, count `0` vs `1`; restored: `ok | 8 passed | 0 failed (48s)` with the unit test. Dev mode only; binary mode not run here.
+- Follow-up from review: the `quarto run` smoke case now also asserts that stdout is only the script's output (`deno-notice pre-render`), so a notice moved onto stdout would fail it; callers such as `ipynb-filters` and `juice.ts` read the script's stdout. The behaviour was already right (by hand: the notice is on stderr, stdout holds only the script line), so this guard passes on the current code: `ok | 8 passed | 0 failed (1m1s)` with the unit test.
+
+### Task 4: Changelog, docs list, status
+
+- Step 2: added the changelog entry as a new `### \`quarto run\`` section under `## Commands` in `news/changelog-1.12.md`, after the `### \`quarto render\`` section and before `## Extensions`, linking PR 15490. The entry keeps the plan's substance (one-time warning for `quarto run`, project `pre-render`/`post-render` scripts and `ipynb-filters`; `Deno` API and `stdlib/*` changes; the migration page; `QUARTO_RUN_DENO_NOTICE=0`) and adds a clause that Quarto's own bundled scripts never show it, which matches the `isSubdir(resourcePath(), ...)` check in `src/core/run/deno.ts`.
+- Deviations: the changelog file is `news/changelog-1.12.md`, not `changelog-1.11.md` (the plan's file is stale); the entry says "starting with Quarto 1.13", matching `src/core/run/deno-notice.ts`, not 1.12; the PR number is 15490, not the example `15102`.
+- Skipped: Step 1, because the PR is already open; Step 3, because the documentation list is already in the PR description; Step 4's README edit, because the PR 00c row is already `in progress`.
+- Follow-up from review: the notice and the changelog said scripts "run on Node instead" from 1.13, but plan 35 makes Node the default and keeps `QUARTO_RUN_RUNTIME=deno` / `script-runtime: deno` (Spec matrix row 4, no end date). Both now say "run on Node by default". RED: unit test with the new expected line `FAILED | 2 passed | 1 failed (191ms)` on the old text; GREEN: `ok | 8 passed | 0 failed (55s)` with `smoke/run/run-deno-notice.test.ts`. Boundary unchanged (`OK`).
+- Step 4: committed as `4ad4722f1`, ticked at wrap-up.
+
+### Wrap-up (coordinator, 2026-12-09, at `32a28734e`)
+
+- Branch: `daca18fe3` (step 0), one commit per plan commit step (`492abb19b`, `4a3232099`, `31c1880d0`, `4ad4722f1`), the fixture `.gitignore` decision (`f20ccef7a`, `92400a2ed`), review follow-ups (`9a1be4ef4`, `9eb5e23fc`, `52422ce21`, `a4c11e5d4`, `29baaf643`, `32a28734e`) and the baseline acceptance (`07d4ab5c5`). No commits on `upstream/main` since the branch point.
+- Reruns: `--agent unit/run/deno-notice.test.ts smoke/run/run-deno-notice.test.ts` gave `ok | 8 passed | 0 failed (1m8s)`, and the runner log has 0 `runs on Deno` lines. `quarto run --dev tools/check-runtime-boundary.ts` gave `OK: no count exceeds the baseline.` with `src 87 (baseline 87)` and `tests 776 (baseline 776)`. `smoke/project/project-prepost.test.ts`, `smoke/website/drafts.test.ts` and `smoke/search/check-search-index.test.ts` last ran locally at `9a1be4ef4` (`27 passed`). The `deno.ts` guard changed after that, and it runs for every `.js`/`.ts` project script the Deno handler runs, so the PR's CI runs are the check for these suites.
+- Review checklist: ticked. The `Deno.` item holds for calls only. Three prose strings stay, as decided after Task 1 (`deno-notice.ts:29-30`, `deno-notice.test.ts:39`). The guard in `deno.ts` also skips scripts under `resourcePath()`, a review decision beyond the first item.
+- Verification and the Interfaces text say `WARNING:`. Quarto's logger prints `WARN:` (`src/core/log.ts`), and the PR description quotes `WARN:`. The changelog does not quote the prefix.
+- The Context says PR 35 runs scripts "with Node's type stripping". PR 35 compiles each file with esbuild instead, because type stripping does not elide type-only imports (`35-user-scripts-compat.md`, "Verified facts"). Neither the code nor the PR description repeats the claim.
+- Findings for other plans, recorded in `OPEN-DECISIONS.md`: PR 25 (the counter counts `Deno.` inside strings) and PR 35 Task 4 Step 5 (what removing this notice involves).

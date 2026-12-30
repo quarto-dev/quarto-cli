@@ -1,0 +1,12 @@
+/*-- scss:rules --*/
+// Same base specificity as Quarto's rules: these win only while Quarto keeps
+// its extra conditions inside :where().
+pre.sourceCode {
+  overflow-y: scroll !important;
+}
+
+p code.sourceCode,
+li code.sourceCode,
+td code.sourceCode {
+  background-color: rgb(255, 0, 0);
+}

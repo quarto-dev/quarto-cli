@@ -5,17 +5,23 @@
  */
 
 import { GitHubRelease } from "./types.ts";
+import {
+  readTextFileSync,
+  statSync,
+  writeTextFileSync,
+} from "../deno_ral/fs.ts";
+import { env } from "../deno_ral/env.ts";
 
 // deno-lint-ignore-file camelcase
 
 // GitHub Actions Detection
 export function isGitHubActions(): boolean {
-  return Deno.env.get("GITHUB_ACTIONS") === "true";
+  return env.get("GITHUB_ACTIONS") === "true";
 }
 
 export function isVerboseMode(): boolean {
-  return Deno.env.get("RUNNER_DEBUG") === "1" ||
-    Deno.env.get("QUARTO_TEST_VERBOSE") === "true";
+  return env.get("RUNNER_DEBUG") === "1" ||
+    env.get("QUARTO_TEST_VERBOSE") === "true";
 }
 
 // GitHub Actions Workflow Command Escaping
@@ -157,7 +163,7 @@ export function harnessOwnsStep(
   orchestrated?: string | null,
 ): boolean {
   const o = orchestrated === undefined
-    ? Deno.env.get("QUARTO_TESTS_GHA_ORCHESTRATED")
+    ? env.get("QUARTO_TESTS_GHA_ORCHESTRATED")
     : orchestrated;
   return githubActions && !o;
 }
@@ -165,7 +171,7 @@ export function harnessOwnsStep(
 // Deno module state is per test file, so persist the step-wide annotation
 // count beside the runner-provided summary file.
 export function defaultAnnotationCounterPath(): string | undefined {
-  const summary = Deno.env.get("GITHUB_STEP_SUMMARY");
+  const summary = env.get("GITHUB_STEP_SUMMARY");
   return summary ? `${summary}.qt-annotation-count` : undefined;
 }
 
@@ -198,7 +204,7 @@ export class AnnotationBudget {
       return this.localCount;
     }
     try {
-      return parseInt(Deno.readTextFileSync(this.counterPath), 10) || 0;
+      return parseInt(readTextFileSync(this.counterPath), 10) || 0;
     } catch {
       return 0;
     }
@@ -210,7 +216,7 @@ export class AnnotationBudget {
       return;
     }
     try {
-      Deno.writeTextFileSync(this.counterPath, String(n));
+      writeTextFileSync(this.counterPath, String(n));
     } catch {
       // Reporting is best-effort and must not replace the original failure.
       this.persistenceFailed = true;
@@ -238,10 +244,10 @@ export function stepSummary(
   markdown: string,
   path?: string | null,
 ): boolean {
-  const p = path === undefined ? Deno.env.get("GITHUB_STEP_SUMMARY") : path;
+  const p = path === undefined ? env.get("GITHUB_STEP_SUMMARY") : path;
   if (!p) return false;
   try {
-    Deno.writeTextFileSync(p, markdown, { append: true });
+    writeTextFileSync(p, markdown, { append: true });
     return true;
   } catch {
     return false;
@@ -252,10 +258,10 @@ export function stepSummary(
 export function stepSummarySize(
   path?: string | null,
 ): number {
-  const p = path === undefined ? Deno.env.get("GITHUB_STEP_SUMMARY") : path;
+  const p = path === undefined ? env.get("GITHUB_STEP_SUMMARY") : path;
   if (!p) return 0;
   try {
-    return Deno.statSync(p).size;
+    return statSync(p).size;
   } catch {
     return 0;
   }
@@ -309,7 +315,7 @@ export function appendStepSummaryBounded(
   markdown: string,
   path?: string | null,
 ): boolean {
-  const p = path === undefined ? Deno.env.get("GITHUB_STEP_SUMMARY") : path;
+  const p = path === undefined ? env.get("GITHUB_STEP_SUMMARY") : path;
   if (!p) return false;
   if (appendIfFits(markdown, p)) return true;
   emitTruncationNotice(p);
@@ -327,7 +333,7 @@ function appendIfFits(markdown: string, path: string): boolean {
 function emitTruncationNotice(path: string): void {
   let existing = "";
   try {
-    existing = Deno.readTextFileSync(path);
+    existing = readTextFileSync(path);
   } catch {
     // Continue with the write attempt.
   }
@@ -349,7 +355,7 @@ export function appendStepSummaryFirstFit(
   candidates: string[],
   path?: string | null,
 ): number {
-  const p = path === undefined ? Deno.env.get("GITHUB_STEP_SUMMARY") : path;
+  const p = path === undefined ? env.get("GITHUB_STEP_SUMMARY") : path;
   if (!p) return -1;
   for (let i = 0; i < candidates.length; i++) {
     if (appendIfFits(candidates[i], p)) {
@@ -517,13 +523,25 @@ export function annotationBody(
 
 // A Github Release for a Github Repo
 
+// GH_TOKEN is the gh CLI's variable; GITHUB_TOKEN is the usual name for the
+// GitHub Actions token when a workflow exports it.
+export function githubToken(
+  getEnv: (name: string) => string | undefined = (name) => env.get(name),
+): string | undefined {
+  return getEnv("GH_TOKEN") || getEnv("GITHUB_TOKEN") || undefined;
+}
+
 // Look up the latest release for a Github Repo
-export async function getLatestRelease(repo: string): Promise<GitHubRelease> {
+export async function getLatestRelease(
+  repo: string,
+  fetchFn: typeof fetch = fetch,
+  token: string | undefined = githubToken(),
+): Promise<GitHubRelease> {
   const url = `https://api.github.com/repos/${repo}/releases/latest`;
-  const headers = Deno.env.get("GH_TOKEN")
-    ? { headers: { Authorization: "Bearer " + Deno.env.get("GH_TOKEN") } }
+  const headers = token
+    ? { headers: { Authorization: "Bearer " + token } }
     : undefined;
-  const response = await fetch(url, headers);
+  const response = await fetchFn(url, headers);
   if (response.status !== 200) {
     throw new Error(
       `Unable to determine latest release for ${repo}\n${response.status} - ${response.statusText}`,

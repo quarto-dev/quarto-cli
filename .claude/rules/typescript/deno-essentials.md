@@ -49,20 +49,18 @@ import { join } from "jsr:/@std/path";
 
 ## Deno APIs vs Node.js
 
-Use Deno APIs directly:
+Import from the runtime layer (`src/deno_ral/`) instead of calling `Deno.*` directly:
 
 ```typescript
-// Correct - Deno APIs
-Deno.env.get("PATH");
-Deno.cwd();
-Deno.readTextFileSync(path);
-Deno.writeTextFileSync(path, content);
-Deno.makeTempDirSync({ prefix: "quarto" });
+// Correct - runtime layer
+import { readTextFileSync, writeTextFileSync } from "../deno_ral/fs.ts";
+import { makeTempDirSync } from "../deno_ral/temp.ts";
 
-// Wrong - Node.js patterns
-process.env.PATH;
-fs.readFileSync(path);
+// Wrong - direct runtime calls (the CI ratchet counts these)
+Deno.readTextFileSync(path);
 ```
+
+Processes and standard streams (`Deno.Command`, `Deno.exit`, `Deno.cwd`, `Deno.args`, `Deno.stdout`, …) go through `src/deno_ral/process.ts`; `execProcess` (`src/core/process.ts`) remains the API for running external tools with captured output.
 
 ## Sync vs Async
 
@@ -73,9 +71,10 @@ Prefer sync APIs in CLI handlers for simpler code flow. Use async for I/O-heavy 
 ```typescript
 import { normalizePath } from "../core/path.ts";
 import { isWindows } from "../deno_ral/platform.ts";
+import { cwd } from "../deno_ral/process.ts";
 
 // Normalize paths for consistent comparison
-const normalized = normalizePath(Deno.cwd());
+const normalized = normalizePath(cwd());
 
 // Platform-specific logic
 if (isWindows) {
@@ -86,6 +85,7 @@ if (isWindows) {
 ## Lint Directives
 
 Common directives (use sparingly):
+
 - `no-explicit-any` - For Cliffy options, JSON parsing
 - `no-control-regex` - For regex with control characters
 

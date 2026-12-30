@@ -1,0 +1,12 @@
+---
+title: "Section landing page"
+_quarto:
+  tests:
+    html:
+      ensureHtmlElements:
+        -
+          - '#quarto-sidebar a.sidebar-link[href$="page3.html"].active[aria-current="page"]'
+          - '#quarto-sidebar a.sidebar-link[href$="page4.html"]:not([aria-current])'
+---
+
+The sidebar link of a section that points at this page is the current page.

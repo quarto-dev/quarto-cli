@@ -1,0 +1,23 @@
+---
+title: "Title"
+title-block-style: none
+format:
+  html:
+    template-partials:
+      - _title-meta-author.html
+_quarto:
+  tests:
+    html:
+      noErrors: true
+      ensureHtmlElements:
+        - []
+        - ['p.custom-author']
+---
+
+Text.
+
+Companion to `issue-15430.qmd` for the other title partial Quarto's templates
+call, `_title-meta-author.html`. With `title-block-style: none` no title
+partials are injected, so this user partial is the only entry in
+`template-partials`. The render must succeed, and the partial is not called by
+any template, so its content must not appear.
