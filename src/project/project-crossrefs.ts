@@ -7,6 +7,7 @@
 import {
   ensureDirSync,
   existsSync,
+  renameSync,
   readTextFileSync,
   writeTextFileSync,
 } from "../deno_ral/fs.ts";
@@ -67,7 +68,7 @@ export function crossrefIndexForOutputFile(
       tempIndexFile,
       JSON.stringify(mainIndex, undefined, 2),
     );
-    Deno.renameSync(tempIndexFile, mainIndexFile);
+    renameSync(tempIndexFile, mainIndexFile);
   }
 
   // return the file path

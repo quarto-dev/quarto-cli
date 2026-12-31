@@ -2,7 +2,7 @@
  * crossref-index.test.ts
  */
 
-import { assertEquals } from "testing/asserts";
+import { assertEquals } from "../asserts.ts";
 import { unitTest } from "../test.ts";
 import { crossrefIndexForOutputFile } from "../../src/project/project-crossrefs.ts";
 
