@@ -60,10 +60,14 @@ export function crossrefIndexForOutputFile(
       mainIndex[input] = {};
     }
     mainIndex[input][outputBaseFile] = shortUuid();
+    // write to a unique temporary file and rename it over the index,
+    // so parallel renders never read a half-written file
+    const tempIndexFile = `${mainIndexFile}.${shortUuid()}.tmp`;
     writeTextFileSync(
-      mainIndexFile,
+      tempIndexFile,
       JSON.stringify(mainIndex, undefined, 2),
     );
+    Deno.renameSync(tempIndexFile, mainIndexFile);
   }
 
   // return the file path
