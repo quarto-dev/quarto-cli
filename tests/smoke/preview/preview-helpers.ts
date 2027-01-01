@@ -86,6 +86,37 @@ export async function connectWebSocket(
   }
 }
 
+/** Opens the preview's live-reload socket the way the injected client does:
+ *  reads the session token from the served page and sends it in the URL. */
+export async function connectPreviewSocket(
+  run: PreviewRun,
+  timeoutMs: number,
+): Promise<WebSocket> {
+  const deadline = Date.now() + timeoutMs;
+  const pageUrl = `http://${kHost}:${run.port}/`;
+  let token: string | undefined;
+  while (token === undefined) {
+    try {
+      const page = await (await fetch(pageUrl)).text();
+      token = page.match(/"token":"([^"]+)"/)?.[1];
+    } catch {
+      // not bound yet
+    }
+    if (token === undefined) {
+      if (Date.now() > deadline) {
+        throw new Error(`no preview token in ${pageUrl}\n${run.log()}`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
+  return await connectWebSocket(
+    `ws://${kHost}:${run.port}/?quartoPreviewToken=${
+      encodeURIComponent(token)
+    }`,
+    Math.max(deadline - Date.now(), 1000),
+  );
+}
+
 export function closeWebSocket(ws: WebSocket): Promise<void> {
   if (ws.readyState === WebSocket.CLOSED) return Promise.resolve();
   return new Promise((resolve) => {

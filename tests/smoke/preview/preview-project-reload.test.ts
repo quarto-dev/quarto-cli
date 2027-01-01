@@ -17,7 +17,7 @@ import { withTempDir, writeFixture } from "../../utils.ts";
 import { waitFor } from "../../process-helpers.ts";
 import {
   closeWebSocket,
-  connectWebSocket,
+  connectPreviewSocket,
   kHost,
   startPreview,
   stopPreview,
@@ -59,7 +59,7 @@ unitTest(
           existsSync(lockfile),
           `no preview lockfile at ${lockfile}\n${run.log()}`,
         );
-        ws = await connectWebSocket(`ws://${kHost}:${run.port}/`, 10000);
+        ws = await connectPreviewSocket(run, 10000);
         ws.onmessage = (ev) => messages.push(String(ev.data));
 
         await new Promise((resolve) => setTimeout(resolve, 1100));

@@ -5,7 +5,7 @@
 
 **Goal:** Give Quarto its own TCP interface (`connectTcp`, `TcpConnection`, `isPortAvailable`, `findOpenPort`, all async) in `src/deno_ral/net.ts`, make `src/core/port.ts` async on top of it, and move the Jupyter kernel daemon transport off `Deno.connect`/`Deno.Conn`.
 **Phase:** 1.
-**Depends on:** PR 14b (`tests/smoke/preview/preview-reload.test.ts`, `tests/smoke/jupyter/daemon.test.ts`), PR 08 (`spawn` in `src/deno_ral/process.ts`), PR 09 (`isAddrInUse` in `src/deno_ral/errors.ts`), PR 02 (ratchet; `tests/asserts.ts`).
+**Depends on:** PR 14b (`tests/smoke/preview/preview-reload.test.ts`, `tests/smoke/jupyter/daemon.test.ts`), PR 08 (`spawn` in `src/deno_ral/process.ts`), PR 09 (`isAddrInUse` in `src/deno_ral/errors.ts`), PR 02 (ratchet; `tests/asserts.ts`), PR HL (Deno test sanitizers on by default, so the "no resource-sanitizer failures" item is a real check).
 **Unblocks:** PR 16, PR 25, PR 29.
 **Branch:** `rt/15-ral-net-async-ports`.
 **Suggested executor:** Opus.

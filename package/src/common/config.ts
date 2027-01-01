@@ -18,7 +18,6 @@ import { fromObjects } from "../../../src/core/pandoc/table.ts";
 export interface Configuration extends PlatformConfiguration {
   productName: string;
   version: string;
-  importmap: string;
   directoryInfo: DirectoryInfo;
 }
 
@@ -106,12 +105,9 @@ export function readConfiguration(
     );
   }
 
-  const importmap = join(src, "import_map.json");
-
   return {
     productName,
     version,
-    importmap,
     directoryInfo,
     os: cmdOs as "windows" | "linux" | "darwin",
     arch: cmdArch as "x86_64" | "aarch64",

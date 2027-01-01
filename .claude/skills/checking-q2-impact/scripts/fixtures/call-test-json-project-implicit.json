@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "post-preview.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "html",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": true,
+            "error": null
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "ensureFileRegexMatches",
+              "status": "passed",
+              "positive": 1,
+              "negative": 2,
+              "implicit": false,
+              "message": null
+            },
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "failed",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": "Expected no errors or warnings, but found 1:\n  - [WARN] Warning [Q-5-53]: `_quarto.yml` does not declare a Quarto version\n    Without `quarto-required`, `_quarto.yml` is presumed to belong to a Quarto 1 project, and Quarto 1 will render it without complaint.\n    ℹ If this project is meant for Quarto 2, add `quarto-required: \"^2\"` to `_quarto.yml`?\n    "
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0,
+    "expected_failures": 0
+  }
+}

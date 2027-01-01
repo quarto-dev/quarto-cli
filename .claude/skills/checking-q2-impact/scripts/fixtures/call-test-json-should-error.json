@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "duplicate-key-yaml.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "html",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": false,
+            "error": "Error: Failed to parse bibliography '<dir>\\references-duplicate.yaml': String(\"title\"): duplicated key in mapping at byte 87 line 5 column 10\n"
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "shouldError",
+              "status": "passed",
+              "positive": 1,
+              "negative": 0,
+              "implicit": false,
+              "message": null
+            },
+            {
+              "kind": "printsMessage",
+              "status": "failed",
+              "positive": 1,
+              "negative": 0,
+              "implicit": false,
+              "message": "Missing ERROR message matching 'references-duplicate\\.yaml:5:3: references\\[0\\]: duplicate key \"title\"'\nMessages:\n  [ERROR] Error: Failed to parse bibliography '<dir>\\references-duplicate.yaml': String(\"title\"): duplicated key in mapping at byte 87 line 5 column 10\n    "
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0,
+    "expected_failures": 0
+  }
+}

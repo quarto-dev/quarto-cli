@@ -24,7 +24,7 @@ The test infrastructure is in `test.ts`, `test-deps.ts`, `quarto-cmd.ts`, `verif
 
 Here are what is expected in the environment for the tests :
 
-- [**rig**](https://github.com/r-lib/rig) 0.11.1 or later should be installed and on `PATH`.
+- [**rig**](https://github.com/r-lib/rig) 0.12.0 or later should be installed and on `PATH`.
   It installs the R version the test environment is locked to, and its packages (see [R](#r) below).
   - On Windows, Rtools should be too (for source package installation)
 - Python should be installed and in PATH - [**pyenv**](https://github.com/pyenv/pyenv) is a good option to manage Python versions.

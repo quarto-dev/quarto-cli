@@ -92,9 +92,8 @@ export function isScrollable(el, style) {
 
 // A region needs a usable size before a user can scroll it. Closed <details>
 // and inactive tab panes report 0. Visually-hidden alternatives are clipped to
-// 1px (`.visually-hidden` sets width 1px and overflow hidden; CSS then computes
-// the other axis to auto), so their full content height reads as overflow —
-// marking one would add an invisible tab stop.
+// 1px, so nobody can scroll them — marking one would add an invisible tab
+// stop.
 export function hasUsableSize(el) {
   return el.clientWidth > 1 && el.clientHeight > 1;
 }

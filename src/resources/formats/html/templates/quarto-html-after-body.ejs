@@ -55,7 +55,20 @@
       }
       container.classList.add('quarto-color-scheme-toggle-container');
       container.appendChild(toggle);
-      window.document.body.appendChild(container);
+      // Keep focus and reading order aligned with the page layout: the skip
+      // link and any fixed site or notebook preview header come before the
+      // toggle.
+      const header = window.document.querySelector(
+        "body > #quarto-header, body > #quarto-embed-header",
+      );
+      const skipLink = window.document.querySelector("body > #quarto-skip-link");
+      if (header) {
+        header.after(container);
+      } else if (skipLink) {
+        skipLink.after(container);
+      } else {
+        window.document.body.prepend(container);
+      }
     }
     setColorSchemeToggle(hasAlternateSentinel())
 

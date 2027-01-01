@@ -10,4 +10,3 @@ export const kHtmlEmptyPostProcessResult = {
   resources: [],
   supporting: [],
 };
-export const kQuartoRenderCommand = "90B3C9E8-0DBC-4BC0-B164-AA2D5C031B28";

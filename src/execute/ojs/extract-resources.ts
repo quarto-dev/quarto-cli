@@ -169,7 +169,7 @@ async function directDependencies(
   if (language === "js") {
     try {
       ast = parseES6(source.value, {
-        ecmaVersion: "2020",
+        ecmaVersion: 2020,
         sourceType: "module",
       });
     } catch (e) {

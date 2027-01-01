@@ -6,31 +6,33 @@ description: Use when investigating a suspected quarto-cli bug — a document th
 # Investigate a Quarto Bug
 
 Gather evidence before writing a fix: reproduce the bug, isolate its root cause, and encode it
-as a failing test.
+as a failing test when the scope permits.
+
+From the repository root, use this checkout's dev launcher: `./package/dist/bin/quarto` on
+Linux and macOS, `./package/dist/bin/quarto.cmd` on Windows (`.\package\dist\bin\quarto.cmd`
+in PowerShell). The examples below use the Linux/macOS path; substitute the Windows launcher
+when applicable. If the launcher is missing, see "Development Version" in `README.md` rather
+than silently using an installed release.
 
 ## Phase 1: reproduce and document (no fix code yet)
 
 1. **Triage** — check related issues/PRs/discussions before assuming this is a new bug;
    someone may already have found the cause or a workaround.
-2. **Reproduce** with a real minimal `.qmd` document run through the dev build
-   (`./package/dist/bin/quarto[.cmd]`), not a synthetic or contrived one. Capture actual vs.
-   expected output.
-3. **Encode the reproduction as a failing test** (smoke or smoke-all under `tests/` — see
-   `.claude/rules/testing/overview.md` for how to run them; this skill doesn't restate that).
-   Confirm it fails. The failing test is Phase 1's deliverable.
-4. **Write down the root cause** — which layer, which code path, why — before moving on.
+2. **Reproduce** with a real minimal `.qmd` document run through the dev build. Capture the
+   exact command, dev version or commit, and actual vs. expected output. If you cannot
+   reproduce, report what you tried and what differs from the report. If a prerequisite
+   blocked the attempt, name it. In either case, stop with the evidence and the next check;
+   do not turn an unrelated failure into a test.
+3. **Encode the reproduction as a failing test** (smoke or smoke-all under `tests/`; see
+   `.claude/rules/testing/overview.md` for how to run them). Confirm it fails for the reported
+   behavior, not a missing dependency or setup failure. For an explicitly read-only request,
+   leave tracked files alone and keep the repro and logs in scratch instead.
+4. **Write down the cause** — which layer, which code path, why — and the evidence that
+   distinguishes it from other plausible causes. Label any unverified cause as a hypothesis.
 
-**STOP after step 4** once you have a documented root cause and a red test. Continue straight
-into Phase 2 only if the request explicitly asked to find *and fix* the bug — otherwise stop,
-full stop.
-
-None of these justify continuing anyway:
-- "The fix looks obvious" — obvious fixes still need the red test as evidence the diagnosis is
-  right, not just plausible.
-- "I'm confident in the root cause" — confidence isn't verification. The test is the evidence;
-  without it you have a hypothesis, not a finding.
-- "Stopping here feels like unnecessary ceremony" — it's the checkpoint before writing code, not
-  busywork. The pause is what lets the root cause get reviewed before anything is built on it.
+Stop after reporting the evidence and any gaps unless the user explicitly asked for a fix.
+Proceed to Phase 2 only when the diagnosis is supported and the failing test verifies the
+reported behavior.
 
 ## Phase 2: fix
 
@@ -38,8 +40,8 @@ None of these justify continuing anyway:
 6. Implement. The failing test from Phase 1 must go green.
 7. Add coverage for edge cases the original test doesn't reach.
 
-If `superpowers:systematic-debugging` or `superpowers:test-driven-development` are available,
-they pair well with this workflow, but neither is required to follow it.
+If the harness offers a systematic-debugging or test-discipline skill, use it for the
+corresponding step. This workflow does not require a plugin.
 
 ## Investigation toolkit
 
@@ -50,7 +52,7 @@ and often shows the exact call, path, or subprocess command involved before you 
 instrumentation of your own:
 
 ```bash
-./package/dist/bin/quarto.cmd render document.qmd --log-level debug > debug.log 2>&1
+./package/dist/bin/quarto render document.qmd --log-level debug > debug.log 2>&1
 ```
 
 For JSON-formatted output, filter with `jq`; otherwise `grep` the relevant section.
@@ -75,8 +77,8 @@ through code exploration and verify it by reproducing the behavior.
 callouts, custom nodes):
 
 ```bash
-./package/dist/bin/quarto.cmd dev-call show-ast-trace document.qmd
-./package/dist/bin/quarto.cmd dev-call make-ast-diagram document.qmd
+./package/dist/bin/quarto dev-call show-ast-trace document.qmd
+./package/dist/bin/quarto dev-call make-ast-diagram document.qmd
 ```
 
 Add temporary `quarto.log()` calls in the relevant filter (`src/resources/filters/`) to trace
@@ -92,8 +94,8 @@ keep-typ: true   # Typst source
 ```
 
 ```bash
-./package/dist/bin/quarto.cmd render doc.qmd --to latex   # stop at .tex
-./package/dist/bin/quarto.cmd render doc.qmd --to typst   # stop at .typ
+./package/dist/bin/quarto render doc.qmd --to latex   # stop at .tex
+./package/dist/bin/quarto render doc.qmd --to typst   # stop at .typ
 ```
 
 **Windows-specific concerns.** Path encoding (UTF-8, code pages, 8.3 short names), generated
@@ -115,7 +117,7 @@ re-deriving the design from source. This skill doesn't duplicate that material.
 Confirm by rendering a real document, not just by reading code:
 
 ```bash
-./package/dist/bin/quarto.cmd render minimal-repro.qmd --log-level debug
+./package/dist/bin/quarto render minimal-repro.qmd --log-level debug
 ```
 
 Code inspection alone does not confirm a hypothesis.

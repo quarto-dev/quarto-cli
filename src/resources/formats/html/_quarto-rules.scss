@@ -6,6 +6,12 @@
   right: 1em;
 }
 
+// Keep the toggle clickable when a positioned title banner or dashboard
+// header would otherwise cover it.
+.quarto-color-scheme-toggle.top-right {
+  z-index: 1;
+}
+
 // hidden
 
 // https://github.com/quarto-dev/quarto-cli/issues/5403#issuecomment-1533791947
@@ -435,12 +441,6 @@ div.sourceCode > iframe {
 // link styling
 a {
   text-underline-offset: 3px;
-}
-
-/* Callout styling */
-
-.callout pre.sourceCode {
-  padding-left: 0;
 }
 
 // ansi escaping

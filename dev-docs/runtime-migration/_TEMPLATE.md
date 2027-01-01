@@ -21,6 +21,9 @@ The shared vocabulary at the end is normative: plans that define or use a `deno_
 **Ships on:** Deno; the existing test suite must stay green.
 (Phase 2+ plans also name the Node job.)
 
+## Ready to launch
+Written by the preparatory session (`PREPARE-A-PLAN.md`), which gives the template; absent until then. Date, `main` SHA, Deno version; dependencies merged and open choices still needed; the `OPEN-DECISIONS.md` rows folded as of that SHA; preflight result; facts verified; code blocks tried; maintainer steps; tests to run; what is not verified.
+
 ## Spec
 
 ### Context

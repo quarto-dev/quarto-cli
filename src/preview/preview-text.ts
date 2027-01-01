@@ -55,7 +55,7 @@ export const jatsStaticResources = () => {
 
         const bodyContents = contents.replace(
           "<!-- quarto-after-body -->",
-          protectedClient,
+          () => protectedClient,
         );
         return new TextEncoder().encode(bodyContents);
       },

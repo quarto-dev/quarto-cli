@@ -39,7 +39,9 @@ export const renderCommand = new Command()
   )
   .option(
     "--output-dir",
-    "Write output to DIR (path is input/project relative)",
+    "Write output to DIR (path is input/project relative). When DIR is a " +
+      "subdirectory of the project, or of the input's directory for a single " +
+      "file, its contents may be deleted before the render (see --no-clean).",
   )
   .option(
     "-M, --metadata",

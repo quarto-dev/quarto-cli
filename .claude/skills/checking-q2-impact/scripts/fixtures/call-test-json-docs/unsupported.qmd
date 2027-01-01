@@ -1,0 +1,12 @@
+---
+title: Unsupported assertion
+format: docx
+_quarto:
+  tests:
+    docx:
+      ensureDocxXpath:
+        - ['//w:p']
+        - []
+---
+
+Hello

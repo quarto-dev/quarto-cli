@@ -1,0 +1,21 @@
+---
+title: "TOC menu copy follows the section in view"
+---
+
+## First section {#first-section}
+
+See [the last section](#last-section).
+
+{{< lipsum 3 >}}
+
+## Second section {#second-section}
+
+{{< lipsum 4 >}}
+
+### Sub of second {#sub-of-second}
+
+{{< lipsum 2 >}}
+
+## Last section {#last-section}
+
+{{< lipsum 20 >}}

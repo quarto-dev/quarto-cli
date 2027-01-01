@@ -1,0 +1,35 @@
+---
+title: "Code block styling"
+format: html
+---
+
+```python
+x = 1  # top level
+```
+
+1. Inline `y = 2`{.python} in a list item, then a code block:
+
+   ```python
+   x = 1  # in a list
+   ```
+
++------------------------------+
+| ```python                    |
+| x = 1  # in a table cell     |
+| ```                          |
+| Inline `y = 2`{.python}      |
++------------------------------+
+
+Inline `x = 1`{.python} code keeps its own background.
+
+::: {.callout-note}
+## Note
+
+```python
+x = 1  # in a callout
+```
+:::
+
+```{.python .visually-hidden}
+x = 1  # visually hidden
+```

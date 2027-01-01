@@ -16,3 +16,6 @@ bin/
 # in .rvenvlib instead.
 /.rvenv/
 # rig rvenv end
+
+# Secrets for the rig project, read by R after ~/.Renviron (see .Renviron)
+/.Renviron.rig

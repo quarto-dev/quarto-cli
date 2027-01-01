@@ -1,0 +1,4 @@
+/notebook.out.ipynb
+**/*.quarto_ipynb
+
+/.quarto/
