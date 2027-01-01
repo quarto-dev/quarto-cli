@@ -5,10 +5,67 @@ const headroomChanged = new CustomEvent("quarto-hrChanged", {
   composed: false,
 });
 
+// Moves focus to the first element after the announcement bar, in document
+// order, that takes keyboard focus, or to <main> when there is none. The bar
+// is in the fixed header, so it can be dismissed from anywhere on the page:
+// moving focus does not scroll.
+const announceFocusNext = (annEl) => {
+  // Elements that may take focus. Whether one can (it may be hidden, disabled
+  // or inert) is left to the browser: focus() does nothing on an element that
+  // cannot take focus, so move on to the next.
+  const candidates = window.document.querySelectorAll(
+    "a[href], area[href], button, input, select, textarea, iframe, summary, " +
+      "[tabindex], [contenteditable]"
+  );
+  for (const candidate of candidates) {
+    if (
+      candidate.tabIndex < 0 ||
+      annEl.contains(candidate) ||
+      !(
+        annEl.compareDocumentPosition(candidate) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ) {
+      continue;
+    }
+    candidate.focus({ preventScroll: true });
+    if (window.document.activeElement === candidate) {
+      return;
+    }
+  }
+  const mainEl = window.document.querySelector("main");
+  if (mainEl) {
+    if (!mainEl.hasAttribute("tabindex")) {
+      mainEl.setAttribute("tabindex", "-1");
+    }
+    mainEl.focus({ preventScroll: true });
+  }
+};
+
 const announceDismiss = () => {
   const annEl = window.document.getElementById("quarto-announcement");
   if (annEl) {
-    annEl.remove();
+    // Removing the bar takes the focused dismiss button with it, and focus
+    // falls back to <body>: keyboard and screen reader users would start
+    // again from the top of the page. Move focus past the bar first (#15439).
+    if (annEl.contains(window.document.activeElement)) {
+      // Move focus just after this event, not during it: moved inside a click
+      // that came from the Enter key, WebKit sometimes scrolled the page to
+      // the newly focused control, despite preventScroll. A marker keeps the
+      // bar's place, so "after the bar" still means something.
+      const marker = window.document.createComment("");
+      annEl.replaceWith(marker);
+      window.setTimeout(() => {
+        // Unless the user has already moved focus somewhere themselves.
+        const active = window.document.activeElement;
+        if (!active || active === window.document.body) {
+          announceFocusNext(marker);
+        }
+        marker.remove();
+      }, 0);
+    } else {
+      annEl.remove();
+    }
 
     const annId = annEl.getAttribute("data-announcement-id");
     try {
