@@ -49,9 +49,23 @@ const announceDismiss = () => {
     // falls back to <body>: keyboard and screen reader users would start
     // again from the top of the page. Move focus past the bar first (#15439).
     if (annEl.contains(window.document.activeElement)) {
-      announceFocusNext(annEl);
+      // Move focus just after this event, not during it: moved inside a click
+      // that came from the Enter key, WebKit sometimes scrolled the page to
+      // the newly focused control, despite preventScroll. A marker keeps the
+      // bar's place, so "after the bar" still means something.
+      const marker = window.document.createComment("");
+      annEl.replaceWith(marker);
+      window.setTimeout(() => {
+        // Unless the user has already moved focus somewhere themselves.
+        const active = window.document.activeElement;
+        if (!active || active === window.document.body) {
+          announceFocusNext(marker);
+        }
+        marker.remove();
+      }, 0);
+    } else {
+      annEl.remove();
     }
-    annEl.remove();
 
     const annId = annEl.getAttribute("data-announcement-id");
     try {

@@ -113,6 +113,31 @@ for (const { position, url, label, next } of testCases) {
       await expect(home).toBeFocused();
     });
 
+    test("focus the user moves straight after dismissing is kept", async ({
+      page,
+    }) => {
+      // Focus moves just after the dismissal, not during it. If the user has
+      // moved focus themselves by then, it stays where they put it.
+      await page.evaluate(() => {
+        const elsewhere = document.createElement("button");
+        elsewhere.textContent = "Somewhere else";
+        document.body.append(elsewhere);
+        const button = document.querySelector<HTMLElement>(
+          "#quarto-announcement .quarto-announcement-action"
+        )!;
+        button.focus();
+        button.click();
+        elsewhere.focus();
+      });
+      await expect(page.locator("#quarto-announcement")).toHaveCount(0);
+      // A task queued now runs after the dismissal's own, so focus has had
+      // its chance to move.
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      await expect(
+        page.getByRole("button", { name: "Somewhere else", exact: true })
+      ).toBeFocused();
+    });
+
     test("dismissal does not scroll the page", async ({ page }) => {
       // The bar is in the fixed header, so it can be dismissed from further
       // down the page. Moving focus must not scroll back up to the next control.
