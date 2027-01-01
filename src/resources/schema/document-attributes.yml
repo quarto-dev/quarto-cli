@@ -33,6 +33,19 @@
         - string
   description: "Author or authors of the document"
 
+- name: categories
+  schema:
+    anyOf:
+      - null
+      - maybeArrayOf:
+          anyOf:
+            - string
+            - number
+            - boolean
+  tags:
+    formats: [$html-doc]
+  description: "Categories of the document, shown in the title block. Listings only read them from the top level of the metadata, not from under `format`."
+
 - name: affiliation
   schema:
     maybeArrayOf:

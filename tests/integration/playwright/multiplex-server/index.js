@@ -71,6 +71,6 @@ let createHash = (secret) => {
 };
 
 // Open the listening port
-server.listen(opts.port || null);
-
-console.log(`reveal.js: Multiplex running on port: ${opts.port}`);
+server.listen(opts.port, "127.0.0.1", () => {
+  console.log(`reveal.js: Multiplex running on port: ${opts.port}`);
+});

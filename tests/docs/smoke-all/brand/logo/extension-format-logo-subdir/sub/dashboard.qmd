@@ -8,7 +8,7 @@ _quarto:
         outputPath: ../site_libs/quarto-contrib/quarto-project/repro/logo.png
       ensureFileRegexMatches:
         -
-          - '<img src="\.\.(/|\\)site_libs(/|\\)quarto-contrib(/|\\)quarto-project(/|\\)repro(/|\\)logo\.png"'
+          - '<img src="\.\./site_libs/quarto-contrib/quarto-project/repro/logo\.png"'
         -
           - '_extensions(/|\\)repro'
 ---

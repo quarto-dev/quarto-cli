@@ -10,6 +10,8 @@ import { HTMLDocument, initParser } from "deno_dom/deno-dom-wasm-noinit.ts";
 import { register } from "deno_dom/src/parser.ts";
 import { DOMParser } from "deno_dom/src/dom/dom-parser.ts";
 import { makeTimedFunctionAsync } from "./performance/function-times.ts";
+import { writeTextFile } from "../deno_ral/fs.ts";
+import { env } from "../deno_ral/env.ts";
 
 export async function getDomParser() {
   await initDenoDom();
@@ -39,7 +41,7 @@ export async function writeDomToHtmlFile(
   const output = doctype
     ? doctype + "\n" + doc.documentElement.outerHTML
     : doc.documentElement.outerHTML;
-  await Deno.writeTextFile(path, output);
+  await writeTextFile(path, output);
 }
 
 // We are combining a number of scripts from
@@ -55,7 +57,7 @@ export async function initDenoDom() {
   if (!s_DenoDomInitialized) {
     try {
       // try to load the native plugin
-      const denoNativePluginPath = Deno.env.get("DENO_DOM_PLUGIN");
+      const denoNativePluginPath = env.get("DENO_DOM_PLUGIN");
       if (denoNativePluginPath) {
         // These types are only to deal with `as const` `readonly` shenanigans
         type DeepWriteable<T> = {

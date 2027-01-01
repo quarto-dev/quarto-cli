@@ -8005,8 +8005,9 @@ var init_yaml_intelligence_resources = __esm({
               "document-layout"
             ],
             formats: [
-              "$html-files",
-              "$pdf-all",
+              "$html-doc",
+              "latex",
+              "pdf",
               "typst"
             ]
           },
@@ -8026,8 +8027,9 @@ var init_yaml_intelligence_resources = __esm({
               "document-figures"
             ],
             formats: [
-              "$html-files",
-              "$pdf-all",
+              "$html-doc",
+              "latex",
+              "pdf",
               "typst"
             ]
           },
@@ -8047,8 +8049,9 @@ var init_yaml_intelligence_resources = __esm({
               "document-tables"
             ],
             formats: [
-              "$html-files",
-              "$pdf-all",
+              "$html-doc",
+              "latex",
+              "pdf",
               "typst"
             ]
           },
@@ -8073,10 +8076,33 @@ var init_yaml_intelligence_resources = __esm({
             ]
           },
           schema: {
-            enum: [
-              "top",
-              "bottom",
-              "margin"
+            anyOf: [
+              {
+                enum: [
+                  "top",
+                  "bottom",
+                  "margin"
+                ],
+                completions: [
+                  "top",
+                  "bottom"
+                ]
+              },
+              {
+                enum: {
+                  values: [
+                    "margin"
+                  ],
+                  tags: {
+                    formats: [
+                      "$html-doc",
+                      "latex",
+                      "pdf",
+                      "typst"
+                    ]
+                  }
+                }
+              }
             ]
           },
           default: "bottom",
@@ -8096,10 +8122,33 @@ var init_yaml_intelligence_resources = __esm({
             ]
           },
           schema: {
-            enum: [
-              "top",
-              "bottom",
-              "margin"
+            anyOf: [
+              {
+                enum: [
+                  "top",
+                  "bottom",
+                  "margin"
+                ],
+                completions: [
+                  "top",
+                  "bottom"
+                ]
+              },
+              {
+                enum: {
+                  values: [
+                    "margin"
+                  ],
+                  tags: {
+                    formats: [
+                      "$html-doc",
+                      "latex",
+                      "pdf",
+                      "typst"
+                    ]
+                  }
+                }
+              }
             ]
           },
           default: "bottom",
@@ -8119,10 +8168,33 @@ var init_yaml_intelligence_resources = __esm({
             ]
           },
           schema: {
-            enum: [
-              "top",
-              "bottom",
-              "margin"
+            anyOf: [
+              {
+                enum: [
+                  "top",
+                  "bottom",
+                  "margin"
+                ],
+                completions: [
+                  "top",
+                  "bottom"
+                ]
+              },
+              {
+                enum: {
+                  values: [
+                    "margin"
+                  ],
+                  tags: {
+                    formats: [
+                      "$html-doc",
+                      "latex",
+                      "pdf",
+                      "typst"
+                    ]
+                  }
+                }
+              }
             ]
           },
           default: "top",
@@ -13719,6 +13791,29 @@ var init_yaml_intelligence_resources = __esm({
             }
           },
           description: "Author or authors of the document"
+        },
+        {
+          name: "categories",
+          schema: {
+            anyOf: [
+              null,
+              {
+                maybeArrayOf: {
+                  anyOf: [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              }
+            ]
+          },
+          tags: {
+            formats: [
+              "$html-doc"
+            ]
+          },
+          description: "Categories of the document, shown in the title block. Listings only read them from the top level of the metadata, not from under `format`."
         },
         {
           name: "affiliation",
@@ -21307,7 +21402,10 @@ var init_yaml_intelligence_resources = __esm({
                 },
                 "output-dir": {
                   path: {
-                    description: "Output directory"
+                    description: {
+                      short: "Output directory",
+                      long: "Output directory. For website, book and manuscript projects, when\nthis is a subdirectory of the project, a full render first deletes\nits contents, unless `--no-clean` is used.\n"
+                    }
                   }
                 },
                 "lib-dir": {
@@ -22125,6 +22223,7 @@ var init_yaml_intelligence_resources = __esm({
         "epub2",
         "epub3",
         "fb2",
+        "fodt",
         "gfm",
         "haddock",
         "html",
@@ -22163,6 +22262,7 @@ var init_yaml_intelligence_resources = __esm({
         "s5",
         "slideous",
         "slidy",
+        "t2t",
         "tei",
         "texinfo",
         "textile",
@@ -23755,6 +23855,7 @@ var init_yaml_intelligence_resources = __esm({
         "Date format for the document",
         "Document date modified",
         "Author or authors of the document",
+        "Categories of the document, shown in the title block. Listings only\nread them from the top level of the metadata, not from under\n<code>format</code>.",
         {
           short: "The list of organizations with which contributors are affiliated.",
           long: 'The list of organizations with which contributors are affiliated.\nEach institution is added as an [<code>&lt;aff&gt;</code>] element to\nthe author\u2019s contrib-group. See the Pandoc <a href="https://pandoc.org/jats.html">JATS documentation</a> for details\non <code>affiliation</code> fields.'
@@ -24980,7 +25081,10 @@ var init_yaml_intelligence_resources = __esm({
           short: "Working directory for computations",
           long: "Control the working directory for computations."
         },
-        "Output directory",
+        {
+          short: "Output directory",
+          long: "Output directory. For website, book and manuscript projects, when\nthis is a subdirectory of the project, a full render first deletes its\ncontents, unless <code>--no-clean</code> is used."
+        },
         "HTML library (JS/CSS/etc.) directory",
         "Additional file resources to be copied to output directory",
         "Additional file resources to be copied to output directory",
@@ -25333,7 +25437,10 @@ var init_yaml_intelligence_resources = __esm({
           short: "Working directory for computations",
           long: "Control the working directory for computations."
         },
-        "Output directory",
+        {
+          short: "Output directory",
+          long: "Output directory. For website, book and manuscript projects, when\nthis is a subdirectory of the project, a full render first deletes its\ncontents, unless <code>--no-clean</code> is used."
+        },
         "HTML library (JS/CSS/etc.) directory",
         "Additional file resources to be copied to output directory",
         "Additional file resources to be copied to output directory",
@@ -25909,12 +26016,12 @@ var init_yaml_intelligence_resources = __esm({
         mermaid: "%%"
       },
       "handlers/mermaid/schema.yml": {
-        _internalId: 222313,
+        _internalId: 230672,
         type: "object",
         description: "be an object",
         properties: {
           "mermaid-format": {
-            _internalId: 222305,
+            _internalId: 230664,
             type: "enum",
             enum: [
               "png",
@@ -25930,7 +26037,7 @@ var init_yaml_intelligence_resources = __esm({
             exhaustiveCompletions: true
           },
           theme: {
-            _internalId: 222312,
+            _internalId: 230671,
             type: "anyOf",
             anyOf: [
               {

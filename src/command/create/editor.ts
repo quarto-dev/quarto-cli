@@ -14,7 +14,7 @@ import {
 } from "../../core/platform.ts";
 
 import { basename, dirname, join } from "../../deno_ral/path.ts";
-import { existsSync } from "../../deno_ral/fs.ts";
+import { existsSync, statSync, writeTextFileSync } from "../../deno_ral/fs.ts";
 import { isMac, isWindows } from "../../deno_ral/platform.ts";
 import {
   enforcer,
@@ -23,6 +23,7 @@ import {
   stringTypePredicate,
 } from "../../typing/dynamic.ts";
 import { call } from "../../deno_ral/process.ts";
+import { env } from "../../deno_ral/env.ts";
 
 export interface Editor {
   // A short, command line friendly id
@@ -99,7 +100,7 @@ function vscodeEditorInfo(): EditorInfo {
     name: "vscode",
     open: (path: string, createResult: CreateResult) => {
       const artifactPath = createResult.path;
-      const cwd = Deno.statSync(artifactPath).isDirectory
+      const cwd = statSync(artifactPath).isDirectory
         ? artifactPath
         : dirname(artifactPath);
 
@@ -156,7 +157,7 @@ function positronEditorInfo(): EditorInfo {
     name: "positron",
     open: (path: string, createResult: CreateResult) => {
       const artifactPath = createResult.path;
-      const cwd = Deno.statSync(artifactPath).isDirectory
+      const cwd = statSync(artifactPath).isDirectory
         ? artifactPath
         : dirname(artifactPath);
 
@@ -215,14 +216,14 @@ function rstudioEditorInfo(): EditorInfo {
       return async () => {
         const artifactPath = createResult.path;
         // The directory that the artifact is in
-        const cwd = Deno.statSync(artifactPath).isDirectory
+        const cwd = statSync(artifactPath).isDirectory
           ? artifactPath
           : dirname(artifactPath);
 
         // Write an rproj file for RStudio and open that
         const artifactName = basename(artifactPath);
         const rProjPath = join(cwd, `${artifactName}.Rproj`);
-        Deno.writeTextFileSync(rProjPath, kRProjContents);
+        writeTextFileSync(rProjPath, kRProjContents);
 
         const callCmd = path.endsWith(".app") && isMac
           ? ["open", "-na", path, "--args", rProjPath]
@@ -318,7 +319,7 @@ async function findEditorPath(
         }
         break;
       case "env": {
-        const envValue = Deno.env.get(action.arg);
+        const envValue = env.get(action.arg);
         if (envValue) {
           return filter(envValue);
         }
@@ -332,19 +333,19 @@ async function findEditorPath(
 function windowsAppPaths(folderName: string, command: string) {
   const paths: string[] = [];
   // Scan local app folder
-  const localAppData = Deno.env.get("LOCALAPPDATA");
+  const localAppData = env.get("LOCALAPPDATA");
   if (localAppData) {
     paths.push(join(localAppData, "Programs", folderName, command));
   }
 
   // Scan program files folder
-  const programFiles = Deno.env.get("PROGRAMFILES");
+  const programFiles = env.get("PROGRAMFILES");
   if (programFiles) {
     paths.push(join(programFiles, folderName, command));
   }
 
   // Scan program files x86
-  const programFilesx86 = Deno.env.get("PROGRAMFILES(X86)");
+  const programFilesx86 = env.get("PROGRAMFILES(X86)");
   if (programFilesx86) {
     paths.push(join(programFilesx86, folderName, command));
   }
@@ -355,7 +356,7 @@ function windowsAppPaths(folderName: string, command: string) {
 function macosAppPaths(appName: string) {
   const paths: string[] = [];
   paths.push(join("/Applications", appName));
-  const home = Deno.env.get("HOME");
+  const home = env.get("HOME");
   if (home) {
     paths.push(join(home, "Applications", appName));
   }

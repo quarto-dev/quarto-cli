@@ -3,7 +3,7 @@
  *
  * Copyright (C) 2022 Posit Software, PBC
  */
-import { encode as base64Encode } from "encoding/base64";
+import { encodeBase64 as base64Encode } from "../deno_ral/encoding.ts";
 
 export function encodeMetadata(
   metadata: Record<string, unknown>,

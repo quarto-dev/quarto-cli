@@ -4,6 +4,7 @@
  * Copyright (C) 2021-2022 Posit Software, PBC
  */
 
+import { cwd } from "../../../../deno_ral/process.ts";
 import { initYamlIntelligenceResourcesFromFilesystem } from "../../../../core/schema/utils.ts";
 import { createTempContext } from "../../../../core/temp.ts";
 
@@ -12,7 +13,11 @@ import { rBinaryPath, resourcePath } from "../../../../core/resources.ts";
 import SemVer from "semver/mod.ts";
 import { extname, join } from "../../../../deno_ral/path.ts";
 import { info, warning } from "../../../../deno_ral/log.ts";
-import { ensureDirSync, existsSync } from "../../../../deno_ral/fs.ts";
+import {
+  ensureDirSync,
+  existsSync,
+  readTextFileSync,
+} from "../../../../deno_ral/fs.ts";
 import {
   EnvironmentConfiguration,
   PythonConfiguration,
@@ -58,7 +63,7 @@ export const useBinderCommand = new Command()
       // compute the project context
       logProgress("Determining configuration");
       const nbContext = notebookContext();
-      const context = await projectContext(Deno.cwd(), nbContext);
+      const context = await projectContext(cwd(), nbContext);
       if (!context) {
         throw new Error(
           "You must be in a Quarto project in order to configure Binder support.",
@@ -284,7 +289,7 @@ const jupyterLabVersion = (
       return false;
     }
 
-    const contents = Deno.readTextFileSync(join(context.dir, env));
+    const contents = readTextFileSync(join(context.dir, env));
     return contents.match(matcher);
   });
   return hasJL4;
@@ -462,7 +467,7 @@ async function binderFileOperations(
         // as well as to start the port proxying that permits vscode to work
         const resDir = resourcePath("use/binder/");
         for (const file of ["vscode.svg", "jupyter_notebook_config.py"]) {
-          const textContents = Deno.readTextFileSync(join(resDir, file));
+          const textContents = readTextFileSync(join(resDir, file));
           await writeFile(join(traitletsDir, file), textContents);
         }
       },

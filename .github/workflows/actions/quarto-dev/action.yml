@@ -1,10 +1,17 @@
 name: "Configure Quarto Dev"
 description: "Configures the image for Quarto Development"
 
+inputs:
+  deno-cache:
+    description: "Restore and save the Deno caches (set to 'false' to configure from an empty cache)"
+    required: false
+    default: "true"
+
 runs:
   using: "composite"
   steps:
     - name: Cache deno std deps
+      if: inputs.deno-cache == 'true'
       uses: actions/cache@v5
       with:
         path: ./src/resources/deno_std/cache
@@ -13,6 +20,7 @@ runs:
           ${{ runner.os }}-deno_std-2-
 
     - name: Cache Deno development cache
+      if: inputs.deno-cache == 'true'
       uses: actions/cache@v5
       with:
         path: ./package/dist/bin/deno_cache

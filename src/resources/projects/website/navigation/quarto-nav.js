@@ -11,7 +11,11 @@ const announceDismiss = () => {
     annEl.remove();
 
     const annId = annEl.getAttribute("data-announcement-id");
-    window.localStorage.setItem(`quarto-announce-${annId}`, "true");
+    try {
+      window.localStorage.setItem(`quarto-announce-${annId}`, "true");
+    } catch (e) {
+      // The browser blocks site storage: the bar stays dismissed for this page view only.
+    }
   }
 };
 
@@ -19,8 +23,13 @@ const announceRegister = () => {
   const annEl = window.document.getElementById("quarto-announcement");
   if (annEl) {
     const annId = annEl.getAttribute("data-announcement-id");
-    const isDismissed =
-      window.localStorage.getItem(`quarto-announce-${annId}`) || false;
+    let isDismissed = false;
+    try {
+      isDismissed =
+        window.localStorage.getItem(`quarto-announce-${annId}`) || false;
+    } catch (e) {
+      // The browser blocks site storage: show the announcement.
+    }
     if (isDismissed) {
       announceDismiss();
       return;
@@ -49,22 +58,59 @@ window.document.addEventListener("DOMContentLoaded", function () {
   const scrollDownBuffer = 5;
   const scrollUpBuffer = 35;
   const btn = document.getElementById("quarto-back-to-top");
+  const hasFocus = () => document.activeElement === btn;
+  // If the button has focus, wait until blur to hide or conceal it.
+  let deferredState = null;
+  // At the top of the page, remove the button from the tab order.
   const hideBackToTop = () => {
+    if (hasFocus()) {
+      deferredState = hideBackToTop;
+      return;
+    }
+    deferredState = null;
+    btn.classList.remove("quarto-back-to-top-concealed");
     btn.style.display = "none";
   };
-  const showBackToTop = () => {
+  // Invisible and not clickable, but still rendered: a hidden element cannot
+  // take focus, so Tab would skip it. It is revealed when it gets focus.
+  const concealBackToTop = () => {
+    if (hasFocus()) {
+      deferredState = concealBackToTop;
+      return;
+    }
+    deferredState = null;
     btn.style.display = "inline-block";
+    btn.classList.add("quarto-back-to-top-concealed");
+  };
+  const showBackToTop = () => {
+    deferredState = null;
+    btn.style.display = "inline-block";
+    btn.classList.remove("quarto-back-to-top-concealed");
   };
   if (btn) {
+    btn.addEventListener("blur", () => deferredState?.());
+    btn.addEventListener("click", function () {
+      window.scrollTo(0, 0);
+      // Focus the body so the next Tab starts at the top of the page.
+      const body = document.body;
+      if (!body.hasAttribute("tabindex")) {
+        body.setAttribute("tabindex", "-1");
+        body.addEventListener(
+          "blur",
+          () => body.removeAttribute("tabindex"),
+          { once: true }
+        );
+      }
+      body.focus({ preventScroll: true });
+    });
     window.document.addEventListener(
       "scroll",
       function () {
         const currentScrollTop =
           window.pageYOffset || document.documentElement.scrollTop;
 
-        // Shows and hides the button 'intelligently' as the user scrolls
         if (currentScrollTop - scrollDownBuffer > lastScrollTop) {
-          hideBackToTop();
+          concealBackToTop();
           lastScrollTop = currentScrollTop <= 0 ? 0 : currentScrollTop;
         } else if (currentScrollTop < lastScrollTop - scrollUpBuffer) {
           showBackToTop();

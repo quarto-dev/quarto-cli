@@ -122,7 +122,12 @@
     const setStyleSentinel = (alternate) => {
       const value = alternate ? "alternate" : "default";
       if (!isFileUrl()) {
-        window.localStorage.setItem("quarto-color-scheme", value);
+        try {
+          window.localStorage.setItem("quarto-color-scheme", value);
+        } catch (e) {
+          // The browser blocks site storage: keep the choice for this page view.
+          localAlternateSentinel = value;
+        }
       } else {
         localAlternateSentinel = value;
       }
@@ -130,7 +135,12 @@
 
     const getColorSchemeSentinel = () => {
       if (!isFileUrl()) {
-        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        let storageValue = null;
+        try {
+          storageValue = window.localStorage.getItem("quarto-color-scheme");
+        } catch (e) {
+          // The browser blocks site storage: use the in-memory value.
+        }
         return storageValue != null ? storageValue : localAlternateSentinel;
       } else {
         return localAlternateSentinel;
@@ -202,7 +212,13 @@
 
     <% if (respectUserColorScheme) { %>
     queryPrefersDark.addEventListener("change", e => {
-      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+      let storedScheme = null;
+      try {
+        storedScheme = window.localStorage.getItem("quarto-color-scheme");
+      } catch (e) {
+        // The browser blocks site storage: nothing is stored.
+      }
+      if(storedScheme !== null)
         return;
       const alternate = e.matches
       toggleColorMode(alternate);

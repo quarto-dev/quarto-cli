@@ -4,7 +4,7 @@
  * Copyright (C) 2020 by Posit, PBC
  */
 
-import { encodeBase64 as base64encode } from "encoding/base64";
+import { encodeBase64 as base64encode } from "../../../deno_ral/encoding.ts";
 import { ensureTrailingSlash } from "../../../core/path.ts";
 
 import { AccountToken } from "../../provider-types.ts";

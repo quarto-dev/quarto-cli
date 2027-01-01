@@ -9,6 +9,7 @@ local kForwardedAttr = {
 }
 
 local kLightboxClass = "lightbox"
+local kThemeContentClasses = { "light-content", "dark-content" }
 local kNoLightboxClass = "nolightbox"
 local kGalleryPrefix = "quarto-lightbox-gallery-"
 
@@ -50,7 +51,13 @@ function lightbox()
   
     -- mark this image as a lightbox target
     linkAttributes.class = kLightboxClass
-  
+
+    for _, clz in ipairs(kThemeContentClasses) do
+      if imgEl.attr.classes:includes(clz) then
+        linkAttributes.class = linkAttributes.class .. " " .. clz
+      end
+    end
+
     -- get the alt text from image and use that as title
     local title = caption
     if title == nil and imgEl.caption ~= nil and #imgEl.caption > 0 then

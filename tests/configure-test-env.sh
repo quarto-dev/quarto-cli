@@ -5,7 +5,7 @@ rig_exists=$(command -v rig)
 
 if [ -z "$rig_exists" ]
 then
-  echo "No rig found in PATH - the R test environment is a rig project (rproj.toml). Install rig 0.11.1 or later: https://github.com/r-lib/rig"
+  echo "No rig found in PATH - the R test environment is a rig project (rproj.toml). Install rig 0.12.0 or later: https://github.com/r-lib/rig"
 else
   # In admin mode rig proj sync installs a missing R by re-running itself under
   # sudo, which leaves the project library owned by root. Install R separately

@@ -5,7 +5,7 @@
  */
 
 import { debug } from "../deno_ral/log.ts";
-import { existsSync, walkSync } from "../deno_ral/fs.ts";
+import { existsSync, readDirSync, statSync, walkSync } from "../deno_ral/fs.ts";
 import { dirname, join } from "../deno_ral/path.ts";
 import { warnOnce } from "./log.ts";
 import { safeExistsSync, which } from "./path.ts";
@@ -16,6 +16,7 @@ import {
   registryReadString,
 } from "./registry.ts";
 import { isWindows } from "../deno_ral/platform.ts";
+import { env } from "../deno_ral/env.ts";
 
 export function resourcePath(resource?: string): string {
   const sharePath = quartoConfig.sharePath();
@@ -44,7 +45,7 @@ export function toolsPath(binary: string, defaultPath?: string): string {
   };
 
   const binaryEnvKey = `QUARTO_${binary.toUpperCase()}`;
-  const binaryPath = Deno.env.get(binaryEnvKey);
+  const binaryPath = env.get(binaryEnvKey);
   if (binaryPath) {
     if (!existsSync(binaryPath)) {
       // If this is windows, we shouldn't warn if there is an 'exe' version of the path
@@ -61,7 +62,7 @@ export function toolsPath(binary: string, defaultPath?: string): string {
         displayWarning();
       }
     } else {
-      if (Deno.statSync(binaryPath).isFile) {
+      if (statSync(binaryPath).isFile) {
         return binaryPath;
       } else {
         const fullPath = join(binaryPath, binary);
@@ -107,13 +108,13 @@ export async function rBinaryPath(
 
   debug(`-- Searching for R binary --`);
   // if there is a QUARTO_R environment variable then respect that
-  const quartoR = Deno.env.get("QUARTO_R");
+  const quartoR = env.get("QUARTO_R");
   debug(`Looking for '${binary}' in QUARTO_R: ${quartoR}`);
   if (quartoR) {
     // Use safeExistsSync: a malformed QUARTO_R (e.g. invalid path syntax)
     // makes the raw existsSync throw instead of returning false.
     if (safeExistsSync(quartoR)) {
-      const rBinDir = Deno.statSync(quartoR).isDirectory
+      const rBinDir = statSync(quartoR).isDirectory
         ? quartoR
         : dirname(quartoR);
       debug(`Found in ${rBinDir}`);
@@ -124,7 +125,7 @@ export async function rBinaryPath(
   }
 
   // if there is an R_HOME then respect that
-  const rHome = Deno.env.get("R_HOME");
+  const rHome = env.get("R_HOME");
   debug(`Looking for '${binary}' in R_HOME: ${rHome}`);
   if (rHome) {
     let rHomeBin = join(rHome, "bin", isWindows ? binary + ".exe" : binary);
@@ -173,10 +174,10 @@ export async function rBinaryPath(
     }
     // last ditch, try to find R in program files
     debug(`Looking for '${binary}' in Windows PROGRAMFILES.`);
-    const progFiles = Deno.env.get("programfiles");
+    const progFiles = env.get("programfiles");
     if (progFiles) {
       // Search program files for the binary
-      for (const entry of Deno.readDirSync(progFiles)) {
+      for (const entry of readDirSync(progFiles)) {
         if (entry.isDirectory && entry.name === "R") {
           // found the R directory, now walk to find bin directory
           for (const walk of walkSync(join(progFiles, "R"))) {

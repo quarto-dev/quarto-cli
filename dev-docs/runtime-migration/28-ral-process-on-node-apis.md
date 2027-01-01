@@ -9,11 +9,10 @@
 Starts after Spike #2 closes (`SPIKES.md`, question (d)).
 **Unblocks:** PR 31, 32.
 **Branch:** `rt/28-ral-process-on-node-apis`.
-**Suggested executor:** Opus.
-Spawn-failure semantics, Windows batch escaping, stdio draining and the stdin/stdout concurrency need judgement.
-**Size:** M (2 source files rewritten, 1 created, 4 test files and 1 fixture, shim shrink).
+**Suggested executor:** Opus. In particular, Tasks 4 and 5 are design-and-implementation tasks, not verbatim patches. Have Opus draft and check the diffs in Task 0 before handing mechanical steps to another executor.
+**Size:** M (process-layer rewrite, `execProcess` concurrency, CLI stdio setup, Windows batch helper, process regressions and fixtures, shim shrink).
 **Ships on:** Deno; the whole existing suite must stay green.
-Node: the PR 26 `node-unit` job runs this PR's `tests/unit/ral/process*.test.ts` and `batch-command-line.test.ts` on real Node on Linux and Windows; the `process` entries in `tools/node-bundle/known-failures.json` are removed and none is added.
+Node: the PR 26 `node-unit` job runs the RAL suite and the explicit process regression files from Task 0 on Linux and Windows; the `process` entries in `tools/node-bundle/known-failures.json` are removed and none is added.
 
 ## Spec
 
@@ -34,7 +33,7 @@ Review findings on the earlier draft of this plan, all addressed here (review S3
   Verified in this sandbox on Node 22.22 and 26.12.0 (same numbers on both): `process.stdout.write(4 MiB); process.exit(0)` into `(sleep 1; wc -c)` delivers 65,536 bytes; with `process.stdout._handle.setBlocking(true)` first, 4,194,304; `console.log` lines likewise.
   `quarto inspect | jq` and `quarto render -o -` hit this.
 - **Process groups.** `src/preview/preview-server.ts:75` kills `-pid` (a process group) on POSIX; PR 08 added `SpawnOptions.detached` (vocabulary) so the child leads its own group.
-  Node needs `detached: true`; Windows has no `kill(-pid)`, so the layer kills the tree with `taskkill /T /F` (PR 08's Deno body already does; this PR keeps the contract on `spawnSync`).
+  Preview passes `detached: !isWindows`: POSIX needs a new group; Windows preview must stay attached to the console for Ctrl-C. Windows tree cleanup uses `taskkill /T /F`, which does not require a detached child.
 - **Unverified Deno compat.** `windowsVerbatimArguments` and `process.kill(-pid)` on Deno's `node:child_process` are Spike #2 (d); this PR reads the recorded answer (Task 2, `kDenoHonoursVerbatim`).
 - **Tests named but absent.** `smoke/knitr/` and `smoke/preview/` do not exist; this plan uses `tests/smoke/render/render-r.test.ts` (knitr) and PR 14b's `tests/smoke/preview/preview-reload.test.ts`, `tests/smoke/jupyter/daemon.test.ts`, `tests/smoke/inspect/inspect-pipe.test.ts` and `tests/unit/process-group.test.ts`.
 
@@ -52,19 +51,19 @@ Facts verified in this sandbox (Node 22.22 and Deno 2.7.14, `node:child_process`
 
 **Decision: the layer escapes batch-file arguments itself, with Rust's algorithm; not through `safeWindowsExec`.** Options were (a) route `.bat`/`.cmd` through the existing `safeWindowsExec` (`src/core/windows.ts`, which writes `[program, ...args].join(" ")` into a temporary `.bat` and runs `cmd /c` on it), or (b) port Rust std's `make_bat_command_line` (the CVE-2024-24576 fix Deno ships today) into a small layer module and pass its output to `cmd.exe /e:ON /v:OFF /d /c "<line>"` with `windowsVerbatimArguments: true`.
 Chosen: (b).
-Reasons: `safeWindowsExec` does not escape at all (`requireQuoting` only wraps arguments containing ` <>()|\:&;#?*'` in `"`, so `%PATH%` is expanded inside the `.bat` and an argument containing `"` closes the quote), so routing through it would keep the injection; (b) reproduces exactly what Deno does today, so behaviour does not change at the flip; (b) needs no temporary file per spawn; and the algorithm is small (forty lines) and has a published test corpus.
+Reasons: `safeWindowsExec` does not escape at all (`requireQuoting` only wraps arguments containing ` <>()|\:&;#?*'` in `"`, so `%PATH%` is expanded inside the `.bat` and an argument containing `"` closes the quote), so routing through it would keep the injection; (b) preserves argument values, not the literal quoting seen by a batch file (see Decisions from the PR 08 review); (b) needs no temporary file per spawn; and the algorithm is small (forty lines) and has a published test corpus.
 `safeWindowsExec` stays for its own purpose (running a command line through `cmd` with `chcp 65001`), unchanged.
 
 **Decision: `exit()` drains by making stdio blocking, not by waiting.** The vocabulary asks that `exit(code)` flush stdout and stderr before exiting ("`process.exitCode = code` then end after both streams drained").
 A function typed `never` cannot wait for a stream's `finish` event (it would return to its caller, which then runs on: every `exit(1)` in an error branch would keep going).
 The layer instead makes the stdout and stderr handles blocking when it loads (`_handle.setBlocking(true)`, available on pipe and TCP handles; files and Windows pipes are synchronous in Node already), which is Deno's model: every write completes before the next statement.
 `exit(code)` then sets `process.exitCode = code` and calls `process.exit(code)`, and nothing is queued.
-A broken pipe (`EPIPE`) ends the process quietly with the current `process.exitCode`.
+Blocking writes address delivery to an open reader. On a closed pipe, synchronous layer writes return a short count and the CLI ignores console-stream EPIPE; neither path exits the process.
 
 ### Scope
 
 In:
-- Rewrite `src/deno_ral/process.ts` on `node:` APIs; no `Deno.*` remains in it.
+- Rewrite `src/deno_ral/process.ts` on `node:` APIs; no `Deno.*` remains in it. Install the console EPIPE handler only at the CLI entry in `src/quarto.ts`.
 - Create `src/deno_ral/batch-command-line.ts` (Rust's batch escaping).
 - `src/core/process.ts`: start stdout/stderr readers before writing stdin; write stdin in one `write()`; keep the stdin `close()` rejection swallow (#14445); keep `registerForExitCleanup`, merge/filter behaviour, timeout.
 - Tests: `tests/unit/ral/process-node-semantics.test.ts`, `tests/unit/ral/batch-command-line.test.ts` (string vectors on every OS, end-to-end on Windows), `tests/unit/ral/process-stdin.test.ts`, `tests/unit/ral/process-exit-pipe.test.ts` with its fixture `tests/unit/ral/fixtures/exit-pipe-child.ts`.
@@ -92,22 +91,24 @@ export function batchCommandLine(script: string, args: string[]): string;
 
 Behaviour made precise by this PR:
 
-- `spawn(cmd, options)`: never throws for a missing executable (PR 08 reserved this change for this PR); `status` rejects with the spawn error (`code: "ENOENT"`, so `isNotFound(e)` is true).
-  It throws synchronously (code `EINVAL`) only for an invalid batch-file argument, as Deno's `Command` does.
-  `pid` is `-1` until Node assigns one.
+- `spawn(cmd, options)`: never throws for a missing executable (PR 08 reserved this change for this PR); for a direct launch, `status` rejects with the spawn error (`code: "ENOENT"`, so `isNotFound(e)` is true). A `.bat`/`.cmd` target on Windows is looked up before `cmd.exe` starts (a path against the child's `cwd`, a bare name on the child's `PATH`, a relative `PATH` entry against the child's `cwd`; `cmd.exe` receives the absolute path found), as Deno's Rust `Command` does, so a missing batch file fails the same way, with `pid` `-1`, instead of starting a shell that exits nonzero.
+  Invalid arguments can still throw synchronously (including `EINVAL` for an invalid batch-file argument).
+  `pid` is `-1` until Node assigns one. Preview registers `stop()` before `start()`, so a missing external preview executable reaches `stop()` with `pid === -1`, and `killProcess(-pid)` would signal PID 1: `stop()` skips the group kill unless `pid > 0`. `start()` also returns when the child's pipes close without the ready pattern, so callers would announce readiness before the launch error surfaced: when its loop ends without a match and `pid` is not positive (only a failed launch leaves it at `-1`), `start()` awaits `process.status`, which rejects with the launch error. With a positive `pid` it returns at EOF as today, even if the server keeps running with its output redirected. Tests in `preview-server-stop.test.ts` cover the missing-executable `start()` and `stop()`. `status` reports direct-child termination independently of pipe EOF; `exec` still waits for all output.
   `stdin`/`stdout`/`stderr` are `null` unless the option is `"piped"`.
   When `options.signal` aborts, the child is killed with SIGTERM and `status` resolves with `signal: "SIGTERM"`.
-- `detached: true`: POSIX, the child calls `setsid` (Node `detached: true`) and leads a new process group whose id is its pid; Windows, `CREATE_NEW_PROCESS_GROUP` (Node `detached: true`, with `windowsHide: true` so no console window appears).
+- `detached: true`: POSIX, the child calls `setsid` (Node `detached: true`) and leads a new process group whose id is its pid; Windows, `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` (Node `detached: true`, with `windowsHide: true`). Preview does not request it on Windows.
 - `env`: merged over the inherited environment unless `clearEnv: true`; on Windows an override replaces an inherited variable whose name differs only in case (`Path` vs `PATH`).
-- `exec(cmd, options)`: defaults `stdin: "null"`, `stdout: "piped"`, `stderr: "piped"`; resolves with collected buffers; rejects with the spawn error for a missing executable.
-- `execSync(cmd, options)`: `spawnSync` with `maxBuffer: 1 GiB`; throws the spawn error for a missing executable; otherwise returns `ExecOutput` even for a non-zero exit.
+- `exec(cmd, options)`: defaults `stdin: "null"`, `stdout: "piped"`, `stderr: "piped"`; resolves with collected buffers; rejects with the spawn error for a missing executable launched directly.
+- `execSync(cmd, options)`: `spawnSync` with `maxBuffer: 1 GiB`; throws for a missing executable launched directly; otherwise returns `ExecOutput` even for a non-zero exit.
+- `exec` and `execSync` go through the same batch lookup and `cmd.exe` wrapper as `spawn`, so a missing Windows batch file rejects and throws respectively with `code: "ENOENT"`.
+- `exec` and `execSync` reject and throw respectively for `stdin: "piped"` (use `spawn` instead). Preserve the command, error `code`, and original `cause` on launch failure.
 - `ExitStatus.code` for a signal-terminated child is `128 + signal number`, `signal` is the name.
 - `kill(signal)`: `child.kill(signal)`; a no-op when the child already exited.
 - `killProcess(pid, signal)`: POSIX `process.kill(pid, signal)` (a negative pid addresses a process group); Windows with a negative pid: `taskkill /PID <-pid> /T /F` (the whole tree; Windows has no signals), throwing an Error with `code: "ESRCH"` when `taskkill` reports no such process (exit 128); Windows with a positive pid: `process.kill(pid, signal)`.
-  Same contract as PR 08's Deno body; PR 14b's `process-group.test.ts` pins it on Windows CI.
+  A launch failure or any other unsuccessful `taskkill` result must throw a non-`ESRCH` error so preview still tries to kill the direct child. PR 14b tests tree kill and repeat-call `ESRCH`, not these failure paths.
 - `writeStdoutSync`/`writeStderrSync`: loop until every byte is written (`EAGAIN` waits 1 ms with `Atomics.wait` and retries; with blocking stdio it does not occur); a 0-byte write returns 0 and does not throw.
 - `exit(code)`: `process.exitCode = code; process.exit(code)`, with stdio made blocking at module load (see the decision above), so output written before `exit()` reaches a pipe in full.
-- Broken pipe: an `EPIPE` on stdout or stderr ends the process with `process.exitCode ?? 0` and no message (the reader of `quarto inspect | head -c 1` went away; PR 14b's `inspect-pipe.test.ts` pins "no EPIPE crash" and the exit code).
+- Broken pipe: synchronous layer writes return a short count, as in PR 08. For console/stream writes, the CLI ignores `EPIPE` on its own stdout and stderr; all other stream errors are rethrown. Neither path calls `exit()` or changes the exit code.
 - `onSignal(signal, handler)`: `process.on(signal, handler)`.
   On Windows `SIGTERM` listeners never fire (Node and Deno alike); `SIGINT` fires on Ctrl-C.
 - `isTerminal(stream)`: `isatty(0|1|2)`.
@@ -116,24 +117,61 @@ Behaviour made precise by this PR:
 
 ### Files
 
-- Modify: `src/deno_ral/process.ts` (entire body)
+- Modify: `src/deno_ral/process.ts` (entire body), `src/quarto.ts` (install the CLI-only stream handlers)
 - Create: `src/deno_ral/batch-command-line.ts`
 - Modify: `src/core/process.ts`: `execProcess` (stdin write and output readers reordered; chunk loop removed)
-- Test: `tests/unit/ral/process-node-semantics.test.ts` (new), `tests/unit/ral/batch-command-line.test.ts` (new), `tests/unit/ral/process-stdin.test.ts` (new), `tests/unit/ral/process-exit-pipe.test.ts` (new), `tests/unit/ral/fixtures/exit-pipe-child.ts` (new fixture, not a test)
-- Test: `tests/unit/ral/process.test.ts` (PR 08 contract; unchanged, must pass), `tests/unit/exec-process-stdin.test.ts` (existing #14445 regression), PR 14b's `tests/unit/process-group.test.ts`, `tests/smoke/inspect/inspect-pipe.test.ts`, `tests/smoke/jupyter/daemon.test.ts`, `tests/smoke/preview/preview-reload.test.ts` (must pass)
-- Modify: `tools/node-bundle/deno-shim.mjs`, `tools/node-bundle/known-failures.json`
+- Test: `tests/unit/ral/process-node-semantics.test.ts` (new), `tests/unit/ral/batch-command-line.test.ts` (new), `tests/unit/ral/process-stdin.test.ts` (new), `tests/unit/ral/process-exit-pipe.test.ts` (new), `tests/unit/ral/fixtures/exit-pipe-child.ts` (new fixture, not a test), `tests/smoke/run/closed-pipe.test.ts` (new, fixtures in `tests/docs/closed-pipe/`)
+- Test: port PR 08's process, reader-gone, filter-error and preview-stop tests as in Task 0. Keep the existing stdin (#14445) and UTF-8 regressions in the gate, plus PR 14b's `tests/unit/process-group.test.ts`, `tests/smoke/inspect/inspect-pipe.test.ts`, `tests/smoke/jupyter/daemon.test.ts`, `tests/smoke/preview/preview-reload.test.ts` (must pass)
+- Modify: `tools/node-bundle/deno-shim.mjs`, `tools/node-bundle/known-failures.json`, `.github/workflows/test-node-bundle.yml` (expand `node-unit`).
 
 ### Acceptance criteria
 
 - `grep -c "Deno\." src/deno_ral/process.ts src/core/process.ts src/deno_ral/batch-command-line.ts` → `0` for each.
 - `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent $(find unit/ral/ -name '*.test.ts') unit/exec-process-stdin.test.ts unit/windows-exec.test.ts unit/process-group.test.ts` passes on Deno (Linux, macOS, Windows CI).
-- `node tools/node-bundle/run-unit-on-node.mjs --known-failures tools/node-bundle/known-failures.json tests/unit/ral/` passes on Linux and Windows (the `node-unit` job) with no `process*` or `batch-command-line` entry in the list.
-- `process-exit-pipe.test.ts` shows on Node: 2 MiB written then `exit(7)` reaches `wc -c` in full with status 7, and through `head -c 1` the process ends with status 0 (the broken-pipe rule of the vocabulary: EPIPE ends the process with `process.exitCode ?? 0`, and `exit(7)` has not run yet when the write fails) and no `EPIPE` in stderr.
+- The full Node gate in Task 0 passes on Linux and Windows, with no known-failures entries for its process tests.
+- `process-exit-pipe.test.ts` shows that 2 MiB written before `exit(7)` reaches `wc -c` in full with status 7, and that a closed stdout or stderr pipe is quiet, lets the writer finish, and preserves its explicit exit status.
 - The CVE vectors in `batch-command-line.test.ts` round-trip unchanged through a forwarding `.cmd` on Windows, and no injected command runs.
 - `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/render/render-html.test.ts smoke/render/render-r.test.ts smoke/render/render-stdout.test.ts $(find smoke/jupyter/ -name '*.test.ts') smoke/inspect/inspect-pipe.test.ts smoke/preview/preview-reload.test.ts` passes.
 - `quarto run --dev tools/check-runtime-boundary.ts` stays at zero; `node tools/node-bundle/build.mjs --check-shim` → `0 missing`, no `unused` list.
 
 ## Plan
+
+### Task 0: Rebase on merged PR 08 and port the process regressions
+
+Use [#15435](https://github.com/quarto-dev/quarto-cli/pull/15435) (`b234c0c17`) or later as the source baseline. Check which prerequisite files are present; PR 14b's group/inspect tests and PR 26's runner and fixture helper were not present at the baseline. Keep the merged pipe exit assertions; see Decisions from the PR 08 review.
+
+- [ ] **Port the test launches, not the assertions.** In `tests/unit/ral/process.test.ts`, move all three `childScript()` cases to checked-in fixtures run with PR 26's `layerScriptCommand`; also port the ended-process `eval 0` launch. In `tests/unit/exec-process-reader-gone.test.ts`, use checked-in runner and writer fixtures; pass the resolved writer command and args into the runner rather than rebuilding a Deno command there. Port its silent grandchild launch too. Use `runtime().name` to select `deno eval` or `node -e` for self-contained one-liners in the filter-error and preview-stop tests; scripts that import the layer go through the fixture helper. Port the UTF-8 test's `eval` prelude too, and check the group tests for runtime-specific launches. Do not test runtime identity via the shimmed `Deno` global or locate a source fixture from a bundled test's `import.meta.url`.
+- [ ] **Draft the Task 4 and 5 diffs against the actual baseline.** Opus owns this step. For Task 4, account for a blocked stdin write, a reader or filter rejecting while stdin is pending, and reader-gone cleanup while a descendant retains a pipe. For Task 5, use a parent/child handshake before testing a write to the closed reader: the child emits a first chunk, the parent cancels that reader, then the parent releases the child through stdin. Keep the full-drain case separate. Review these diffs before implementing or handing off either task.
+- [ ] **Define the gate and run it locally.** Task 6 adds these files to `node-unit` and runs the gate in Node CI once Tasks 1–5 have added their tests. Keep the worker-held-pipe, ignored-SIGTERM, throwing-filter, split-UTF-8 and already-ended preview regressions. Keep the real Windows tree-kill/repeat-call test and cover the preview fallback when `taskkill` cannot launch or exits nonzero other than 128. Verify cleanup separately from a quiet stderr or exit code. Use the real runtime and bounded waits for subprocess regressions.
+
+```bash
+node tools/node-bundle/run-unit-on-node.mjs --known-failures tools/node-bundle/known-failures.json \
+  tests/unit/ral/ \
+  tests/unit/exec-process-reader-gone.test.ts tests/unit/exec-process-filter-error.test.ts \
+  tests/unit/exec-process-utf8-chunks.test.ts tests/unit/preview-server-stop.test.ts \
+  tests/unit/process-group.test.ts
+```
+
+Run the corresponding files via the Deno test harness, plus the existing `unit/exec-process-stdin.test.ts` stress test (its rejection tracking uses Deno's global event listener). Remove entries for cases that now pass from the PR 26 baseline; do not assume that it contains only the three original fixture cases. When checking `src/quarto.ts` at a revision that still imports Skypack, include `--allow-import` with the Deno check.
+
+For the focused Node steps below, define this Bash helper in each session that runs one (every task starts a fresh session). It resolves the repository root itself, so the current directory does not matter. It uses the same cwd, environment and flags as the PR 26 runner but does not consult the shared known-failures file (that file is for the full gate above).
+
+```bash
+run_node_test() (
+  root="$(git rev-parse --show-toplevel)" || exit
+  cd "$root" || exit
+  node tools/node-bundle/build-test.mjs "$@" || exit
+  export QUARTO_BIN_PATH="${QUARTO_BIN_PATH:-$root/package/dist/bin}"
+  export QUARTO_SHARE_PATH="${QUARTO_SHARE_PATH:-$root/src/resources}"
+  export QUARTO_DEBUG=true
+  cd "$root/tests" || exit
+  for source in "$@"; do
+    node --enable-experimental-regexp-engine --test --test-force-exit \
+      --test-timeout="${NODE_TEST_TIMEOUT_MS:-300000}" \
+      "$root/tools/node-bundle/dist/tests/${source%.ts}.mjs" || exit
+  done
+)
+```
 
 ### Task 1: Semantics tests for the layer
 
@@ -273,8 +311,8 @@ unitTest("process - isTerminal is a boolean; 0-byte writes return 0", async () =
 
 Run:
 ```bash
-cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/process-node-semantics.test.ts; cd ..
-node tools/node-bundle/run-unit-on-node.mjs --known-failures tools/node-bundle/known-failures.json tests/unit/ral/process-node-semantics.test.ts
+(cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/process-node-semantics.test.ts)
+run_node_test tests/unit/ral/process-node-semantics.test.ts
 ```
 Expected on Deno: `spawn of a missing executable …` fails (Deno's `Command.spawn()` throws synchronously); the signal/code case may fail (`code` differs).
 On Node (shim `Deno.Command`): the missing-executable case passes, the Windows env-case test fails on the Windows `node-unit` job (the shim spreads `process.env` first).
@@ -309,9 +347,10 @@ import { unitTest } from "../../test.ts";
 import { assert, assertEquals, assertRejects, assertThrows } from "../../asserts.ts";
 import { batchCommandLine } from "../../../src/deno_ral/batch-command-line.ts";
 import { isWindows, runtime } from "../../../src/deno_ral/platform.ts";
-import { exec, execPath } from "../../../src/deno_ral/process.ts";
+import { isNotFound } from "../../../src/deno_ral/errors.ts";
+import { exec, execPath, execSync, spawn } from "../../../src/deno_ral/process.ts";
 import { makeTempDirSync } from "../../../src/deno_ral/temp.ts";
-import { existsSync, removeSync, writeTextFileSync } from "../../../src/deno_ral/fs.ts";
+import { existsSync, mkdirSync, removeSync, writeTextFileSync } from "../../../src/deno_ral/fs.ts";
 import { join } from "../../../src/deno_ral/path.ts";
 
 const kScript = "C:\\t\\x.cmd";
@@ -368,6 +407,29 @@ unitTest("process - batch files receive their arguments verbatim and nothing is 
   assertEquals(JSON.parse(lines[0]), kVectors);
   assert(!existsSync(join(dir, "out")), "no redirection happened");
   await assertRejects(() => exec(cmd, { args: ["a\nb"] }));
+  // Looked up like Deno's Command: a bare name on the child's PATH runs, a
+  // missing one is a launch failure (preview's `npm` becomes `npm.cmd`).
+  const found = await exec("forward.cmd", { args: ["plain"], env: { PATH: dir } });
+  assertEquals(JSON.parse(new TextDecoder().decode(found.stdout).trim()), ["plain"]);
+  const relative = await exec(".\\forward.cmd", { args: ["plain"], cwd: dir }); // preview passes its output dir as cwd
+  assertEquals(JSON.parse(new TextDecoder().decode(relative.stdout).trim()), ["plain"]);
+  // A relative PATH entry resolves against the child's cwd, as on Deno 2.
+  const binDir = join(dir, "bin");
+  mkdirSync(binDir);
+  writeTextFileSync(join(binDir, "forward.cmd"), "@echo off\r\necho from-path\r\n"); // differs from the cwd copy
+  const viaRelativePath = await exec("forward.cmd", { args: ["plain"], cwd: dir, env: { PATH: ".\\bin" } });
+  assertEquals(new TextDecoder().decode(viaRelativePath.stdout).trim(), "from-path");
+  const missing = spawn("quarto-rt28-missing.cmd", { stdout: "piped", stderr: "piped" });
+  assertEquals(missing.pid, -1);
+  let caught: unknown;
+  try {
+    await missing.status;
+  } catch (e) {
+    caught = e;
+  }
+  assert(isNotFound(caught), `expected ENOENT, got ${caught}`);
+  await assertRejects(() => exec("quarto-rt28-missing.cmd"));
+  assertThrows(() => execSync("quarto-rt28-missing.cmd"));
   removeSync(dir, { recursive: true });
 });
 ```
@@ -441,7 +503,7 @@ export function batchCommandLine(script: string, args: string[]): string {
 
 - [ ] **Step 4: Run the string tests**
 
-Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/batch-command-line.test.ts` Expected: the two string tests pass on every OS; the Windows end-to-end case passes on Windows CI only after Task 3 (it runs through `exec`; on Deno it already passes because Deno's `Command` escapes the same way).
+Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/batch-command-line.test.ts` Expected: the two string tests pass on every OS; the Windows end-to-end case passes on Windows CI only after Task 3 (it runs through `exec` and `spawn`; on Deno the escaping and lookup assertions already hold, but the missing-batch `spawn` throws synchronously until Task 3).
 
 - [ ] **Step 5: Commit**
 
@@ -453,7 +515,8 @@ git commit -m "deno_ral: BatBadBut-safe cmd.exe command lines for .bat/.cmd (Rus
 ### Task 3: Rewrite `src/deno_ral/process.ts`
 
 **Files:**
-- Modify: `src/deno_ral/process.ts`
+- Modify: `src/deno_ral/process.ts`, `src/quarto.ts`, `src/preview/preview-server.ts` (skip the group kill for a child that never started)
+- Test: `tests/unit/ral/process-node-semantics.test.ts`, `tests/unit/preview-server-stop.test.ts`
 
 - [ ] **Step 1: Implement**
 
@@ -476,7 +539,8 @@ import {
   type SpawnOptions as NodeSpawnOptions,
 } from "node:child_process";
 import { Readable, Writable } from "node:stream";
-import { writeSync } from "node:fs";
+import { statSync, writeSync } from "node:fs";
+import { win32 } from "node:path";
 import { isatty } from "node:tty";
 import { constants as osConstants } from "node:os";
 import nodeProcess from "node:process";
@@ -494,7 +558,7 @@ export interface SpawnOptions {
   stdout?: StdioOption;
   stderr?: StdioOption;
   signal?: AbortSignal;
-  /** POSIX: new process group (setsid); Windows: CREATE_NEW_PROCESS_GROUP. */
+  /** POSIX: new process group (setsid); Windows: detached from the console. */
   detached?: boolean;
 }
 
@@ -546,17 +610,18 @@ function makeStdioBlocking(): void {
   }
 }
 
-// The reader went away (`quarto inspect | head -c 1`): stop quietly, as a
-// CLI tool does on SIGPIPE, keeping the exit code already set.
-function exitOnBrokenPipe(e: NodeJS.ErrnoException): void {
-  if (e.code === "EPIPE") nodeProcess.exit(nodeProcess.exitCode ?? 0);
-  throw e;
-}
-
 if (runtime().name === "node") {
   makeStdioBlocking();
-  nodeProcess.stdout.on("error", exitOnBrokenPipe);
-  nodeProcess.stderr.on("error", exitOnBrokenPipe);
+}
+// Opt in at CLI startup, not at module load: importing Quarto must not
+// install error listeners on an embedding application's process streams.
+export function installCliStdioErrorHandlers(): void {
+  if (runtime().name !== "node") return;
+  const ignoreBrokenPipe = (e: NodeJS.ErrnoException) => {
+    if (e.code !== "EPIPE") throw e;
+  };
+  nodeProcess.stdout.on("error", ignoreBrokenPipe);
+  nodeProcess.stderr.on("error", ignoreBrokenPipe);
 }
 
 // ---------------------------------------------------------------- spawn options
@@ -592,16 +657,43 @@ function nodeOptions(options: SpawnOptions, mode: "spawn" | "exec"): NodeSpawnOp
   };
 }
 
-// Node refuses .bat/.cmd without a shell (CVE-2024-27980); run them through
-// cmd.exe with the escaped line from batch-command-line.ts and pass it
-// verbatim (no Node quoting on top).
-function command(cmd: string, args: string[]): [string, string[], NodeSpawnOptions] {
+// Deno's Rust Command looks the program up before launch and fails with
+// NotFound; cmd.exe would start and exit nonzero instead. As on Deno 2, a path
+// and a relative PATH entry resolve against the child's cwd, and a bare name is
+// searched on the child's PATH only. Returns the absolute path, so cmd.exe runs
+// the file found here.
+function batchPath(cmd: string, options: NodeSpawnOptions): string | undefined {
+  const isFile = (p: string) => {
+    try {
+      return statSync(p, { throwIfNoEntry: false })?.isFile() ?? false;
+    } catch {
+      return false; // an entry we cannot inspect is skipped, not fatal
+    }
+  };
+  const cwd = String(options.cwd ?? nodeProcess.cwd());
+  if (/[\\/]/.test(cmd)) {
+    const p = win32.resolve(cwd, cmd);
+    return isFile(p) ? p : undefined;
+  }
+  const env = options.env ?? {};
+  const path = Object.entries(env).find(([k]) => k.toUpperCase() === "PATH")?.[1] ?? "";
+  return path.split(";").map((dir) => dir === "" ? "" : win32.resolve(cwd, dir, cmd)).find((p) => p !== "" && isFile(p));
+}
+
+// Node refuses .bat/.cmd without a shell (CVE-2024-27980), even a missing one
+// (EINVAL); run them through cmd.exe with the escaped line from
+// batch-command-line.ts and pass it verbatim (no Node quoting on top).
+function command(cmd: string, args: string[], options: NodeSpawnOptions): [string, string[], NodeSpawnOptions] {
   if (!kIsWindows || !/\.(cmd|bat)$/i.test(cmd) || !kBatchThroughCmd) {
     return [cmd, args, {}];
   }
+  const script = batchPath(cmd, options);
+  if (script === undefined) {
+    throw Object.assign(new Error(`spawn ${cmd} ENOENT`), { code: "ENOENT", syscall: "spawn", path: cmd });
+  }
   return [
     nodeProcess.env.ComSpec ?? "cmd.exe",
-    ["/e:ON", "/v:OFF", "/d", "/c", `"${batchCommandLine(cmd, args)}"`],
+    ["/e:ON", "/v:OFF", "/d", "/c", `"${batchCommandLine(script, args)}"`],
     { windowsVerbatimArguments: true },
   ];
 }
@@ -628,11 +720,11 @@ class NodeChild implements ChildProcess {
     this.stderr = child.stderr ? Readable.toWeb(child.stderr) as ReadableStream<Uint8Array> : null;
     this.status = new Promise<ExitStatus>((resolve, reject) => {
       child.once("error", (e: NodeJS.ErrnoException) => {
-        // An aborted signal kills the child; `close` follows with the signal.
+        // An aborted signal kills the child; `exit` reports its status.
         if (e.name === "AbortError") return;
         reject(e);
       });
-      child.once("close", (code, signal) => resolve(exitStatus(code, signal)));
+      child.once("exit", (code, signal) => resolve(exitStatus(code, signal)));
     });
     // Callers that only use the streams must not see an unhandled rejection.
     this.status.catch(() => {});
@@ -649,22 +741,61 @@ class NodeChild implements ChildProcess {
   }
 }
 
+// A batch file command() did not find: fails like a missing direct launch
+// (pid -1, status rejects with ENOENT, piped output streams are empty).
+class MissingBatchChild implements ChildProcess {
+  readonly pid = -1;
+  readonly stdin: WritableStream<Uint8Array> | null;
+  readonly stdout: ReadableStream<Uint8Array> | null;
+  readonly stderr: ReadableStream<Uint8Array> | null;
+  readonly status: Promise<ExitStatus>;
+
+  constructor(error: Error, options: SpawnOptions) {
+    const empty = () => new ReadableStream<Uint8Array>({ start: (c) => c.close() });
+    this.stdin = options.stdin === "piped" ? new WritableStream<Uint8Array>() : null;
+    this.stdout = options.stdout === "piped" ? empty() : null;
+    this.stderr = options.stderr === "piped" ? empty() : null;
+    this.status = Promise.reject(error);
+    this.status.catch(() => {});
+  }
+
+  kill(): void {}
+}
+
 export function spawn(cmd: string, options: SpawnOptions = {}): ChildProcess {
-  const [file, args, extra] = command(cmd, options.args ?? []);
-  return new NodeChild(nodeSpawn(file, args, { ...nodeOptions(options, "spawn"), ...extra }));
+  const nodeOpts = nodeOptions(options, "spawn");
+  let file: string, args: string[], extra: NodeSpawnOptions;
+  try {
+    [file, args, extra] = command(cmd, options.args ?? [], nodeOpts);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    return new MissingBatchChild(e as Error, options);
+  }
+  return new NodeChild(nodeSpawn(file, args, { ...nodeOpts, ...extra }));
+}
+
+function execError(cmd: string, cause: NodeJS.ErrnoException): Error {
+  return Object.assign(new Error(`Error executing '${cmd}': ${cause.message}`, { cause }), { code: cause.code });
 }
 
 export function exec(cmd: string, options: SpawnOptions = {}): Promise<ExecOutput> {
   return new Promise<ExecOutput>((resolve, reject) => {
-    // Inside the executor: an invalid batch argument rejects instead of throwing.
-    const [file, args, extra] = command(cmd, options.args ?? []);
-    const child = nodeSpawn(file, args, { ...nodeOptions(options, "exec"), ...extra });
+    if (options.stdin === "piped") throw new TypeError("exec() cannot pipe stdin; use spawn()");
+    // An invalid batch argument (EINVAL) gets the same wrapper as a spawn failure.
+    let child: NodeChildProcess;
+    try {
+      const nodeOpts = nodeOptions(options, "exec");
+      const [file, args, extra] = command(cmd, options.args ?? [], nodeOpts);
+      child = nodeSpawn(file, args, { ...nodeOpts, ...extra });
+    } catch (e) {
+      return reject(execError(cmd, e as NodeJS.ErrnoException));
+    }
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     child.stdout?.on("data", (d: Buffer) => out.push(d));
     child.stderr?.on("data", (d: Buffer) => err.push(d));
     child.once("error", (e: NodeJS.ErrnoException) => {
-      if (e.name !== "AbortError") reject(e);
+      if (e.name !== "AbortError") reject(execError(cmd, e));
     });
     child.once("close", (code, signal) =>
       resolve({
@@ -676,9 +807,16 @@ export function exec(cmd: string, options: SpawnOptions = {}): Promise<ExecOutpu
 }
 
 export function execSync(cmd: string, options: SpawnOptions = {}): ExecOutput {
-  const [file, args, extra] = command(cmd, options.args ?? []);
-  const r = nodeSpawnSync(file, args, { ...nodeOptions(options, "exec"), ...extra, maxBuffer: kMaxBuffer });
-  if (r.error) throw r.error;
+  if (options.stdin === "piped") throw new TypeError("execSync() cannot pipe stdin; use spawn()");
+  let r: ReturnType<typeof nodeSpawnSync>;
+  try {
+    const nodeOpts = nodeOptions(options, "exec");
+    const [file, args, extra] = command(cmd, options.args ?? [], nodeOpts);
+    r = nodeSpawnSync(file, args, { ...nodeOpts, ...extra, maxBuffer: kMaxBuffer });
+  } catch (e) {
+    throw execError(cmd, e as NodeJS.ErrnoException);
+  }
+  if (r.error) throw execError(cmd, r.error);
   return {
     ...exitStatus(r.status, r.signal),
     stdout: new Uint8Array(r.stdout ?? Buffer.alloc(0)),
@@ -726,14 +864,16 @@ function writeAllSync(fd: number, data: Uint8Array): number {
   let offset = 0;
   while (offset < data.length) {
     try {
-      offset += writeSync(fd, data, offset, data.length - offset);
+      const n = writeSync(fd, data, offset, data.length - offset);
+      if (n === 0) break;
+      offset += n;
     } catch (e) {
       const code = (e as NodeJS.ErrnoException).code;
       if (code === "EAGAIN") {
         Atomics.wait(kEagainWait, 0, 0, 1);
         continue;
       }
-      if (code === "EPIPE") nodeProcess.exit(nodeProcess.exitCode ?? 0);
+      if (code === "EPIPE") return offset;
       throw e;
     }
   }
@@ -760,6 +900,9 @@ export function killProcess(pid: number, signal: Signal = "SIGTERM"): void {
     if (r.error) throw r.error;
     if (r.status === 128) {
       throw Object.assign(new Error(`taskkill: no process ${-pid}`), { code: "ESRCH" });
+    }
+    if (r.status !== 0) {
+      throw new Error(`taskkill /PID ${-pid} /T /F failed: ${r.signal ?? `exit ${r.status}`}`);
     }
     return;
   }
@@ -792,24 +935,26 @@ export async function* readStdinLines(): AsyncIterable<string> {
 }
 ```
 
-If PR 08 left other exports in the file (`grep -n "^export" src/deno_ral/process.ts` before overwriting), keep them with the same bodies on top of `exec`.
+Preserve the deprecated `call` alias and compare the export list to the merged file before replacing the body. Keep the early-stdin-release contract of `readStdinLines` on both runtimes. In `src/quarto.ts`, call `installCliStdioErrorHandlers()` from the CLI entry guard, before `mainRunner`; do not call it when `quarto()` is imported.
 
 - [ ] **Step 2: Run the contract, semantics, batch and process-group tests**
 
 Run:
 ```bash
-cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/process.test.ts unit/ral/process-node-semantics.test.ts unit/ral/batch-command-line.test.ts unit/process-group.test.ts; cd ..
-node tools/node-bundle/run-unit-on-node.mjs --known-failures tools/node-bundle/known-failures.json tests/unit/ral/process.test.ts tests/unit/ral/process-node-semantics.test.ts tests/unit/ral/batch-command-line.test.ts
+(cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/process.test.ts unit/ral/process-node-semantics.test.ts unit/ral/batch-command-line.test.ts unit/process-group.test.ts)
+run_node_test tests/unit/ral/process.test.ts tests/unit/ral/process-node-semantics.test.ts \
+  tests/unit/ral/batch-command-line.test.ts tests/unit/process-group.test.ts
 ```
-Expected: green on Deno; on Node either `no change` or `now passes on Node …` for `process` entries (removed in Task 6).
-PR 08's contract cases pass unchanged; if PR 08 added a case asserting that `spawn()` of a missing executable throws synchronously, replace it with the `status`-rejects case from Task 1 (PR 08 reserved that change for this PR).
+Expected: green on both runtimes. Task 6 verifies the shared known-failures list separately.
+PR 08's contract cases pass with the launch-only ports from Task 0. Add these cases to `tests/unit/ral/process-node-semantics.test.ts`: `stdin: "piped"` rejection in `exec`/`execSync`, launch-error context (command, `code`, `cause`) for an invalid batch argument on Windows, and `status` resolving while a worker still holds the direct child's pipe. Bound the latter test and clean up the worker even on failure. Check abort both before and after the child starts. In the 2026-12-01 Linux probe, `sh -c 'sleep 1 & exit 0'` with piped stdout reproduced the distinction: on Node 22/26 and Deno 2.9.8's Node compatibility layer, `exit` arrived promptly; `close` waited for the worker even after the test cancelled the Web reader. Native `Deno.Command.status` also resolved before EOF. On the same runtimes a pre-aborted compat spawn emitted `ABORT_ERR` then `exit` with `SIGTERM`. Verify on Windows as well.
 PR 14b's `process-group.test.ts` has two POSIX cases (`detached: true` makes the child a group leader; `killProcess(-pid)` ends the grandchild) and one Windows case (`killProcess(-pid)` runs `taskkill /T` on a detached PowerShell child and its `ping` grandchild, checked through `tasklist`; a second call throws `ESRCH`); each runs where it applies and is ignored elsewhere, so the Windows evidence for this PR's `killProcess` is the Windows case on the Windows `node-unit`/Deno jobs, not a green run of ignored tests.
-The Windows group membership itself is not observable and is not asserted (PR 14b, "Windows coverage").
+The Windows group membership itself is not asserted (PR 14b, "Windows coverage"). Check live Windows Ctrl-C separately on the integrated preview path; the already-ended-server regression does not deliver a console signal.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add src/deno_ral/process.ts
+git add src/deno_ral/process.ts src/quarto.ts src/preview/preview-server.ts \
+  tests/unit/ral/process-node-semantics.test.ts tests/unit/preview-server-stop.test.ts
 git commit -m "deno_ral/process: node:child_process body; batch escaping, blocking stdio, group kill"
 ```
 
@@ -875,88 +1020,18 @@ unitTest("spawn - 1 MiB written to stdin while stdout is read", async () => {
 
 - [ ] **Step 2: Run it and see it fail (or hang)**
 
-Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/process-stdin.test.ts` Expected on Deno: may pass (Deno's pipes are more forgiving).
-Then on Node: `node tools/node-bundle/run-unit-on-node.mjs --known-failures tools/node-bundle/known-failures.json tests/unit/ral/process-stdin.test.ts` → the `execProcess` case times out (300 s per-file timeout of the PR 26 runner; interrupt it after 30 s): the deadlock the next step removes.
+Run: `(cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/process-stdin.test.ts)` Expected on Deno: may pass (Deno's pipes are more forgiving).
+Run `NODE_TEST_TIMEOUT_MS=30000 run_node_test tests/unit/ral/process-stdin.test.ts`. Check whether the merged ordering stalls in the `execProcess` case before doing Step 3. Give the child its own, shorter deadline and clean it up on timeout so the runner timeout cannot leave it behind.
 
 - [ ] **Step 3: Implement**
 
-In `src/core/process.ts`, inside `execProcess`, replace the block that starts at `if (stdin !== undefined) {` (the writer, the `kWindowSize` loop, `releaseLock` and the `stdin.close()` try/catch) and the following output-processing code up to `const status = await withTimeout(process.status)` with:
+Change the merged `execProcess` in place. Start the existing output consumers before writing stdin, then join the write and output work together so a reader rejection is observed even while stdin is pending. The reader-gone path must not wait without bounds on a still-pending stdin write. Replace the 4 KiB loop with one write; retain backpressure, release the writer, and keep the #14445 closed-stdin handling and timeout. Do not swallow unrelated stdin errors.
 
-```ts
-    // Start consuming stdout/stderr BEFORE writing stdin: a child that
-    // produces output while reading its input (cat, Pandoc on large docs)
-    // blocks on a full 64 KiB pipe otherwise, and so would we.
-    let stdoutText = "";
-    let stderrText = "";
-    const outputPromises: Promise<void>[] = [];
-
-    if (mergeOutput) {
-      const multiplexIterator = new MuxAsyncIterator<Uint8Array>();
-      const addStream = (
-        iterator: AsyncIterableIterator<Uint8Array>,
-        filter?: (output: string) => string,
-      ) => {
-        multiplexIterator.add(filter ? filteredAsyncIterator(iterator, filter) : iterator);
-      };
-      if (process.stdout) addStream(process.stdout.values());
-      if (process.stderr) addStream(process.stderr.values(), stderrFilter);
-      outputPromises.push(
-        processOutput(
-          multiplexIterator,
-          mergeOutput === "stderr>stdout" ? options.stdout : options.stderr,
-        ).then((text) => {
-          if (mergeOutput === "stderr>stdout") stdoutText = text;
-          else stderrText = text;
-        }),
-      );
-    } else {
-      if (process.stdout !== null) {
-        outputPromises.push(
-          processOutput(process.stdout.values(), options.stdout, respectStreams ? "stdout" : undefined)
-            .then((text) => { stdoutText = text; }),
-        );
-      }
-      if (process.stderr !== null) {
-        const iterator = stderrFilter
-          ? filteredAsyncIterator(process.stderr.values(), stderrFilter)
-          : process.stderr.values();
-        outputPromises.push(
-          processOutput(iterator, options.stderr, respectStreams ? "stderr" : undefined)
-            .then((text) => { stderrText = text; }),
-        );
-      }
-    }
-
-    if (stdin !== undefined) {
-      if (!process.stdin) {
-        unregisterForExitCleanup(thisProcessId);
-        throw new Error("Process stdin not available");
-      }
-      const stdinWriter = process.stdin.getWriter();
-      try {
-        // One write: the stream applies back-pressure; no manual chunking.
-        await stdinWriter.write(new TextEncoder().encode(stdin));
-        await stdinWriter.close();
-      } catch (e) {
-        // The child may have closed its read end before our write/close
-        // completed (exited fast, failed to spawn). The exit status reflects
-        // any real problem; do not let this escape as an unhandled rejection
-        // that aborts the render. See #14445.
-        debug(`[execProcess] stdin write/close rejected: ${e}`);
-      }
-    }
-
-    await withTimeout(Promise.all(outputPromises));
-    const status = await withTimeout(process.status);
-```
-
-Everything else in `execProcess` (the `spawn(options.cmd, { ...options, stdin: stdin !== undefined ? "piped" : options.stdin, stdout: "piped", stderr: "piped" })` call from PR 08, `registerForExitCleanup`, the result object, the error wrapping) stays.
-Delete the `kWindowSize` constant and the `// write in 4k chunks (deno observed to overflow at > 64k)` comment.
-`processOutput` already uses `writeStdoutSync`/`writeStderrSync` (PR 08); if it still names `Deno.stdout.writeSync`, replace with `writeStdoutSync(chunk)` / `writeStderrSync(chunk)` from `../deno_ral/process.ts`.
+Preserve PR 08's independent readers: `readerChunks` cancels an abandoned reader (including when a stderr filter throws); a short passthrough write stops the direct child and cancels both readers; the status wait has a two-second grace period; a child still alive after the grace period stays registered until it ends. Keep the current spawn options, passthrough, capture and result channels. In merged mode, keep `filteredAsyncIterator(iterator, filter)` on **both** streams even when no filter is set, so split UTF-8 sequences are decoded before interleaving. Keep `addStream`'s chunk type wide (`Uint8Array`).
 
 - [ ] **Step 4: Run the tests**
 
-Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/process-stdin.test.ts unit/exec-process-stdin.test.ts unit/ral/process.test.ts` Expected: all green; `exec-process-stdin.test.ts` reports `0 unhandled rejections` for its four scenarios.
+Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/process-stdin.test.ts unit/exec-process-stdin.test.ts unit/ral/process.test.ts unit/exec-process-reader-gone.test.ts unit/exec-process-filter-error.test.ts unit/exec-process-utf8-chunks.test.ts` Expected: all green; `exec-process-stdin.test.ts` reports `0 unhandled rejections` for its four scenarios.
 
 - [ ] **Step 5: Run the spawn-heavy smoke tests**
 
@@ -969,11 +1044,12 @@ git add src/core/process.ts tests/unit/ral/process-stdin.test.ts
 git commit -m "execProcess: read child output while writing stdin; drop 4 KB chunking"
 ```
 
-### Task 5: `exit()` loses nothing on a pipe; a closed reader ends quietly
+### Task 5: Verify full drain and the closed-reader contract
 
 **Files:**
 - Create: `tests/unit/ral/fixtures/exit-pipe-child.ts`
 - Create: `tests/unit/ral/process-exit-pipe.test.ts`
+- Create: `tests/smoke/run/closed-pipe.test.ts`, with its fixtures under `tests/docs/closed-pipe/` (a `quarto run` writer script and a project with render hooks)
 
 - [ ] **Step 1: Write the fixture**
 
@@ -1018,8 +1094,8 @@ exit(Number(code));
  * Copyright (C) 2026 Posit Software, PBC
  */
 import { unitTest } from "../../test.ts";
-import { assert, assertEquals } from "../../asserts.ts";
-import { isWindows, runtime } from "../../../src/deno_ral/platform.ts";
+import { assertEquals } from "../../asserts.ts";
+import { isWindows } from "../../../src/deno_ral/platform.ts";
 import { exec } from "../../../src/deno_ral/process.ts";
 import { layerScriptCommand } from "./layer-script.ts";
 
@@ -1041,49 +1117,59 @@ unitTest("process - exit() after 2 MiB on a pipe delivers every byte and the exi
   assertEquals(status, "status=7");
 });
 
-unitTest("process - a reader that closes early ends the writer quietly with status 0", async () => {
-  if (isWindows) return;
-  const { cmd, args } = await layerScriptCommand(kFixture, ["layer", "7"]);
-  const r = await shell(`${quote([cmd, ...args])} | head -c 1 > /dev/null; echo "status=\${PIPESTATUS[0]}"`);
-  assertEquals(r.out, "status=0");
-  assert(!/EPIPE|Broken pipe|BrokenPipe/i.test(r.err), `no broken-pipe error expected, got: ${r.err}`);
-  if (runtime().name === "node") {
-    // console.log's stream reports EPIPE asynchronously; the handler ends the process the same way.
-    const { cmd: c2, args: a2 } = await layerScriptCommand(kFixture, ["console", "7"]);
-    const r2 = await shell(`${quote([c2, ...a2])} | head -c 1 > /dev/null; echo "status=\${PIPESTATUS[0]}"`);
-    assertEquals(r2.out, "status=0");
-    assert(!/EPIPE/i.test(r2.err), r2.err);
-  }
-});
 ```
+
+Add separate closed-reader cases for the synchronous layer and a **console-only** child; a later synchronous write can otherwise hide what happened to the console error event. For the layer, verify a short count and then explicit status `7`. For the console-only fixture, call the CLI initializer explicitly and test stdout and stderr with immediate `exit(7)` and after giving the stream an event-loop turn. Verify the fixture reaches its completion marker and exits `7` with no unexpected stderr; when closing stderr, use a file marker or stdout for evidence of completion. Use a bounded wait and the parent's piped reader rather than `head` so these tests run on Windows too. The console-only fixture calls the initializer itself, so it cannot show that `src/quarto.ts` installs the handler; Step 5 checks that through the real CLI.
 
 - [ ] **Step 3: Run it on both runtimes**
 
 Run:
 ```bash
-cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/process-exit-pipe.test.ts; cd ..
-node tools/node-bundle/run-unit-on-node.mjs --known-failures tools/node-bundle/known-failures.json tests/unit/ral/process-exit-pipe.test.ts
+(cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/ral/process-exit-pipe.test.ts)
+run_node_test tests/unit/ral/process-exit-pipe.test.ts
 ```
-Expected: green on both (verified against the Task 3 body on Node 22.22: `2097152` and `status=7`; `status=0` with an empty stderr for both modes through `head -c 1`).
+Expected: full drain on both (`2097152`, `status=7` verified in scratch probes on Node 22.22.0 and 26.12.0), with the closed-reader assertions tested separately.
 To see the test catch the bug, comment out `makeStdioBlocking()` in `src/deno_ral/process.ts` and rerun on Node: the first case reports far fewer bytes than 2,097,152.
 Restore the line.
 
 - [ ] **Step 4: Run PR 14b's end-to-end checks**
 
-Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/inspect/inspect-pipe.test.ts smoke/render/render-stdout.test.ts unit/process-group.test.ts` Expected: green (the `inspect | head -c 1` exit code and absence of an EPIPE crash, full `inspect | wc -c` output, `render -o -`, process-group kill).
-If `inspect-pipe.test.ts` pinned a non-zero exit code for the broken pipe (Deno 2.9's `BrokenPipe` behaviour at the time PR 14b recorded it), change its expectation to `0` in this PR, on both runtimes, and say so in the PR description: a reader that stops reading is not an error of the command, and the layer now behaves the same on Deno and Node.
+Run: `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/inspect/inspect-pipe.test.ts smoke/render/render-stdout.test.ts unit/process-group.test.ts` Expected: green (`inspect | head -c 1` returns 0 with quiet stderr; `inspect | wc -c` receives every byte; `render -o -` and process-group kill still work).
+PR 14b already specifies inspect status `0`. That does not imply the same status or stopping point for `run` or render hooks.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Real CLI checks with a closed reader**
+
+No test yet closes a reader on the real CLI for `quarto run` or render hooks: `exec-process-reader-gone.test.ts` uses a stand-in writer, and Decision 1's statuses come from manual probes. Capture the baseline first, from a separate worktree checked out at the Task 0 baseline revision (this branch's sources already carry Tasks 3 and 4, and the dev launcher runs them even on Deno): run the four cases below by hand with that worktree's `package/dist/bin/quarto` on Linux and on Windows, and record each status and whether the work completed in the execution log. Decision 1 recorded 143 for the `quarto run` writer and 1 for the Python hook on Linux; Windows has no SIGTERM status, so its values come from this run.
+
+In `tests/smoke/run/closed-pipe.test.ts`, launch the CLI with the closing stream piped to the test, read the first chunk, cancel that reader, then wait for the status with a bounded deadline and kill the process tree if it expires. Assert the recorded status for the current OS and the completion evidence, not merely a quiet stderr:
+
+1. `quarto run` on a script that writes stdout in a loop and writes its PID to a file at start: status as recorded, and that PID no longer running once the status arrives (the Node probe in Decision 1 left a silent child alive).
+2. `quarto render` of a project whose Python `pre-render` hook prints an initial line, then keeps printing to stdout (hooks inherit Quarto's stdout when not quiet, `src/command/render/project.ts:998`): status as recorded.
+3. `quarto render` of a project whose shell `post-render` hook logs to stderr after an initial line, and writes a marker file as its last command: close the stderr reader; the marker exists and the status matches the recorded one. Quarto's logger writes through `writeStderrSync` (`src/core/log.ts`), so this case checks completion, not the console handler.
+4. `quarto dev-call cli-info`, which prints about 135 KB of JSON through `console.log` (`src/command/dev-call/cmd.ts`), more than a pipe buffer holds: cancel the stdout reader right after spawn, without reading from it, so the read end is closed while the CLI is still starting up (after a first read, the pipe buffer and the parent's `Readable.toWeb` buffering could absorb the whole write). This relies on startup outlasting the cancel; the handler-removal check below is what shows the write meets the closed reader. Status as recorded and no EPIPE stack trace on stderr. This console-stream write after the reader closed covers the handler's installation in `src/quarto.ts`.
+
+Run the file with the Deno harness and on Node with the Node CLI. The test reads the CLI from `QUARTO_CLOSED_PIPE_CLI`, a JSON array of an executable and its leading arguments, defaulting to the dev launcher (`quartoDevBinCmd()`); `QUARTO_TEST_BIN` takes one executable and switches the harness to binary mode, so it does not fit. For the Node run, set it to `bash` followed by the absolute path of `tools/node-bundle/quarto-node` on every OS: on Windows that file is a Bash script the layer cannot launch directly, and run from Git Bash, `bash` resolves to Git's (not WSL's `System32\bash.exe`). To see case 4 catch a missing handler, remove the install from `src/quarto.ts`, rebuild, and rerun on Node: the case must fail (an uncaught EPIPE trace or a different status). If it passes, the case does not reach the handler: rework it before continuing. Restore the install.
 
 ```bash
-git add tests/unit/ral/fixtures/exit-pipe-child.ts tests/unit/ral/process-exit-pipe.test.ts
-git commit -m "tests: exit() drains piped stdout; broken pipe ends quietly"
+(cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/run/closed-pipe.test.ts)
+(cd tests && QUARTO_CLOSED_PIPE_CLI="[\"bash\",\"$(cd .. && pwd)/tools/node-bundle/quarto-node\"]" \
+  QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/run/closed-pipe.test.ts)
+```
+
+- [ ] **Step 6: Commit**
+
+Add each `tests/docs/closed-pipe/` fixture file by name to the `git add` line before running it, not the directory: rendering its project leaves output and completion markers there.
+
+```bash
+git add tests/unit/ral/fixtures/exit-pipe-child.ts tests/unit/ral/process-exit-pipe.test.ts \
+  tests/smoke/run/closed-pipe.test.ts
+git commit -m "tests: preserve exit status and completion with closed pipes"
 ```
 
 ### Task 6: Node run, shim and known-failures shrink
 
 **Files:**
-- Modify: `tools/node-bundle/deno-shim.mjs`, `tools/node-bundle/known-failures.json`
+- Modify: `tools/node-bundle/deno-shim.mjs`, `tools/node-bundle/known-failures.json`, `.github/workflows/test-node-bundle.yml`
 
 - [ ] **Step 1: Check the Windows quoting callers still go through `safeWindowsExec`**
 
@@ -1103,37 +1189,38 @@ Delete the listed `Deno.<name> = ...` lines and the helpers only they used (`Chi
 
 - [ ] **Step 3: Remove the fixed known failures**
 
-Run: `node tools/node-bundle/run-unit-on-node.mjs --known-failures tools/node-bundle/known-failures.json tests/unit/ral/` Expected: `now passes on Node, remove it …` for the `process` entries (exit 1).
+Add the Task 0 files to `node-unit` and run that full gate locally. Use the shared known-failures file only for this full gate; PR 26's runner flags unrun entries as stale. Expected: `now passes on Node, remove it …` for the `process` entries (exit 1).
 Delete them (Linux; Windows from this branch's `node-unit` run), rerun, `no change`, exit 0.
 A failure in the new files on Node is a bug in this PR: fix it, do not list it.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add tools/node-bundle/deno-shim.mjs tools/node-bundle/known-failures.json
+git add tools/node-bundle/deno-shim.mjs tools/node-bundle/known-failures.json .github/workflows/test-node-bundle.yml
 git commit -m "node-bundle: drop shim members and known failures made obsolete by deno_ral/process"
 ```
 
 ## Verification
 
 - `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent $(find unit/ral/ -name '*.test.ts')` → green.
-- `node tools/node-bundle/run-unit-on-node.mjs --known-failures tools/node-bundle/known-failures.json tests/unit/ral/` → `no change`, exit 0, and no `process*`/`batch-command-line` entry remains.
+- The full Node gate from Task 0 → `no change`, exit 0, and no process-test or batch-command-line entry remains.
 - `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent unit/exec-process-stdin.test.ts unit/windows-exec.test.ts unit/chrome-launch.test.ts unit/chrome-launch-flags.test.ts unit/process-group.test.ts` → green (spawn, kill, stderr capture, fake executables, group kill).
-- `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/render/render-html.test.ts smoke/render/render-r.test.ts smoke/render/render-stdout.test.ts $(find smoke/jupyter/ -name '*.test.ts') smoke/inspect/inspect-pipe.test.ts smoke/preview/preview-reload.test.ts` → green (knitr through `render-r`, the Jupyter daemon through PR 14b's `daemon.test.ts`, the preview server's external process through `preview-reload.test.ts`).
+- `cd tests && QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/render/render-html.test.ts smoke/render/render-r.test.ts smoke/render/render-stdout.test.ts $(find smoke/jupyter/ -name '*.test.ts') smoke/inspect/inspect-pipe.test.ts smoke/preview/preview-reload.test.ts smoke/run/closed-pipe.test.ts` → green (the closed-pipe statuses and completion recorded in Task 5 Step 5, knitr through `render-r`, the Jupyter daemon through PR 14b's `daemon.test.ts`, the preview server's external process through `preview-reload.test.ts`).
 - `grep -c "Deno\." src/deno_ral/process.ts src/core/process.ts src/deno_ral/batch-command-line.ts` → `0`, `0`, `0`.
 - `quarto run --dev tools/check-runtime-boundary.ts` → zero.
 - `node tools/node-bundle/build.mjs --check-shim` → `0 missing`, no `unused` list; both spike renders succeed.
 - Manual: `package/dist/bin/quarto render tests/docs/smoke-all/2023/02/08/4272.qmd` (large Pandoc stdin) and `package/dist/bin/quarto check` (many spawns, version parsing from stdout); `tools/node-bundle/quarto-node inspect tests/docs/smoke-all/book/simple | head -c 1; echo " status=${PIPESTATUS[0]}"` prints one character and `status=0`.
+- On Linux and on Windows (Git Bash), after building the Node bundle: `(cd tests && QUARTO_CLOSED_PIPE_CLI="[\"bash\",\"$(cd .. && pwd)/tools/node-bundle/quarto-node\"]" QUARTO_TESTS_NO_CONFIG=true ./run-tests.sh --agent smoke/run/closed-pipe.test.ts)` → green with the statuses recorded in Task 5. This is the check that the built Node CLI installs its console EPIPE handler (case 4); the Node unit fixture installs the handler itself, and on Windows a Node process with no handler still exits 0 on a closed pipe, so the `quarto-node inspect … | head -c 1` check above cannot show it there.
 - Windows CI (the normal Deno matrix and the PR 26 `node-unit` Windows job) runs the batch end-to-end vectors and the env-case test; they are skipped elsewhere.
 
 ## Review checklist
 
-- [ ] `spawn()` throws synchronously only for an invalid batch argument; `status` rejects with an ENOENT-coded error for a missing executable; `exec` rejects (never throws); `execSync` throws.
-- [ ] Output readers are started before the stdin write in `execProcess`; no `kWindowSize`, no chunk loop; the #14445 swallow is kept (write **and** close inside one try/catch, logged at debug level).
+- [ ] Invalid spawn arguments can throw synchronously; for a missing executable, launched directly or a Windows batch file not found by the lookup, `spawn().status` and `exec()` reject with ENOENT and `execSync()` throws it; a batch path resolves against the child's `cwd`, a bare name on the child's `PATH`, and `cmd.exe` receives the absolute path found. Verify `exec`/`execSync` preserve launch error context and reject piped stdin.
+- [ ] Output readers are started before the stdin write in `execProcess`; no `kWindowSize`, no chunk loop; the #14445 closed-stdin handling is kept; reader failures are observed while writing, and unrelated write failures are not swallowed.
 - [ ] `.bat`/`.cmd` route through `cmd.exe /e:ON /v:OFF /d /c "<batchCommandLine(...)>"` with `windowsVerbatimArguments: true`; `batchCommandLine` matches Rust std (string vectors) and the Windows end-to-end vectors round-trip with nothing injected; `kDenoHonoursVerbatim` holds the value Spike #2 (d) recorded.
 - [ ] `detached` maps to Node `detached: true`; `killProcess(-pid)` uses `process.kill` on POSIX and `taskkill /T /F` on Windows.
 - [ ] `env` overrides are merged over the inherited environment, case-insensitively on Windows; `clearEnv` produces exactly `options.env`.
-- [ ] Stdio is made blocking at module load on Node; `exit()` sets `process.exitCode` and exits; EPIPE on stdout/stderr (stream or `writeSync`) exits quietly with the current exit code; 0-byte writes return 0.
+- [ ] Stdio is made blocking at module load on Node; `exit()` sets `process.exitCode` and exits; synchronous EPIPE returns a short count; only the CLI installs non-terminating console EPIPE handlers; 0-byte writes return 0.
 - [ ] `exitStatus` maps signals to `128 + n` and keeps the signal name; `AbortError` does not reject `status`.
 - [ ] No `Deno.` left in the three files; the shim lost members, none added; `known-failures.json` lost entries, none added.
 - [ ] `execPath()` carries the doc comment (the executable running this process; Node children use `architectureToolsPath("node")`), and no `src/` caller in this PR spawns Node on it.
@@ -1146,6 +1233,7 @@ git commit -m "node-bundle: drop shim members and known failures made obsolete b
 - **Pipe back-pressure differences** could surface as hangs in a spawn-heavy path (Jupyter daemon, Typst gather).
   The new tests, PR 14b's `daemon.test.ts` and `smoke/jupyter/` cover the known cases.
   Rollback: `git revert` the `execProcess` commit restores the old ordering (still correct on Deno).
+- **Batch-file lookup on Windows.** The reference for `batchPath()` is what Deno 2's `Command` does today, as probed: a divergence from it is a bug, a divergence from ideal Windows program resolution is accepted. Probed on Deno 2: `./x.cmd` and a relative `PATH` entry resolve against the child's `cwd`; a bare `x.cmd` present only in `cwd` is NotFound; a `%VAR%` segment in the resolved path is expanded by `cmd.exe` (the plan's `cmd.exe` line does the same, so it is accepted, not escaped). An entry `statSync` cannot inspect is skipped. Rust's `Command` documents a wider search for bare names (the running executable's directory and the Windows system directories as well; not checked here), so a batch file found only there is reported missing. Without the lookup, a missing `npm.cmd` would start `cmd.exe`, which exits nonzero: project preview would open the browser and `serve()`, which discards the status, would exit 0.
 - **Windows batch escaping.** A batch file receives `"a""b"` for an argument `a"b` (cmd.exe has no other way to carry a quote inside a quoted argument); a batch file that re-parses `%1` itself sees the doubled quote, as it does under Deno today.
   Quarto's batch spawns (`quarto.cmd`, `npm.cmd`, `tlmgr.bat` via `safeWindowsExec`) pass paths and flags.
 - **Deno compat (Spike #2 (d)).** If Deno 2.9 ignores `windowsVerbatimArguments`, `kDenoHonoursVerbatim = false` makes Deno spawn batch files directly (Rust escaping) and Node use the `cmd.exe` line; if Deno cannot kill a process group with `process.kill(-pid)`, the spike's outcome table adds a `ps`-based tree walk to `killProcess` on Deno, tested by PR 14b's `process-group.test.ts`.
@@ -1154,7 +1242,16 @@ git commit -m "node-bundle: drop shim members and known failures made obsolete b
 - **`process.exit` on Deno** skips Deno's own `unload` handlers in some versions; `src/core/cleanup.ts` runs Quarto's cleanup before calling `exit()`, so nothing user-visible depends on them.
 - **Whole-PR rollback:** revert the commits; no caller changed.
 
+## Dev workflow
+
+Base `rt/28-ral-process-on-node-apis` on `upstream/main` after the prerequisites land. The migration record is [#15133](https://github.com/quarto-dev/quarto-cli/pull/15133); cite [#15435](https://github.com/quarto-dev/quarto-cli/pull/15435) for the process behavior this PR preserves. Push the branch to `upstream` and use the branch name as the PR head, not the fork. Record the resolved decisions and the Linux/Windows results before requesting review.
+
+## Decisions from the PR 08 review
+
+1. **Keep command status and cleanup.** A synchronous layer write returns the bytes written on a broken pipe; the caller decides whether to stop the child or finish the work. Do not change the existing fixture exit codes (including 3, 9, and the SIGTERM-ignoring case). Merged Linux/Deno 2.9.8 returned 143 for a continuous `quarto run` writer, 0 for large `quarto inspect`, and 1 for a Python pre- or post-render hook with forwarded stdout; a shell hook that logged to stderr finished even after that pipe closed. A global exit with `exitCode ?? 0` could report an unfinished render as success; the Node probe also left a silent child alive. Any later change to `quarto run | head` status belongs at the command boundary, with explicit cleanup and its own test.
+2. **Ignore console EPIPE only at the CLI entry.** Preserve any explicit exit status and rethrow non-EPIPE stream errors. On Windows, Node 26.12.0 and Deno 2.9.8 console-only probes finished and returned 7 for both stdout and stderr, with either immediate exit or a short delay. Node recorded EPIPE before completion in both delayed cases. The earlier Linux probes on Node 22.22.0 and 26.12.0 produced the same exit status with the non-terminating listener. Blocking stdio is still needed for the full-drain case; it does not make delivery of the stream's error event synchronous.
+3. **Preserve Windows batch argument values, not the raw quoting of simple parameters.** On Windows, Deno 2.9.8's native `Deno.Command` exposed raw `"--version"` and `"plain"`; the Task 3 `cmd.exe` path left them unquoted. The normalized values (`%~n`) matched for both flags/words, a string with spaces, an empty string, and a path containing a space. The Quarto Windows launcher already strips outer quotes when it examines the first argument. Keep the Windows end-to-end gate; this ordinary-argument probe does not establish behavior for all inputs.
+
 ## Decisions needed
 
-None.
-Batch escaping (Rust's algorithm in the layer, not `safeWindowsExec`) and draining by blocking stdio are decided in the Spec with their reasons; the one runtime-dependent constant (`kDenoHonoursVerbatim`) is set from Spike #2 (d).
+Read the formal Spike #2 (d) results before implementation. The Windows probe for this review got matching `spawn` and `spawnSync` results on Node 26.12.0 and Deno 2.9.8's Node compatibility layer: the `cmd.exe` invocation with a script path containing a space exited 0 with `windowsVerbatimArguments: true` and 1 without it. This checks that option for the probed command; it does not close the rest of the spike or replace the Windows gate on the integrated implementation.

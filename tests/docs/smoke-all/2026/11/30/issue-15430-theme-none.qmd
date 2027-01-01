@@ -1,0 +1,22 @@
+---
+title: "Title"
+format:
+  html:
+    theme: none
+    template-partials:
+      - title-metadata.html
+_quarto:
+  tests:
+    html:
+      noErrors: true
+      ensureHtmlElements:
+        - []
+        - ['p.custom-meta']
+---
+
+Text.
+
+With `theme: none` the Bootstrap extras do not run, so no title partials are
+injected, the same situation as `title-block-style: none` in
+`issue-15430.qmd`. The accepted names are declared at the `html` format level,
+so the render must succeed and the unused partial must not appear.

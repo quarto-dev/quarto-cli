@@ -1,0 +1,19 @@
+project:
+  type: website
+
+website:
+  title: "toc-menu-left"
+  reader-mode: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+  sidebar:
+    style: docked
+    contents:
+      - index.qmd
+
+format:
+  html:
+    toc: true
+    toc-location: left

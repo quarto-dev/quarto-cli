@@ -37,6 +37,15 @@ export class InternalError extends Error {
   public readonly printStack: boolean;
 }
 
+export function assert(
+  condition: unknown,
+  msg = "Assertion failed",
+): asserts condition {
+  if (!condition) {
+    throw new InternalError(msg);
+  }
+}
+
 export class UnreachableError extends InternalError {
   constructor() {
     super("Unreachable code was reached.", true, true);

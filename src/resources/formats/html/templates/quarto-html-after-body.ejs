@@ -55,7 +55,20 @@
       }
       container.classList.add('quarto-color-scheme-toggle-container');
       container.appendChild(toggle);
-      window.document.body.appendChild(container);
+      // Keep focus and reading order aligned with the page layout: the skip
+      // link and any fixed site or notebook preview header come before the
+      // toggle.
+      const header = window.document.querySelector(
+        "body > #quarto-header, body > #quarto-embed-header",
+      );
+      const skipLink = window.document.querySelector("body > #quarto-skip-link");
+      if (header) {
+        header.after(container);
+      } else if (skipLink) {
+        skipLink.after(container);
+      } else {
+        window.document.body.prepend(container);
+      }
     }
     setColorSchemeToggle(hasAlternateSentinel())
 
@@ -288,8 +301,14 @@
           <% } %>
           }
         }
-        if (opensNewContext(link)) {
-          describeNewWindow(link);
+      }
+      // Describe every link that opens a new tab, including the navigation
+      // links the selector above leaves without an external icon. Dropdown
+      // toggles open their menu instead of following the link.
+      var allLinks = (root || window.document).querySelectorAll('a[href]:not([data-bs-toggle="dropdown"])');
+      for (var j = 0; j < allLinks.length; j++) {
+        if (opensNewContext(allLinks[j])) {
+          describeNewWindow(allLinks[j]);
         }
       }
       };

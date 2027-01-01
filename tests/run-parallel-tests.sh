@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 
-quarto run run-parallel-tests.ts $*
+QUARTO_RUN_DENO_NOTICE=0 quarto run run-parallel-tests.ts $*

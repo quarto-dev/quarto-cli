@@ -1,0 +1,23 @@
+project:
+  type: website
+
+website:
+  title: "toggle-icon-size-15179"
+  sidebar:
+    style: docked
+    search: false
+    tools:
+      - icon: github
+        href: https://github.com/quarto-dev/quarto-cli
+        text: GitHub
+      - icon: twitter
+        href: https://twitter.com/quarto_pub
+        text: Twitter
+    contents:
+      - index.qmd
+
+format:
+  html:
+    theme:
+      light: default
+      dark: darkly

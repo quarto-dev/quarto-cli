@@ -66,7 +66,6 @@ on:
       - ".github/workflows/test-smokes-built.yml"
       - ".github/workflows/test-smokes-parallel.yml"
       - ".github/workflows/test-install.yml"
-      - ".github/workflows/test-quarto-latexmk.yml"
       - ".github/workflows/update-test-timing.yml"
   pull_request:
     branches: [main]
@@ -81,7 +80,6 @@ on:
       - ".github/workflows/test-install.yml"
       - ".github/workflows/test-smokes-built.yml"
       - ".github/workflows/test-smokes-parallel.yml"
-      - ".github/workflows/test-quarto-latexmk.yml"
       - ".github/workflows/update-test-timing.yml"
 
 concurrency:

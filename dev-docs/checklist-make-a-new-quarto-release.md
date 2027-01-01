@@ -22,7 +22,7 @@ A first stable release promotes the newest `v1.x` prerelease build to stable wit
 
 - [ ] The release to promote is the newest `v1.x.*` prerelease on GitHub, and `upstream/main` is exactly its tag commit. The tag commit is the `Update version.txt` commit the build adds on top of the source commit: it changes only `version.txt`. If `main` moved past it, stop: the release owner decides whether the new commits ship in 1.x (then build a new prerelease and restart) or wait for 1.y.
 - [ ] CI is green, queried by commit:
-  - on the tag's parent (the source commit): Build Installers, Bundle Test, Feature-Format Tests, Parallel Smokes Tests, Performance Check, Test quarto-latexmk;
+  - on the tag's parent (the source commit): Build Installers, Bundle Test, Feature-Format Tests, Parallel Smokes Tests, Performance Check;
   - on the tag commit: Smoke Tests (Built Version) - nightly.
 
   Stop if any is missing, pending, cancelled or failed.

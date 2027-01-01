@@ -5,7 +5,15 @@
  */
 
 import { info, warning } from "../../deno_ral/log.ts";
-import { existsSync, safeRemoveSync } from "../../deno_ral/fs.ts";
+import {
+  existsSync,
+  readFile,
+  readFileSync,
+  readTextFileSync,
+  safeRemoveSync,
+  writeTextFileSync,
+} from "../../deno_ral/fs.ts";
+import { cwd, killProcess, pid as processPid } from "../../deno_ral/process.ts";
 import {
   basename,
   dirname,
@@ -13,7 +21,7 @@ import {
   join,
   relative,
 } from "../../deno_ral/path.ts";
-import * as colors from "fmt/colors";
+import * as colors from "../../deno_ral/colors.ts";
 
 import * as ld from "../../core/lodash.ts";
 
@@ -62,6 +70,7 @@ import {
 
 import {
   httpContentResponse,
+  httpControlRequestHandler,
   httpFileRequestHandler,
   isBrowserPreviewable,
 } from "../../core/http.ts";
@@ -69,8 +78,10 @@ import { HttpFileRequestOptions } from "../../core/http-types.ts";
 import { ProjectWatcher, ServeOptions } from "./types.ts";
 import { watchProject } from "./watch.ts";
 import {
+  isCrossSiteSubresourceRequest,
   isPreviewRenderRequest,
   isPreviewTerminateRequest,
+  isTrustedControlRequest,
   previewRenderRequest,
   previewRenderRequestIsCompatible,
 } from "../../command/preview/preview.ts";
@@ -126,6 +137,7 @@ import {
 } from "../../preview/preview-server.ts";
 import { notebookContext } from "../../render/notebook/notebook-context.ts";
 import { isWindows } from "../../deno_ral/platform.ts";
+import { env } from "../../deno_ral/env.ts";
 
 export const kRenderNone = "none";
 export const kRenderDefault = "default";
@@ -142,7 +154,7 @@ export async function serveProject(
   const nbContext = renderOptions.services.notebook;
   if (typeof target === "string") {
     if (target === ".") {
-      target = Deno.cwd();
+      target = cwd();
     }
     project = await projectContext(
       target,
@@ -214,7 +226,7 @@ export async function serveProject(
   clearProjectIndex(project.dir);
 
   // set QUARTO_PROJECT_DIR
-  Deno.env.set("QUARTO_PROJECT_DIR", project.dir);
+  env.set("QUARTO_PROJECT_DIR", project.dir);
 
   // resolve options
   options = {
@@ -356,8 +368,10 @@ export async function serveProject(
       pandocArgs,
     );
 
-  // set stopServer hook
+  // set stopServer hook and register it as a cleanup handler before start,
+  // which for an external server waits for its ready pattern
   stopServer = previewServer.stop;
+  onCleanup(stopServer);
 
   // start server (launch browser if a path is returned)
   const path = await previewServer.start();
@@ -373,9 +387,6 @@ export async function serveProject(
       await openUrl(previewURL(options.host!, options.port!, path));
     }
   }
-
-  // register the stopServer function as a cleanup handler
-  onCleanup(stopServer);
 
   // if there is a touchPath then touch
   if (options.touchPath) {
@@ -401,13 +412,9 @@ function externalPreviewServer(
   // if there was a renderToken() passed
   let stop: () => void | undefined;
   if (renderToken()) {
-    const outputDir = projectOutputDir(project);
-    const handlerOptions: HttpFileRequestOptions = {
-      //  base dir
-      baseDir: outputDir,
-
-      // handle websocket upgrade and render requests
-      onRequest: previewControlChannelRequestHandler(
+    // answers render and terminate requests only
+    const handler = httpControlRequestHandler(
+      previewControlChannelRequestHandler(
         project,
         renderManager,
         watcher,
@@ -416,10 +423,9 @@ function externalPreviewServer(
         flags,
         pandocArgs,
         false,
+        false,
       ),
-    };
-
-    const handler = httpFileRequestHandler(handlerOptions);
+    );
     const port = findOpenPort();
     ({ stop } = handleHttpRequests({
       port,
@@ -521,6 +527,7 @@ async function internalPreviewServer(
       flags,
       pandocArgs,
       isBrowserPreviewable(finalOutput),
+      true,
     ),
 
     // handle html file requests w/ re-renders
@@ -573,7 +580,11 @@ async function internalPreviewServer(
           }
         }
 
-        if (!inputFile || !existsSync(inputFile.file)) {
+        // a cross-site subresource load serves the existing output: it never
+        // refreshes the project or renders
+        const crossSite = isCrossSiteSubresourceRequest(req);
+
+        if (!crossSite && (!inputFile || !existsSync(inputFile.file))) {
           // If we got here, we need to look harder for an input file.
           inputFile = await inputFileForOutputFile(
             await watcher.refreshProject(),
@@ -582,7 +593,7 @@ async function internalPreviewServer(
         }
         let result: RenderResult | undefined;
         let renderError: Error | undefined;
-        if (inputFile) {
+        if (inputFile && !crossSite) {
           // render the file if we haven't already done a render for the current input state
           if (
             renderManager.fileRequiresReRender(
@@ -654,7 +665,7 @@ async function internalPreviewServer(
         // read the output file
         const fileContents = renderError
           ? renderErrorPage(renderError)
-          : Deno.readFileSync(file);
+          : readFileSync(file);
 
         // inject watcher client for html
         if (isHtmlContent(file) && inputFile) {
@@ -689,7 +700,7 @@ async function internalPreviewServer(
       let body = new TextEncoder().encode("Not Found");
       const custom404 = join(outputDir, kProject404File);
       if (existsSync(custom404)) {
-        let content404 = Deno.readTextFileSync(custom404);
+        let content404 = readTextFileSync(custom404);
         // replace site-path references with / so they work in dev server mode
         const sitePath = websitePath(project?.config);
         if (sitePath !== "/" || isRStudioServer()) {
@@ -729,7 +740,7 @@ async function internalPreviewServer(
       async (file: string, req: Request) => {
         // inject watcher client for html
         if (isHtmlContent(file)) {
-          const fileContents = await Deno.readFile(file);
+          const fileContents = await readFile(file);
           return watcher.injectClient(req, fileContents);
         } else {
           return undefined;
@@ -787,7 +798,7 @@ async function internalPreviewServer(
   };
 }
 
-function previewControlChannelRequestHandler(
+export function previewControlChannelRequestHandler(
   project: ProjectContext,
   renderManager: ServeRenderManager,
   watcher: ProjectWatcher,
@@ -796,17 +807,22 @@ function previewControlChannelRequestHandler(
   flags: RenderFlags,
   pandocArgs: string[],
   requireActiveClient: boolean,
+  serveClient: boolean,
 ): (req: Request) => Promise<Response | undefined> {
   return async (req: Request) => {
-    if (watcher.handle(req)) {
+    if (serveClient && watcher.handle(req)) {
       return await watcher.request(req);
+    } else if (
+      (isPreviewTerminateRequest(req) || isPreviewRenderRequest(req)) &&
+      !isTrustedControlRequest(req)
+    ) {
+      return new Response("Forbidden", { status: 403 });
     } else if (isPreviewTerminateRequest(req)) {
       exitWithCleanup(0);
     } else if (isPreviewRenderRequest(req)) {
       const prevReq = previewRenderRequest(
         req,
         requireActiveClient ? watcher.hasClients() : true,
-        project!.dir,
       );
       if (
         prevReq &&
@@ -897,14 +913,14 @@ function acquirePreviewLock(project: ProjectContext) {
 
   // if there is a lockfile send a kill signal to the pid therin
   if (existsSync(lockfile)) {
-    const pid = parseInt(Deno.readTextFileSync(lockfile)) || undefined;
+    const pid = parseInt(readTextFileSync(lockfile)) || undefined;
     if (pid) {
       info(
         colors.bold(colors.blue("Terminating existing preview server....")),
         { newline: false },
       );
       try {
-        Deno.kill(pid, "SIGTERM");
+        killProcess(pid, "SIGTERM");
         sleepSync(3000);
       } catch {
         //
@@ -915,7 +931,7 @@ function acquirePreviewLock(project: ProjectContext) {
   }
 
   // write our pid to the lockfile
-  Deno.writeTextFileSync(lockfile, String(Deno.pid));
+  writeTextFileSync(lockfile, String(processPid()));
 
   // remove the lockfile when we exit
   onCleanup(() => releasePreviewLock(project));
@@ -978,7 +994,7 @@ async function serveFiles(
         // resource files referenced in html
         const outputResources: string[] = [];
         if (isHtmlContent(outputFile)) {
-          const htmlInput = Deno.readTextFileSync(outputFile);
+          const htmlInput = readTextFileSync(outputFile);
           const doc = new DOMParser().parseFromString(htmlInput, "text/html")!;
           const resolver = htmlResourceResolverPostprocessor(
             inputFile,

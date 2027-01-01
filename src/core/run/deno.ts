@@ -4,8 +4,13 @@
  * Copyright (C) 2020-2022 Posit Software, PBC
  */
 
-import { existsSync, expandGlobSync } from "../../deno_ral/fs.ts";
-import { extname, join, normalize } from "../../deno_ral/path.ts";
+import {
+  existsSync,
+  expandGlobSync,
+  isSubdir,
+  readTextFileSync,
+} from "../../deno_ral/fs.ts";
+import { extname, join, normalize, resolve } from "../../deno_ral/path.ts";
 import { quartoCacheDir } from "../appdirs.ts";
 import { execProcess } from "../process.ts";
 import { architectureToolsPath, resourcePath } from "../resources.ts";
@@ -13,6 +18,8 @@ import { RunHandler, RunHandlerOptions } from "./types.ts";
 import { removeIfExists } from "../path.ts";
 import { copyTo } from "../copy.ts";
 import { quartoConfig } from "../quarto.ts";
+import { showDenoRunNotice } from "./deno-notice.ts";
+import { env } from "../../deno_ral/env.ts";
 
 export const denoRunHandler: RunHandler = {
   canHandle: (script: string) => {
@@ -24,6 +31,16 @@ export const denoRunHandler: RunHandler = {
     stdin?: string,
     options?: RunHandlerOptions,
   ) => {
+    // the notice is for scripts users wrote: not repository tooling run with
+    // --dev, nor Quarto's own scripts (e.g. juice.ts). Callers may pass the
+    // script relative to options.cwd.
+    if (
+      !options?.dev &&
+      !isSubdir(resourcePath(), resolve(options?.cwd ?? "", script))
+    ) {
+      showDenoRunNotice(script);
+    }
+
     // add deno std library (one time initialize cache on demand)
     const denoDir = initDenoCache();
     options = {
@@ -38,7 +55,7 @@ export const denoRunHandler: RunHandler = {
     let importMap: string;
     if (options?.dev) {
       // Use main dev import map for internal development tools
-      const srcDir = Deno.env.get("QUARTO_SRC_PATH") ||
+      const srcDir = env.get("QUARTO_SRC_PATH") ||
         join(quartoConfig.sharePath(), "../../src");
       importMap = normalize(join(srcDir, "import_map.json"));
     } else {
@@ -46,7 +63,7 @@ export const denoRunHandler: RunHandler = {
       importMap = normalize(join(denoDir, "../run_import_map.json"));
     }
 
-    const noNet = Deno.env.get("QUARTO_RUN_NO_NETWORK") === "true";
+    const noNet = env.get("QUARTO_RUN_NO_NETWORK") === "true";
 
     // --cached-only can only be used in bundles as vendoring is not done anymore in dev mode
     const cachedOnly = noNet;
@@ -84,11 +101,15 @@ function directoryListing(path: string): Set<string> {
 // Deno may leave these in the seed and delete them from the user copy on a clean close
 const kSqliteSidecar = /_cache_v2-(shm|wal|journal)$/;
 
+// Deno's transpile output, regenerated on demand; gen/file/ entries are keyed by
+// the absolute path of the checkout that built the seed, so they differ per build
+const kGenOutput = /^[\\/]cache[\\/]gen([\\/]|$)/;
+
 export function directoryListingsMatch(path1: string, path2: string): boolean {
   const listing1 = directoryListing(path1),
     listing2 = directoryListing(path2);
   for (const path of listing1) {
-    if (kSqliteSidecar.test(path)) {
+    if (kSqliteSidecar.test(path) || kGenOutput.test(path)) {
       continue;
     }
     if (!listing2.has(path)) {
@@ -109,7 +130,7 @@ function initDenoCache() {
     if (!existsSync(file2)) {
       return true;
     }
-    return Deno.readTextFileSync(file1) !== Deno.readTextFileSync(file2);
+    return readTextFileSync(file1) !== readTextFileSync(file2);
   };
   const fileList = ["deno_std.lock", "import_map.json", "run_import_map.json"];
   if (

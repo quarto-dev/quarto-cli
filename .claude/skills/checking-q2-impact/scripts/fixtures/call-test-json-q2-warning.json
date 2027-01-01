@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "mermaid-gfm-default.qmd",
+      "status": "failed",
+      "reason": null,
+      "specs": [
+        {
+          "format": "gfm",
+          "status": "failed",
+          "reason": null,
+          "render": {
+            "ok": true,
+            "error": null
+          },
+          "failures": [],
+          "assertions": [
+            {
+              "kind": "ensureFileRegexMatches",
+              "status": "failed",
+              "positive": 1,
+              "negative": 1,
+              "implicit": false,
+              "message": "1 regex mismatch(es) in <dir>\\mermaid-gfm-default.md:\n  - Required pattern not found: ``` mermaid\\s+graph"
+            },
+            {
+              "kind": "printsMessage",
+              "status": "passed",
+              "positive": 0,
+              "negative": 1,
+              "implicit": false,
+              "message": null
+            },
+            {
+              "kind": "noErrorsOrWarnings",
+              "status": "failed",
+              "positive": 0,
+              "negative": 0,
+              "implicit": true,
+              "message": "Expected no errors or warnings, but found 2:\n  - [WARN] Warning [Q-2-58]: Quarto 1 diagram cell is not run\n      at offset 577\n    Quarto 2 does not run `{mermaid}` cells, so this block renders as a code block, not a diagram.\n    ℹ Drop the braces: write ```` ```mermaid ````. The diagram body and `%%|` options need no other change.\n    \n  - [WARN] Warning [Q-2-58]: Quarto 1 diagram cell is not run\n      at offset 799\n    Quarto 2 does not run `{mermaid}` cells, so this block renders as a code block, not a diagram.\n    ℹ Drop the braces: write ```` ```mermaid ````. The diagram body and `%%|` options need no other change.\n    "
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0,
+    "expected_failures": 0
+  }
+}

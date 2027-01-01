@@ -1,0 +1,17 @@
+---
+title: Cross-referenced callout with a quote in its custom type
+format:
+  typst:
+    keep-typ: true
+filters:
+  - callout-quoted-type-crossref.lua
+_quarto:
+  tests:
+    typst:
+      noErrors: default
+      ensureTypstFileRegexMatches:
+        - ['kind:\s*"quarto-callout-Say\\"hi"']
+        - []
+---
+
+A custom callout type from `quarto.Callout()` can contain a double quote.

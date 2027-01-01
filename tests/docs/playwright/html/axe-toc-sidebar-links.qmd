@@ -1,0 +1,34 @@
+---
+title: Sidebar link lists
+toc: true
+format:
+  html:
+    axe:
+      output: json
+      standard: wcag22aa
+    format-links:
+      - docx
+      - text: Example format
+        href: https://example.org/format
+    other-links:
+      - text: Example one
+        href: https://example.org/one
+      - text: Example two
+        href: https://example.org/two
+    code-links:
+      - text: Code one
+        href: https://example.org/code1
+        icon: file-code
+      - text: Code two
+        href: https://example.org/code2
+        icon: file-code
+  docx: default
+---
+
+## First
+
+Text.
+
+## Second
+
+Text.

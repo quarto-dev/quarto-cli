@@ -1,7 +1,7 @@
 # Check R environment ---
 Write-Host -ForegroundColor green ">>>> Configuring R environment"
 try { $null = gcm rig -ea stop; $rig=$true } catch {
-  Write-Host -ForegroundColor red "No rig found in PATH - the R test environment is a rig project (rproj.toml). Install rig 0.11.1 or later: https://github.com/r-lib/rig"
+  Write-Host -ForegroundColor red "No rig found in PATH - the R test environment is a rig project (rproj.toml). Install rig 0.12.0 or later: https://github.com/r-lib/rig"
 }
 
 If ($rig) {
